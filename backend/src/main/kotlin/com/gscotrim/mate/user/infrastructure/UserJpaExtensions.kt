@@ -13,6 +13,5 @@ fun UserJpa.toUser() =
 fun UserJpa.toUserCredentials() =
     UserCredentials (
         id = id,
-        email = email,
         passwordHash = passwordHash
     )
