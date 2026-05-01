@@ -1,6 +1,7 @@
 package com.gscotrim.mate.shared.config
 
 import com.gscotrim.mate.shared.security.JwtAuthFilter
+import com.gscotrim.mate.user.controller.UserController
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
@@ -24,7 +25,8 @@ class SecurityConfig(
         .csrf { it.disable() }
         .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
         .authorizeHttpRequests {
-            it.requestMatchers("/api/v1/users/login").permitAll()
+            it.requestMatchers(UserController.LOGIN_PATH).permitAll()
+            it.requestMatchers(UserController.REGISTER_PATH).permitAll()
             it.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             it.anyRequest().authenticated()
         }
