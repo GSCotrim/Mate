@@ -4,6 +4,7 @@ plugins {
 	id("org.springframework.boot") version "3.5.13"
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "1.9.25"
+	jacoco
 }
 
 group = "com.gscotrim"
@@ -34,6 +35,7 @@ dependencies {
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
+	testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testImplementation("org.springframework.security:spring-security-test")
@@ -54,7 +56,7 @@ allOpen {
 	annotation("jakarta.persistence.Embeddable")
 }
 
-tasks.withType<Test> {
+tasks.test {
 	useJUnitPlatform {
 		excludeTags("integration")
 	}
@@ -62,6 +64,14 @@ tasks.withType<Test> {
 		events("passed", "failed", "skipped")
 	}
 	outputs.upToDateWhen { false }
+	finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+	dependsOn(tasks.test)
+	reports {
+		xml.required = true
+	}
 }
 
 tasks.register<Test>("integrationTest") {
@@ -70,5 +80,9 @@ tasks.register<Test>("integrationTest") {
 	useJUnitPlatform {
 		includeTags("integration")
 	}
+	testLogging {
+		events("passed", "failed", "skipped")
+	}
+	outputs.upToDateWhen { false }
 	shouldRunAfter("test")
 }

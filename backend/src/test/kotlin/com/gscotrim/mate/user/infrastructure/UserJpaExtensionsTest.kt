@@ -1,5 +1,7 @@
 package com.gscotrim.mate.user.infrastructure
 
+import com.gscotrim.mate.user.model.User
+import com.gscotrim.mate.user.model.UserCredentials
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -13,24 +15,16 @@ class UserJpaExtensionsTest {
         email = "giovanni@mate.com",
         passwordHash = "hashed_password",
         name = "Giovanni",
-        createdAt = Instant.now()
+        createdAt = Instant.EPOCH
     )
 
     @Test
     fun `toUser maps id, email and name`() {
-        val user = userJpa.toUser()
-
-        assertEquals(userId, user.id)
-        assertEquals("giovanni@mate.com", user.email)
-        assertEquals("Giovanni", user.name)
+        assertEquals(User(userId, "giovanni@mate.com", "Giovanni"), userJpa.toUser())
     }
 
     @Test
-    fun `toUserCredentials maps id, email and passwordHash`() {
-        val credentials = userJpa.toUserCredentials()
-
-        assertEquals(userId, credentials.id)
-        assertEquals("giovanni@mate.com", credentials.email)
-        assertEquals("hashed_password", credentials.passwordHash)
+    fun `toUserCredentials maps id and passwordHash only`() {
+        assertEquals(UserCredentials(userId, "hashed_password"), userJpa.toUserCredentials())
     }
 }

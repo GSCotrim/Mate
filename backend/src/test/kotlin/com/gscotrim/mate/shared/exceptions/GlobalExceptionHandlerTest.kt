@@ -1,9 +1,12 @@
 package com.gscotrim.mate.shared.exceptions
 
+import com.fasterxml.jackson.databind.JsonMappingException
+import com.fasterxml.jackson.module.kotlin.KotlinInvalidNullException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.BindingResult
 import org.springframework.validation.FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -18,6 +21,28 @@ class GlobalExceptionHandlerTest {
         val response = handler.handleInvalidCredentials(ex)
 
         assertEquals("Invalid email or password.", response.message)
+    }
+
+    @Test
+    fun `handleUnreadableMessage returns field name when cause is KotlinInvalidNullException`() {
+        val cause = mock(KotlinInvalidNullException::class.java)
+        `when`(cause.path).thenReturn(listOf(JsonMappingException.Reference(null, "password")))
+        val ex = mock(HttpMessageNotReadableException::class.java)
+        `when`(ex.cause).thenReturn(cause)
+
+        val response = handler.handleUnreadableMessage(ex)
+
+        assertEquals("password: must not be missing", response.message)
+    }
+
+    @Test
+    fun `handleUnreadableMessage returns generic message when cause is unrelated`() {
+        val ex = mock(HttpMessageNotReadableException::class.java)
+        `when`(ex.cause).thenReturn(null)
+
+        val response = handler.handleUnreadableMessage(ex)
+
+        assertEquals("Invalid request body", response.message)
     }
 
     @Test

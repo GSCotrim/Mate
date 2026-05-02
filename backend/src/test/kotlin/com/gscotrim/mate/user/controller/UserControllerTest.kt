@@ -6,8 +6,12 @@ import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.LoginRequest
+import com.gscotrim.mate.user.model.RegistrationRequest
+import com.gscotrim.mate.user.model.UserValidationLimits.NAME_MAX_LENGTH
+import org.hamcrest.Matchers
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.`when`
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.context.annotation.Import
@@ -26,12 +30,124 @@ class UserControllerTest {
     @MockitoBean
     private lateinit var userService: UserService
 
-    @MockitoBean
+    @MockitoBean // required by JwtAuthFilter, which SecurityConfig pulls in
     private lateinit var jwtService: JwtService
 
     @Test
+    fun `register returns 201 for valid registration`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "new@example.com", "password": "Password1!"}"""
+        }.andExpect {
+            status { isCreated() }
+            content { string("") }
+        }
+        verify(userService).registerNewUser(RegistrationRequest("Giovanni", "new@example.com", "Password1!"))
+    }
+
+    @Test
+    fun `register returns 400 when name is blank`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "", "email": "user@example.com", "password": "Password1!"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("name")) }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when email is malformed`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "notanemail", "password": "Password1!"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("email")) }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when email has no TLD`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "test@email", "password": "Password1!"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("email")) }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when password is too weak`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "user@example.com", "password": "weak"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("password")) }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when name exceeds max length`() {
+        val tooLongName = "a".repeat(NAME_MAX_LENGTH + 1)
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "$tooLongName", "email": "user@example.com", "password": "Password1!"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("name")) }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when request body is empty`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = ""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Invalid request body") }
+        }
+    }
+
+    @Test
+    fun `register returns 400 when request body is malformed`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Invalid request body") }
+        }
+    }
+
+    @Test
+    fun `register returns 400 with field name when a required field is missing`() {
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "user@example.com"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("password: must not be missing") }
+        }
+    }
+
+    @Test
+    fun `login returns 400 when request body is malformed`() {
+        mockMvc.post("/api/v1/users/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email": "user@example.com"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("Invalid request body") }
+        }
+    }
+
+    @Test
     fun `login returns 200 with token for valid credentials`() {
-        `when`(userService.loginUser(LoginRequest("user@example.com", "password123")))
+        whenever(userService.loginUser(LoginRequest("user@example.com", "password123")))
             .thenReturn(JwtToken("mocked.jwt.token"))
 
         mockMvc.post("/api/v1/users/login") {
@@ -41,15 +157,28 @@ class UserControllerTest {
             status { isOk() }
             jsonPath("$.token") { value("mocked.jwt.token") }
         }
+        verify(userService).loginUser(LoginRequest("user@example.com", "password123"))
     }
 
     @Test
-    fun `login returns 400 when request body has blank fields`() {
+    fun `login returns 400 when email is blank`() {
         mockMvc.post("/api/v1/users/login") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"email": "", "password": ""}"""
+            content = """{"email": "", "password": "password123"}"""
         }.andExpect {
             status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("email")) }
+        }
+    }
+
+    @Test
+    fun `login returns 400 when password is blank`() {
+        mockMvc.post("/api/v1/users/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email": "user@example.com", "password": ""}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("password")) }
         }
     }
 
@@ -60,12 +189,38 @@ class UserControllerTest {
             content = """{"email": "notanemail", "password": "password123"}"""
         }.andExpect {
             status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("email")) }
+        }
+    }
+
+    @Test
+    fun `login returns 400 when email has no TLD`() {
+        mockMvc.post("/api/v1/users/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email": "test@email", "password": "password123"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("email")) }
+        }
+    }
+
+    @Test
+    fun `login returns 401 when user does not exist`() {
+        whenever(userService.loginUser(LoginRequest("unknown@example.com", "password123")))
+            .thenThrow(InvalidCredentialsException())
+
+        mockMvc.post("/api/v1/users/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email": "unknown@example.com", "password": "password123"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.message") { value("Invalid email or password.") }
         }
     }
 
     @Test
     fun `login returns 401 when credentials are invalid`() {
-        `when`(userService.loginUser(LoginRequest("user@example.com", "wrongpassword")))
+        whenever(userService.loginUser(LoginRequest("user@example.com", "wrongpassword")))
             .thenThrow(InvalidCredentialsException())
 
         mockMvc.post("/api/v1/users/login") {
