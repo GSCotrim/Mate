@@ -3,7 +3,9 @@ package com.gscotrim.mate.user.infrastructure
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.model.UserCredentials
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
@@ -47,10 +49,24 @@ class UserRepositoryImplTest {
         repository.save(user, passwordHash)
 
         val captor = argumentCaptor<UserJpa>()
-        verify(userJpaRepository).save(captor.capture())
+        verify(userJpaRepository).saveAndFlush(captor.capture())
         assertEquals(user.id, captor.firstValue.id)
         assertEquals(user.email, captor.firstValue.email)
         assertEquals(user.name, captor.firstValue.name)
         assertEquals(passwordHash, captor.firstValue.passwordHash)
+    }
+
+    @Test
+    fun `existsByEmail returns true when JpaRepository reports the email exists`() {
+        whenever(userJpaRepository.existsByEmail(email)).thenReturn(true)
+
+        assertTrue(repository.existsByEmail(email))
+    }
+
+    @Test
+    fun `existsByEmail returns false when JpaRepository reports the email is unknown`() {
+        whenever(userJpaRepository.existsByEmail(email)).thenReturn(false)
+
+        assertFalse(repository.existsByEmail(email))
     }
 }

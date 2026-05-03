@@ -1,5 +1,6 @@
 package com.gscotrim.mate.user.business
 
+import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
@@ -14,11 +15,14 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import java.util.UUID
 
@@ -93,6 +97,10 @@ class UserServiceTest {
         verify(userRepository).save(captor.capture(), eq("hashedPassword"))
         assertEquals("new@example.com", captor.firstValue.email)
         assertEquals("Giovanni", captor.firstValue.name)
+
+        val ordered = inOrder(userRepository, passwordEncoder)
+        ordered.verify(userRepository).existsByEmail("new@example.com")
+        ordered.verify(passwordEncoder).encode("Password1!")
     }
 
     @Test
@@ -114,7 +122,60 @@ class UserServiceTest {
             userService.registerNewUser(RegistrationRequest("Giovanni", "new@example.com", "Password1!"))
         }
         assertEquals("encoding failed", ex.message)
-        verifyNoInteractions(userRepository)
+        verify(userRepository).existsByEmail("new@example.com")
+        verify(userRepository, never()).save(any(), any())
+    }
+
+    @Test
+    fun `registerNewUser throws EmailAlreadyRegisteredException when email already exists`() {
+        whenever(userRepository.existsByEmail("existing@example.com")).thenReturn(true)
+
+        val ex = assertThrows<EmailAlreadyRegisteredException> {
+            userService.registerNewUser(RegistrationRequest("Giovanni", "existing@example.com", "Password1!"))
+        }
+        assertEquals("Email already in use.", ex.message)
+        verify(userRepository).existsByEmail("existing@example.com")
+        verify(userRepository, never()).save(any(), any())
+        verifyNoInteractions(passwordEncoder)
+    }
+
+    @Test
+    fun `registerNewUser checks existence with normalized email`() {
+        whenever(userRepository.existsByEmail("foo@example.com")).thenReturn(true)
+
+        assertThrows<EmailAlreadyRegisteredException> {
+            userService.registerNewUser(RegistrationRequest("Giovanni", "  Foo@Example.COM  ", "Password1!"))
+        }
+        verify(userRepository).existsByEmail("foo@example.com")
+    }
+
+    @Test
+    fun `registerNewUser translates DataIntegrityViolationException to EmailAlreadyRegisteredException when email now exists`() {
+        whenever(userRepository.existsByEmail("race@example.com"))
+            .thenReturn(false)
+            .thenReturn(true)
+        whenever(passwordEncoder.encode("Password1!")).thenReturn("hashedPassword")
+        whenever(userRepository.save(any(), eq("hashedPassword")))
+            .thenThrow(DataIntegrityViolationException("constraint violation"))
+
+        val ex = assertThrows<EmailAlreadyRegisteredException> {
+            userService.registerNewUser(RegistrationRequest("Giovanni", "race@example.com", "Password1!"))
+        }
+        assertEquals("Email already in use.", ex.message)
+        verify(userRepository, times(2)).existsByEmail("race@example.com")
+    }
+
+    @Test
+    fun `registerNewUser rethrows DataIntegrityViolationException for non-email constraint violations`() {
+        whenever(userRepository.existsByEmail("clean@example.com")).thenReturn(false)
+        whenever(passwordEncoder.encode("Password1!")).thenReturn("hashedPassword")
+        whenever(userRepository.save(any(), eq("hashedPassword")))
+            .thenThrow(DataIntegrityViolationException("unrelated constraint"))
+
+        val ex = assertThrows<DataIntegrityViolationException> {
+            userService.registerNewUser(RegistrationRequest("Giovanni", "clean@example.com", "Password1!"))
+        }
+        assertEquals("unrelated constraint", ex.message)
     }
 
 }

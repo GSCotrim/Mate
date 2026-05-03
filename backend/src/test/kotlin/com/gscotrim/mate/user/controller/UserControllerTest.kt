@@ -1,6 +1,7 @@
 package com.gscotrim.mate.user.controller
 
 import com.gscotrim.mate.shared.config.SecurityConfig
+import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
@@ -120,6 +121,20 @@ class UserControllerTest {
         }.andExpect {
             status { isBadRequest() }
             jsonPath("$.message") { value("Invalid request body") }
+        }
+    }
+
+    @Test
+    fun `register returns 409 when email is already registered`() {
+        whenever(userService.registerNewUser(RegistrationRequest("Giovanni", "existing@example.com", "Password1!")))
+            .thenThrow(EmailAlreadyRegisteredException())
+
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "existing@example.com", "password": "Password1!"}"""
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("Email already in use.") }
         }
     }
 
