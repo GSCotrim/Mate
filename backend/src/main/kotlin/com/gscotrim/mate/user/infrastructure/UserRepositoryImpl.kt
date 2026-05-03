@@ -17,10 +17,14 @@ class UserRepositoryImpl(
             name = user.name,
         )
 
-        userJpaRepository.save(userJpa)
+        userJpaRepository.saveAndFlush(userJpa)
     }
 
     override fun getUserCredentialsBy(email: String): UserCredentials? {
         return userJpaRepository.findUserByEmail(email)?.toUserCredentials()
+    }
+
+    override fun existsByEmail(email: String): Boolean {
+        return userJpaRepository.existsByEmail(email)
     }
 }

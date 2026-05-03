@@ -9,4 +9,6 @@ interface UserRepository {
 
     fun getUserCredentialsBy(email: String): UserCredentials?
 
+    fun existsByEmail(email: String): Boolean
+
 }

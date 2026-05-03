@@ -9,4 +9,6 @@ interface UserJpaRepository : JpaRepository<UserJpa, UUID> {
 
     fun findUserByEmail(email: String): UserJpa?
 
+    fun existsByEmail(email: String): Boolean
+
 }

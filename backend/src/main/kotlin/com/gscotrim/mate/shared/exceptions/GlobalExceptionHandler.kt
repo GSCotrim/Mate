@@ -1,6 +1,9 @@
 package com.gscotrim.mate.shared.exceptions
 
 import com.fasterxml.jackson.module.kotlin.KotlinInvalidNullException
+import org.slf4j.LoggerFactory
+import org.springframework.core.NestedExceptionUtils
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -11,10 +14,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 @RestControllerAdvice
 class GlobalExceptionHandler {
 
+    private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
+
     @ExceptionHandler(InvalidCredentialsException::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     fun handleInvalidCredentials(ex: InvalidCredentialsException): ErrorResponse {
         return ErrorResponse(ex.message ?: "Invalid credentials")
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleEmailAlreadyRegistered(ex: EmailAlreadyRegisteredException): ErrorResponse {
+        return ErrorResponse(ex.message ?: "Email already in use.")
     }
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
@@ -36,5 +47,16 @@ class GlobalExceptionHandler {
         val message = ex.bindingResult.fieldErrors
             .joinToString(", ") { "${it.field}: ${it.defaultMessage}" }
         return ErrorResponse(message)
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ErrorResponse {
+        val root = NestedExceptionUtils.getMostSpecificCause(ex)
+        log.error(
+            "Data integrity violation: rootType={} rootMessage={}",
+            root.javaClass.name, root.message, ex
+        )
+        return ErrorResponse("Internal server error.")
     }
 }

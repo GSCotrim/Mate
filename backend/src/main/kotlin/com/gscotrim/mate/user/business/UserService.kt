@@ -1,5 +1,6 @@
 package com.gscotrim.mate.user.business
 
+import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
@@ -7,6 +8,7 @@ import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.repository.UserRepository
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import java.util.UUID
@@ -20,9 +22,12 @@ class UserService(
 
     fun registerNewUser(registrationRequest: RegistrationRequest) {
         val email = registrationRequest.email.trim().lowercase()
+        if (userRepository.existsByEmail(email)) {
+            throw EmailAlreadyRegisteredException()
+        }
         val user = User(UUID.randomUUID(), email, registrationRequest.name)
         val passwordHash = passwordEncoder.encode(registrationRequest.password)
-        userRepository.save(user, passwordHash)
+        save(user, passwordHash)
     }
 
     fun loginUser(loginRequest: LoginRequest): JwtToken {
@@ -33,5 +38,16 @@ class UserService(
             throw InvalidCredentialsException()
         }
         return jwtService.generateToken(credentials.id)
+    }
+
+    private fun save(user: User, passwordHash: String) {
+        try {
+            userRepository.save(user, passwordHash)
+        } catch (e: DataIntegrityViolationException) {
+            if (userRepository.existsByEmail(user.email)) {
+                throw EmailAlreadyRegisteredException()
+            }
+            throw e
+        }
     }
 }
