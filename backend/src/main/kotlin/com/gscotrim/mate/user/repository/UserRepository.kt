@@ -5,7 +5,7 @@ import com.gscotrim.mate.user.model.UserCredentials
 
 interface UserRepository {
 
-    fun save(user: User, passwordHash: String)
+    fun save(user: User, passwordHash: String?)
 
     fun getUserCredentialsBy(email: String): UserCredentials?
 

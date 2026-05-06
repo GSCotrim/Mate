@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository
 class UserRepositoryImpl(
     private val userJpaRepository: UserJpaRepository
 ) : UserRepository {
-    override fun save(user: User, passwordHash: String) {
+    override fun save(user: User, passwordHash: String?) {
         val userJpa = UserJpa(
             id = user.id,
             email = user.email,
