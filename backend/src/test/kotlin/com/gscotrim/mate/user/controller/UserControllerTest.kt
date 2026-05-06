@@ -5,6 +5,8 @@ import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
+import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
@@ -33,6 +35,12 @@ class UserControllerTest {
 
     @MockitoBean // required by JwtAuthFilter, which SecurityConfig pulls in
     private lateinit var jwtService: JwtService
+
+    @MockitoBean
+    private lateinit var oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler
+
+    @MockitoBean
+    private lateinit var oAuth2LoginFailureHandler: OAuth2LoginFailureHandler
 
     @Test
     fun `register returns 201 for valid registration`() {

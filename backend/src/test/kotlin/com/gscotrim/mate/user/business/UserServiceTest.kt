@@ -4,10 +4,13 @@ import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.user.model.ExternalAccount
+import com.gscotrim.mate.user.model.ExternalUserInfo
 import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.model.UserCredentials
+import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -29,9 +32,10 @@ import java.util.UUID
 class UserServiceTest {
 
     private val userRepository = mock<UserRepository>()
+    private val externalAccountRepository = mock<ExternalAccountRepository>()
     private val jwtService = mock<JwtService>()
     private val passwordEncoder = mock<PasswordEncoder>()
-    private val userService = UserService(userRepository, jwtService, passwordEncoder)
+    private val userService = UserService(userRepository, externalAccountRepository, jwtService, passwordEncoder)
 
     private val userId = UUID.randomUUID()
     private val email = "giovanni@mate.com"
@@ -176,6 +180,75 @@ class UserServiceTest {
             userService.registerNewUser(RegistrationRequest("Giovanni", "clean@example.com", "Password1!"))
         }
         assertEquals("unrelated constraint", ex.message)
+    }
+
+    @Test
+    fun `loginUser throws InvalidCredentialsException when stored password hash is null`() {
+        whenever(userRepository.getUserCredentialsBy(email)).thenReturn(UserCredentials(userId, null))
+
+        assertThrows<InvalidCredentialsException> {
+            userService.loginUser(LoginRequest(email, rawPassword))
+        }
+        verify(passwordEncoder, never()).matches(any(), any())
+    }
+
+    @Test
+    fun `authenticateExternalUser returns token for existing identity without touching users`() {
+        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(userId)
+        whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
+
+        val token = userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+
+        assertEquals(expectedToken, token)
+        verifyNoInteractions(userRepository)
+    }
+
+    @Test
+    fun `authenticateExternalUser throws EmailAlreadyRegisteredException when email exists without identity`() {
+        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(userRepository.existsByEmail("user@example.com")).thenReturn(true)
+
+        assertThrows<EmailAlreadyRegisteredException> {
+            userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+        }
+        verify(userRepository, never()).save(any(), any())
+        verify(externalAccountRepository, never()).save(any())
+    }
+
+    @Test
+    fun `authenticateExternalUser creates new user and identity when neither exists`() {
+        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(userRepository.existsByEmail("user@example.com")).thenReturn(false)
+        whenever(jwtService.generateToken(any())).thenReturn(expectedToken)
+
+        val token = userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+
+        assertEquals(expectedToken, token)
+
+        val userCaptor = argumentCaptor<User>()
+        verify(userRepository).save(userCaptor.capture(), eq(null))
+        assertEquals("user@example.com", userCaptor.firstValue.email)
+        assertEquals("Giovanni", userCaptor.firstValue.name)
+
+        val accountCaptor = argumentCaptor<ExternalAccount>()
+        verify(externalAccountRepository).save(accountCaptor.capture())
+        assertEquals(userCaptor.firstValue.id, accountCaptor.firstValue.userId)
+        assertEquals("google", accountCaptor.firstValue.provider)
+        assertEquals("google-sub-1", accountCaptor.firstValue.subjectId)
+    }
+
+    @Test
+    fun `authenticateExternalUser normalizes email before lookup and save`() {
+        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(userRepository.existsByEmail("user@example.com")).thenReturn(false)
+        whenever(jwtService.generateToken(any())).thenReturn(expectedToken)
+
+        userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "  User@Example.COM  ", "Giovanni"))
+
+        verify(userRepository).existsByEmail("user@example.com")
+        val userCaptor = argumentCaptor<User>()
+        verify(userRepository).save(userCaptor.capture(), eq(null))
+        assertEquals("user@example.com", userCaptor.firstValue.email)
     }
 
 }
