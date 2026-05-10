@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository
 class UserRepositoryImpl(
     private val userJpaRepository: UserJpaRepository
 ) : UserRepository {
-    override fun save(user: User, passwordHash: String) {
+    override fun save(user: User, passwordHash: String?) {
         val userJpa = UserJpa(
             id = user.id,
             email = user.email,
@@ -17,10 +17,14 @@ class UserRepositoryImpl(
             name = user.name,
         )
 
-        userJpaRepository.save(userJpa)
+        userJpaRepository.saveAndFlush(userJpa)
     }
 
     override fun getUserCredentialsBy(email: String): UserCredentials? {
         return userJpaRepository.findUserByEmail(email)?.toUserCredentials()
+    }
+
+    override fun existsByEmail(email: String): Boolean {
+        return userJpaRepository.existsByEmail(email)
     }
 }

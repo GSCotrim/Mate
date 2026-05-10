@@ -1,9 +1,12 @@
 package com.gscotrim.mate.user.controller
 
 import com.gscotrim.mate.shared.config.SecurityConfig
+import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
+import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
@@ -32,6 +35,12 @@ class UserControllerTest {
 
     @MockitoBean // required by JwtAuthFilter, which SecurityConfig pulls in
     private lateinit var jwtService: JwtService
+
+    @MockitoBean
+    private lateinit var oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler
+
+    @MockitoBean
+    private lateinit var oAuth2LoginFailureHandler: OAuth2LoginFailureHandler
 
     @Test
     fun `register returns 201 for valid registration`() {
@@ -120,6 +129,20 @@ class UserControllerTest {
         }.andExpect {
             status { isBadRequest() }
             jsonPath("$.message") { value("Invalid request body") }
+        }
+    }
+
+    @Test
+    fun `register returns 409 when email is already registered`() {
+        whenever(userService.registerNewUser(RegistrationRequest("Giovanni", "existing@example.com", "Password1!")))
+            .thenThrow(EmailAlreadyRegisteredException())
+
+        mockMvc.post("/api/v1/users/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "Giovanni", "email": "existing@example.com", "password": "Password1!"}"""
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("Email already in use.") }
         }
     }
 

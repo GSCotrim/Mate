@@ -15,8 +15,8 @@ class UserJpa(
     val id: UUID,
     @Column(unique = true, nullable = false)
     val email: String,
-    @Column(name = "password_hash", nullable = false)
-    val passwordHash: String,
+    @Column(name = "password_hash")
+    val passwordHash: String?,
     @Column(nullable = false)
     val name: String,
     @CreationTimestamp

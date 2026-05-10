@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.BindingResult
 import org.springframework.validation.FieldError
@@ -21,6 +22,14 @@ class GlobalExceptionHandlerTest {
         val response = handler.handleInvalidCredentials(ex)
 
         assertEquals("Invalid email or password.", response.message)
+    }
+
+    @Test
+    fun `handleEmailAlreadyRegistered returns ErrorResponse with exception message`() {
+        val ex = EmailAlreadyRegisteredException()
+        val response = handler.handleEmailAlreadyRegistered(ex)
+
+        assertEquals("Email already in use.", response.message)
     }
 
     @Test
@@ -57,5 +66,14 @@ class GlobalExceptionHandlerTest {
         val response = handler.handleValidationErrors(ex)
 
         assertEquals("email: must not be blank", response.message)
+    }
+
+    @Test
+    fun `handleDataIntegrityViolation returns generic ErrorResponse without leaking details`() {
+        val ex = DataIntegrityViolationException("violation of constraint users_email_key")
+
+        val response = handler.handleDataIntegrityViolation(ex)
+
+        assertEquals("Internal server error.", response.message)
     }
 }
