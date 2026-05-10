@@ -15,10 +15,18 @@ import org.springframework.stereotype.Component
 @Component
 class OAuth2LoginSuccessHandler(
     private val userService: UserService,
-    @Value("\${app.frontend.oauth-redirect-url:}") private val frontendRedirectUrl: String,
+    @param:Value("\${app.frontend.oauth-redirect-url:}")
+    private val frontendRedirectUrl: String,
 ) : AuthenticationSuccessHandler {
 
-    private val log = LoggerFactory.getLogger(OAuth2LoginSuccessHandler::class.java)
+    companion object {
+        private const val REDIRECT_KEY_TOKEN = "token"
+        private const val REDIRECT_KEY_ERROR = "error"
+        private const val ERROR_INTERNAL = "internal"
+        private const val ERROR_EMAIL_TAKEN = "email_taken"
+    }
+
+    private val logger = LoggerFactory.getLogger(OAuth2LoginSuccessHandler::class.java)
 
     override fun onAuthenticationSuccess(
         request: HttpServletRequest,
@@ -26,30 +34,30 @@ class OAuth2LoginSuccessHandler(
         authentication: Authentication
     ) {
         val token = authentication as OAuth2AuthenticationToken
-        val provider = token.authorizedClientRegistrationId
-        val principal = token.principal
-        val subjectId = principal.getAttribute<String>("sub")
-        val email = principal.getAttribute<String>("email")
-        val name = principal.getAttribute<String>("name") ?: email?.substringBefore("@")
-
-        if (subjectId == null || email == null || name == null) {
-            log.error("OAuth2 principal missing required attributes: provider={}", provider)
-            response.sendRedirect(redirect("error", "internal"))
-            return
+        val externalUserInfo = extractExternalUserInfo(token) ?: run {
+            logger.error("OAuth2 principal missing required attributes: provider={}", token.authorizedClientRegistrationId)
+            return response.sendRedirect(redirectUrl(REDIRECT_KEY_ERROR, ERROR_INTERNAL))
         }
 
         try {
-            val externalUserInfo = ExternalUserInfo(provider, subjectId, email, name)
             val jwt = userService.authenticateExternalUser(externalUserInfo)
-            response.sendRedirect(redirect("token", jwt.value))
-        } catch (e: EmailAlreadyRegisteredException) {
-            response.sendRedirect(redirect("error", "email_taken"))
+            response.sendRedirect(redirectUrl(REDIRECT_KEY_TOKEN, jwt.value))
+        } catch (_: EmailAlreadyRegisteredException) {
+            response.sendRedirect(redirectUrl(REDIRECT_KEY_ERROR, ERROR_EMAIL_TAKEN))
         } catch (e: Exception) {
-            log.error("OAuth2 login provisioning failed: provider={}", provider, e)
-            response.sendRedirect(redirect("error", "internal"))
+            logger.error("OAuth2 login provisioning failed: provider={}", externalUserInfo.provider, e)
+            response.sendRedirect(redirectUrl(REDIRECT_KEY_ERROR, ERROR_INTERNAL))
         }
     }
 
-    private fun redirect(key: String, value: String): String =
+    private fun extractExternalUserInfo(token: OAuth2AuthenticationToken): ExternalUserInfo? {
+        val principal = token.principal
+        val subjectId = principal.getAttribute<String>("sub") ?: return null
+        val email = principal.getAttribute<String>("email") ?: return null
+        val name = principal.getAttribute<String>("name") ?: email.substringBefore("@")
+        return ExternalUserInfo(token.authorizedClientRegistrationId, subjectId, email, name)
+    }
+
+    private fun redirectUrl(key: String, value: String): String =
         "$frontendRedirectUrl#$key=$value"
 }

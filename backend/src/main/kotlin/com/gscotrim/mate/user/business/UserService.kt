@@ -11,6 +11,7 @@ import com.gscotrim.mate.user.model.RegistrationRequest
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
+import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -24,6 +25,7 @@ class UserService(
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder
 ) {
+    private val log = LoggerFactory.getLogger(UserService::class.java)
 
     fun registerNewUser(registrationRequest: RegistrationRequest) {
         val email = registrationRequest.email.trim().lowercase()
@@ -33,17 +35,26 @@ class UserService(
         val user = User(UUID.randomUUID(), email, registrationRequest.name)
         val passwordHash = passwordEncoder.encode(registrationRequest.password)
         save(user, passwordHash)
+        log.info("New user registered. userId={}", user.id)
     }
 
     fun loginUser(loginRequest: LoginRequest): JwtToken {
         val email = loginRequest.email.trim().lowercase()
         val credentials = userRepository.getUserCredentialsBy(email)
-            ?: throw InvalidCredentialsException()
+            ?: run {
+                log.debug("Login failed: no user for given email")
+                throw InvalidCredentialsException()
+            }
         val passwordHash = credentials.passwordHash
-            ?: throw InvalidCredentialsException()
+            ?: run {
+                log.debug("Login failed: account has no password (OAuth-only), userId={}", credentials.id)
+                throw InvalidCredentialsException()
+            }
         if (!passwordEncoder.matches(loginRequest.password, passwordHash)) {
+            log.info("Login failed: incorrect password, userId={}", credentials.id)
             throw InvalidCredentialsException()
         }
+        log.info("User authenticated via password, userId={}", credentials.id)
         return jwtService.generateToken(credentials.id)
     }
 
@@ -56,17 +67,20 @@ class UserService(
     private fun loginIfLinked(provider: String, subjectId: String): JwtToken? {
         val userId = externalAccountRepository.findUserIdBy(provider, subjectId)
             ?: return null
+        log.info("External user authenticated, userId={}, provider={}", userId, provider)
         return jwtService.generateToken(userId)
     }
 
     private fun registerNewExternalUser(userInfo: ExternalUserInfo): JwtToken {
         val normalizedEmail = userInfo.email.trim().lowercase()
         if (userRepository.existsByEmail(normalizedEmail)) {
+            log.info("External account refused: email already used by password account, provider={}", userInfo.provider)
             throw EmailAlreadyRegisteredException()
         }
         val newUser = User(UUID.randomUUID(), normalizedEmail, userInfo.name)
         userRepository.save(newUser, passwordHash = null)
         externalAccountRepository.save(ExternalAccount(newUser.id, userInfo.provider, userInfo.subjectId))
+        log.info("New external user registered, userId={}, provider={}", newUser.id, userInfo.provider)
         return jwtService.generateToken(newUser.id)
     }
 
@@ -75,6 +89,7 @@ class UserService(
             userRepository.save(user, passwordHash)
         } catch (e: DataIntegrityViolationException) {
             if (userRepository.existsByEmail(user.email)) {
+                log.debug("Concurrent registration race detected, translating to EmailAlreadyRegisteredException")
                 throw EmailAlreadyRegisteredException()
             }
             throw e

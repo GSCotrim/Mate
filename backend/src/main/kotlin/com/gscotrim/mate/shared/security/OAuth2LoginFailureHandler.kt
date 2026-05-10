@@ -10,17 +10,18 @@ import org.springframework.stereotype.Component
 
 @Component
 class OAuth2LoginFailureHandler(
-    @Value("\${app.frontend.oauth-redirect-url:}") private val frontendRedirectUrl: String,
+    @param:Value("\${app.frontend.oauth-redirect-url:}")
+    private val frontendRedirectUrl: String,
 ) : AuthenticationFailureHandler {
 
-    private val log = LoggerFactory.getLogger(OAuth2LoginFailureHandler::class.java)
+    private val logger = LoggerFactory.getLogger(OAuth2LoginFailureHandler::class.java)
 
     override fun onAuthenticationFailure(
         request: HttpServletRequest,
         response: HttpServletResponse,
         exception: AuthenticationException
     ) {
-        log.warn("OAuth2 authentication failed", exception)
+        logger.warn("OAuth2 authentication failed", exception)
         response.sendRedirect("$frontendRedirectUrl#error=oauth_failed")
     }
 }
