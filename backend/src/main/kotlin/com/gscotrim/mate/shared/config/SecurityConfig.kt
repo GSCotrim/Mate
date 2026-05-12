@@ -3,6 +3,7 @@ package com.gscotrim.mate.shared.config
 import com.gscotrim.mate.shared.security.JwtAuthFilter
 import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
 import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
+import com.gscotrim.mate.shared.security.RateLimitFilter
 import com.gscotrim.mate.user.controller.UserController
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.boot.web.servlet.FilterRegistrationBean
@@ -20,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtAuthFilter: JwtAuthFilter,
+    private val rateLimitFilter: RateLimitFilter,
     private val oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler,
     private val oAuth2LoginFailureHandler: OAuth2LoginFailureHandler,
 ) {
@@ -52,10 +54,16 @@ class SecurityConfig(
             }
         }
         .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)
+        .addFilterBefore(rateLimitFilter, JwtAuthFilter::class.java)
         .build()
 
     @Bean
     fun jwtAuthFilterRegistration(filter: JwtAuthFilter): FilterRegistrationBean<JwtAuthFilter> {
+        return FilterRegistrationBean(filter).apply { isEnabled = false }
+    }
+
+    @Bean
+    fun rateLimitFilterRegistration(filter: RateLimitFilter): FilterRegistrationBean<RateLimitFilter> {
         return FilterRegistrationBean(filter).apply { isEnabled = false }
     }
 
