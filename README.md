@@ -2,88 +2,43 @@
 
 [![CI](https://github.com/GSCotrim/Mate/actions/workflows/ci.yml/badge.svg)](https://github.com/GSCotrim/Mate/actions/workflows/ci.yml)
 
-Plataforma de estudos de matemática desenvolvida para o **Cursinho Popular de Paraisópolis** — um curso preparatório gratuito em São Paulo.
+## About
 
-Os alunos percorrem trilhas estruturadas de aulas e exercícios, com o progresso salvo entre as sessões.
-
-## Stack
-
-- **Backend:** Kotlin, Spring Boot 3.5, PostgreSQL 16
-- **Frontend:** React + TypeScript *(Fase 2)*
-- **Deploy:** Render.com
-
-## Estrutura do repositório
-
-```
-Mate/
-  backend/     API Spring Boot
-  content/     Conteúdo das aulas em Markdown
-  k8s/         Manifestos Kubernetes (portfólio)
-  assets/      Imagens e recursos visuais
-```
-
-## Rodando localmente
-
-```bash
-# Subir o banco de dados
-docker compose up -d
-
-# Rodar a aplicação
-./gradlew bootRun
-
-# Rodar os testes
-./gradlew test
-```
-
-Requer Docker e JDK 21.
-
-## Roadmap
-
-- [ ] Fase 1 — Backend API *(em andamento)*
-- [ ] Fase 2 — Frontend web
-- [ ] Fase 3 — Android
-- [ ] Fase 4 — iOS
-
----
-
-A mathematics learning platform built for the **Cursinho Popular de Paraisópolis** — a free college-prep course in São Paulo.
-
-Students work through structured tracks of lessons and exercises, with their progress tracked across sessions.
+Mate is a math learning platform. Students work through structured tracks of lessons and exercises, with their progress tracked across sessions. The current focus is on the backend API: authentication, user management, and the foundation for content delivery.
 
 ## Stack
 
-- **Backend:** Kotlin, Spring Boot 3.5, PostgreSQL 16
-- **Frontend:** React + TypeScript *(Phase 2)*
-- **Deploy:** Render.com
+- Kotlin 2.2 (K2 compiler) on Java 21 LTS
+- Spring Boot 3.5 + Spring Security (JWT + Google OAuth2)
+- PostgreSQL 18 + Flyway
+- bucket4j (rate limiting)
+- Gradle 9.1
+- Deploy: Render.com (app) + Neon (Postgres)
 
-## Repository Structure
+## Getting started
 
-```
-Mate/
-  backend/     Spring Boot API
-  content/     Lesson content in Markdown
-  k8s/         Kubernetes manifests (portfolio)
-  assets/      Images and visual assets
-```
+Prerequisites: Docker and JDK 21.
 
-## Running locally
+Required environment variable:
+
+- `JWT_SECRET` — at least 32 bytes
+
+Optional:
+
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — enables Google OAuth2 sign-in
+- `DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD` — override the local Postgres connection
+- `FRONTEND_OAUTH_REDIRECT_URL` — redirect target after OAuth login
+- `RATE_LIMIT_AUTH_CAPACITY`, `RATE_LIMIT_AUTH_PERIOD_SECONDS` — tune auth rate limits
+
+Run locally:
 
 ```bash
-# Start the database
-docker compose up -d
-
-# Run the application
-./gradlew bootRun
-
-# Run tests
-./gradlew test
+docker compose up -d           # Start Postgres
+./gradlew bootRun              # Start the API
+./gradlew test                 # Unit tests
+./gradlew integrationTest      # Integration tests (requires Docker)
 ```
 
-Requires Docker and JDK 21.
+## License
 
-## Roadmap
-
-- [ ] Phase 1 — Backend API *(in progress)*
-- [ ] Phase 2 — Web frontend
-- [ ] Phase 3 — Android
-- [ ] Phase 4 — iOS
+See [LICENSE](LICENSE).
