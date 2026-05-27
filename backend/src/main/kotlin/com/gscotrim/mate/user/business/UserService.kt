@@ -2,9 +2,13 @@ package com.gscotrim.mate.user.business
 
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
+import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.user.model.ChangePasswordRequest
+import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
+import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.model.ExternalUserInfo
 import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
@@ -57,6 +61,48 @@ class UserService(
         log.info("User authenticated via password, userId={}", credentials.id)
         return jwtService.generateToken(credentials.id)
     }
+
+    @Transactional
+    fun changePassword(userId: UUID, request: ChangePasswordRequest) {
+        val credentials = requireCredentials(userId, ::changePassword.name)
+        val currentHash = credentials.passwordHash
+            ?: run {
+                log.info("Password change refused: account has no password (OAuth-only), userId={}", userId)
+                throw PasswordChangeNotAvailableException()
+            }
+        if (!passwordEncoder.matches(request.currentPassword, currentHash)) {
+            log.info("Password change failed: incorrect current password, userId={}", userId)
+            throw InvalidCredentialsException()
+        }
+        val newHash = passwordEncoder.encode(request.newPassword)
+        userRepository.updatePassword(userId, newHash)
+        log.info("Password changed for userId={}", userId)
+    }
+
+    @Transactional
+    fun deleteAccount(userId: UUID, request: DeleteAccountRequest) {
+        val credentials = requireCredentials(userId, ::deleteAccount.name)
+        if (credentials.passwordHash != null) {
+            val current = request.currentPassword
+                ?: run {
+                    log.info("Account deletion refused: currentPassword required for password user, userId={}", userId)
+                    throw InvalidCredentialsException()
+                }
+            if (!passwordEncoder.matches(current, credentials.passwordHash)) {
+                log.info("Account deletion failed: incorrect password, userId={}", userId)
+                throw InvalidCredentialsException()
+            }
+        }
+        userRepository.deleteById(userId)
+        log.info("Account deleted for userId={}", userId)
+    }
+
+    private fun requireCredentials(userId: UUID, operation: String): UserCredentials =
+        userRepository.getUserCredentialsBy(userId)
+            ?: run {
+                log.warn("{} called for unknown userId={}", operation, userId)
+                throw InvalidCredentialsException()
+            }
 
     @Transactional
     fun authenticateExternalUser(userInfo: ExternalUserInfo): JwtToken {

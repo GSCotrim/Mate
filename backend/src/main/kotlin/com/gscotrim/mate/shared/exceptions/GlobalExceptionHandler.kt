@@ -28,6 +28,12 @@ class GlobalExceptionHandler {
         return ErrorResponse(ex.message ?: "Email already in use.")
     }
 
+    @ExceptionHandler(PasswordChangeNotAvailableException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handlePasswordChangeNotAvailable(ex: PasswordChangeNotAvailableException): ErrorResponse {
+        return ErrorResponse(ex.message ?: "This account does not use a password.")
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleUnreadableMessage(ex: HttpMessageNotReadableException): ErrorResponse {
