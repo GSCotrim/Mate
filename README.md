@@ -4,7 +4,7 @@
 
 ## About
 
-Mate is a math learning platform. Students work through structured tracks of lessons and exercises, with their progress tracked across sessions. The current focus is on the backend API: authentication, user management, and the foundation for content delivery.
+Mate is a learning platform. Students work through structured tracks of lessons and exercises, with their progress tracked across sessions.
 
 ## Stack
 

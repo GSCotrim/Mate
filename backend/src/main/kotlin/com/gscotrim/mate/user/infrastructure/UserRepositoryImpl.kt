@@ -4,6 +4,7 @@ import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.repository.UserRepository
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 @Repository
 class UserRepositoryImpl(
@@ -24,7 +25,29 @@ class UserRepositoryImpl(
         return userJpaRepository.findUserByEmail(email)?.toUserCredentials()
     }
 
+    override fun getUserCredentialsBy(id: UUID): UserCredentials? {
+        return userJpaRepository.findById(id).orElse(null)?.toUserCredentials()
+    }
+
     override fun existsByEmail(email: String): Boolean {
         return userJpaRepository.existsByEmail(email)
+    }
+
+    override fun updatePassword(userId: UUID, passwordHash: String) {
+        val existing = userJpaRepository.findById(userId).orElseThrow {
+            IllegalStateException("User not found: $userId")
+        }
+        userJpaRepository.saveAndFlush(
+            UserJpa(
+                id = existing.id,
+                email = existing.email,
+                passwordHash = passwordHash,
+                name = existing.name,
+            )
+        )
+    }
+
+    override fun deleteById(userId: UUID) {
+        userJpaRepository.deleteById(userId)
     }
 }

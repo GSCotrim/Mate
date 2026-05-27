@@ -2,6 +2,7 @@ package com.gscotrim.mate.user.repository
 
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.model.UserCredentials
+import java.util.UUID
 
 interface UserRepository {
 
@@ -9,6 +10,12 @@ interface UserRepository {
 
     fun getUserCredentialsBy(email: String): UserCredentials?
 
+    fun getUserCredentialsBy(id: UUID): UserCredentials?
+
     fun existsByEmail(email: String): Boolean
+
+    fun updatePassword(userId: UUID, passwordHash: String)
+
+    fun deleteById(userId: UUID)
 
 }

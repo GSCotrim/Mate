@@ -2,8 +2,11 @@ package com.gscotrim.mate.user.business
 
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
+import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.user.model.ChangePasswordRequest
+import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.ExternalUserInfo
 import com.gscotrim.mate.user.model.LoginRequest
@@ -249,6 +252,112 @@ class UserServiceTest {
         val userCaptor = argumentCaptor<User>()
         verify(userRepository).save(userCaptor.capture(), eq(null))
         assertEquals("user@example.com", userCaptor.firstValue.email)
+    }
+
+    @Test
+    fun `changePassword updates the hash for a password user with the correct current password`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(credentials)
+        whenever(passwordEncoder.matches("oldPass1!", hashedPassword)).thenReturn(true)
+        whenever(passwordEncoder.encode("NewPass1!")).thenReturn("newHashed")
+
+        userService.changePassword(userId, ChangePasswordRequest("oldPass1!", "NewPass1!"))
+
+        verify(userRepository).updatePassword(userId, "newHashed")
+    }
+
+    @Test
+    fun `changePassword throws InvalidCredentialsException when user not found`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(null)
+
+        assertThrows<InvalidCredentialsException> {
+            userService.changePassword(userId, ChangePasswordRequest("oldPass1!", "NewPass1!"))
+        }
+        verify(userRepository, never()).updatePassword(any(), any())
+    }
+
+    @Test
+    fun `changePassword throws PasswordChangeNotAvailableException for OAuth-only user`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(UserCredentials(userId, null))
+
+        assertThrows<PasswordChangeNotAvailableException> {
+            userService.changePassword(userId, ChangePasswordRequest("oldPass1!", "NewPass1!"))
+        }
+        verify(userRepository, never()).updatePassword(any(), any())
+        verifyNoInteractions(passwordEncoder)
+    }
+
+    @Test
+    fun `changePassword throws InvalidCredentialsException when current password is wrong`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(credentials)
+        whenever(passwordEncoder.matches("wrongPass!", hashedPassword)).thenReturn(false)
+
+        assertThrows<InvalidCredentialsException> {
+            userService.changePassword(userId, ChangePasswordRequest("wrongPass!", "NewPass1!"))
+        }
+        verify(userRepository, never()).updatePassword(any(), any())
+        verify(passwordEncoder, never()).encode(any())
+    }
+
+    @Test
+    fun `deleteAccount deletes a password user when current password is correct`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(credentials)
+        whenever(passwordEncoder.matches("rightPass!", hashedPassword)).thenReturn(true)
+
+        userService.deleteAccount(userId, DeleteAccountRequest("rightPass!"))
+
+        verify(userRepository).deleteById(userId)
+    }
+
+    @Test
+    fun `deleteAccount throws InvalidCredentialsException for password user without currentPassword`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(credentials)
+
+        assertThrows<InvalidCredentialsException> {
+            userService.deleteAccount(userId, DeleteAccountRequest(currentPassword = null))
+        }
+        verify(userRepository, never()).deleteById(any())
+        verify(passwordEncoder, never()).matches(any(), any())
+    }
+
+    @Test
+    fun `deleteAccount throws InvalidCredentialsException when password is wrong`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(credentials)
+        whenever(passwordEncoder.matches("wrongPass!", hashedPassword)).thenReturn(false)
+
+        assertThrows<InvalidCredentialsException> {
+            userService.deleteAccount(userId, DeleteAccountRequest("wrongPass!"))
+        }
+        verify(userRepository, never()).deleteById(any())
+    }
+
+    @Test
+    fun `deleteAccount deletes an OAuth-only user without requiring a password`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(UserCredentials(userId, null))
+
+        userService.deleteAccount(userId, DeleteAccountRequest(currentPassword = null))
+
+        verify(userRepository).deleteById(userId)
+        verifyNoInteractions(passwordEncoder)
+    }
+
+    @Test
+    fun `deleteAccount ignores currentPassword for OAuth-only user`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(UserCredentials(userId, null))
+
+        userService.deleteAccount(userId, DeleteAccountRequest("ignored"))
+
+        verify(userRepository).deleteById(userId)
+        verifyNoInteractions(passwordEncoder)
+    }
+
+    @Test
+    fun `deleteAccount throws InvalidCredentialsException when user not found`() {
+        whenever(userRepository.getUserCredentialsBy(userId)).thenReturn(null)
+
+        assertThrows<InvalidCredentialsException> {
+            userService.deleteAccount(userId, DeleteAccountRequest("anything"))
+        }
+        verify(userRepository, never()).deleteById(any())
     }
 
 }
