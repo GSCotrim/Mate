@@ -11,6 +11,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.util.Optional
 import java.util.UUID
 
 class UserRepositoryImplTest {
@@ -68,5 +69,40 @@ class UserRepositoryImplTest {
         whenever(userJpaRepository.existsByEmail(email)).thenReturn(false)
 
         assertFalse(repository.existsByEmail(email))
+    }
+
+    @Test
+    fun `getUserCredentialsBy(id) returns UserCredentials when found`() {
+        whenever(userJpaRepository.findById(userId)).thenReturn(Optional.of(userJpa))
+
+        assertEquals(UserCredentials(userId, "hashed_password"), repository.getUserCredentialsBy(userId))
+    }
+
+    @Test
+    fun `getUserCredentialsBy(id) returns null when not found`() {
+        whenever(userJpaRepository.findById(userId)).thenReturn(Optional.empty())
+
+        assertNull(repository.getUserCredentialsBy(userId))
+    }
+
+    @Test
+    fun `updatePassword saves a UserJpa with the new password hash`() {
+        whenever(userJpaRepository.findById(userId)).thenReturn(Optional.of(userJpa))
+
+        repository.updatePassword(userId, "newHashed")
+
+        val captor = argumentCaptor<UserJpa>()
+        verify(userJpaRepository).saveAndFlush(captor.capture())
+        assertEquals(userId, captor.firstValue.id)
+        assertEquals(email, captor.firstValue.email)
+        assertEquals("newHashed", captor.firstValue.passwordHash)
+        assertEquals("Giovanni", captor.firstValue.name)
+    }
+
+    @Test
+    fun `deleteById delegates to the JpaRepository`() {
+        repository.deleteById(userId)
+
+        verify(userJpaRepository).deleteById(userId)
     }
 }

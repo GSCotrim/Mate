@@ -3,25 +3,34 @@ package com.gscotrim.mate.user.controller
 import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
+import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
 import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
 import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
+import com.gscotrim.mate.user.model.ChangePasswordRequest
+import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.LoginRequest
 import com.gscotrim.mate.user.model.RegistrationRequest
 import com.gscotrim.mate.user.model.UserValidationLimits.NAME_MAX_LENGTH
 import org.hamcrest.Matchers
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.context.annotation.Import
-import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.http.MediaType
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
+import java.util.UUID
 
 @WebMvcTest(UserController::class)
 @Import(SecurityConfig::class)
@@ -249,6 +258,142 @@ class UserControllerTest {
         mockMvc.post("/api/v1/users/login") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email": "user@example.com", "password": "wrongpassword"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.message") { value("Invalid email or password.") }
+        }
+    }
+
+    @Test
+    fun `changePassword returns 204 for valid request with authenticated user`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.patch("/api/v1/users/me/password") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "OldPass1!", "newPassword": "NewPass1!"}"""
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).changePassword(eq(userId), eq(ChangePasswordRequest("OldPass1!", "NewPass1!")))
+    }
+
+    @Test
+    fun `changePassword returns 401 when not authenticated`() {
+        mockMvc.patch("/api/v1/users/me/password") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "OldPass1!", "newPassword": "NewPass1!"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+    }
+
+    @Test
+    fun `changePassword returns 401 when current password is wrong`() {
+        val userId = UUID.randomUUID()
+        whenever(userService.changePassword(eq(userId), eq(ChangePasswordRequest("WrongPass1!", "NewPass1!"))))
+            .thenThrow(InvalidCredentialsException())
+
+        mockMvc.patch("/api/v1/users/me/password") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "WrongPass1!", "newPassword": "NewPass1!"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.message") { value("Invalid email or password.") }
+        }
+    }
+
+    @Test
+    fun `changePassword returns 409 for OAuth-only user`() {
+        val userId = UUID.randomUUID()
+        whenever(userService.changePassword(eq(userId), eq(ChangePasswordRequest("OldPass1!", "NewPass1!"))))
+            .thenThrow(PasswordChangeNotAvailableException())
+
+        mockMvc.patch("/api/v1/users/me/password") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "OldPass1!", "newPassword": "NewPass1!"}"""
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("This account does not use a password.") }
+        }
+    }
+
+    @Test
+    fun `changePassword returns 400 when new password is weak`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.patch("/api/v1/users/me/password") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "OldPass1!", "newPassword": "weak"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("newPassword")) }
+        }
+    }
+
+    @Test
+    fun `changePassword returns 400 when current password is blank`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.patch("/api/v1/users/me/password") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "", "newPassword": "NewPass1!"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("currentPassword")) }
+        }
+    }
+
+    @Test
+    fun `deleteAccount returns 204 for password user with correct password`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.delete("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "RightPass1!"}"""
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).deleteAccount(eq(userId), eq(DeleteAccountRequest("RightPass1!")))
+    }
+
+    @Test
+    fun `deleteAccount returns 204 for OAuth-only user without a body`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.delete("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).deleteAccount(eq(userId), eq(DeleteAccountRequest(currentPassword = null)))
+    }
+
+    @Test
+    fun `deleteAccount returns 401 when not authenticated`() {
+        mockMvc.delete("/api/v1/users/me") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "RightPass1!"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+    }
+
+    @Test
+    fun `deleteAccount returns 401 when current password is wrong`() {
+        val userId = UUID.randomUUID()
+        whenever(userService.deleteAccount(eq(userId), eq(DeleteAccountRequest("WrongPass1!"))))
+            .thenThrow(InvalidCredentialsException())
+
+        mockMvc.delete("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"currentPassword": "WrongPass1!"}"""
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.message") { value("Invalid email or password.") }
