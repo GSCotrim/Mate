@@ -5,6 +5,7 @@ import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.ChangePasswordRequest
 import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
@@ -26,6 +27,7 @@ import java.util.UUID
 class UserService(
     private val userRepository: UserRepository,
     private val externalAccountRepository: ExternalAccountRepository,
+    private val refreshTokenService: RefreshTokenService,
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder
 ) {
@@ -42,7 +44,7 @@ class UserService(
         log.info("New user registered. userId={}", user.id)
     }
 
-    fun loginUser(loginRequest: LoginRequest): JwtToken {
+    fun loginUser(loginRequest: LoginRequest): AuthTokens {
         val email = loginRequest.email.trim().lowercase()
         val credentials = userRepository.getUserCredentialsBy(email)
             ?: run {
@@ -59,8 +61,30 @@ class UserService(
             throw InvalidCredentialsException()
         }
         log.info("User authenticated via password, userId={}", credentials.id)
-        return jwtService.generateToken(credentials.id)
+        return issueTokens(credentials.id)
     }
+
+    @Transactional
+    fun refresh(refreshToken: String): AuthTokens {
+        val userId = refreshTokenService.rotate(refreshToken)
+        log.info("Access token refreshed, userId={}", userId)
+        return issueTokens(userId)
+    }
+
+    fun logout(refreshToken: String) {
+        refreshTokenService.revoke(refreshToken)
+    }
+
+    fun logoutAll(userId: UUID) {
+        refreshTokenService.revokeAll(userId)
+        log.info("All sessions revoked, userId={}", userId)
+    }
+
+    private fun issueTokens(userId: UUID): AuthTokens =
+        AuthTokens(
+            accessToken = jwtService.generateToken(userId).value,
+            refreshToken = refreshTokenService.issue(userId),
+        )
 
     @Transactional
     fun changePassword(userId: UUID, request: ChangePasswordRequest) {
@@ -76,7 +100,8 @@ class UserService(
         }
         val newHash = passwordEncoder.encode(request.newPassword)
         userRepository.updatePassword(userId, newHash)
-        log.info("Password changed for userId={}", userId)
+        refreshTokenService.revokeAll(userId)
+        log.info("Password changed for userId={}; all sessions revoked", userId)
     }
 
     @Transactional

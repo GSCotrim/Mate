@@ -3,12 +3,13 @@ package com.gscotrim.mate.user.controller
 import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
+import com.gscotrim.mate.shared.exceptions.InvalidRefreshTokenException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
-import com.gscotrim.mate.shared.security.JwtToken
 import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
 import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
+import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.ChangePasswordRequest
 import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.LoginRequest
@@ -178,16 +179,17 @@ class UserControllerTest {
     }
 
     @Test
-    fun `login returns 200 with token for valid credentials`() {
+    fun `login returns 200 with access and refresh tokens for valid credentials`() {
         whenever(userService.loginUser(LoginRequest("user@example.com", "password123")))
-            .thenReturn(JwtToken("mocked.jwt.token"))
+            .thenReturn(AuthTokens("mocked.access.token", "mocked.refresh.token"))
 
         mockMvc.post("/api/v1/users/login") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"email": "user@example.com", "password": "password123"}"""
         }.andExpect {
             status { isOk() }
-            jsonPath("$.token") { value("mocked.jwt.token") }
+            jsonPath("$.accessToken") { value("mocked.access.token") }
+            jsonPath("$.refreshToken") { value("mocked.refresh.token") }
         }
         verify(userService).loginUser(LoginRequest("user@example.com", "password123"))
     }
@@ -397,6 +399,97 @@ class UserControllerTest {
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.message") { value("Invalid email or password.") }
+        }
+    }
+
+    @Test
+    fun `refresh returns 200 with a new token pair`() {
+        whenever(userService.refresh("valid-refresh"))
+            .thenReturn(AuthTokens("new.access.token", "new.refresh.token"))
+
+        mockMvc.post("/api/v1/users/refresh") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": "valid-refresh"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.accessToken") { value("new.access.token") }
+            jsonPath("$.refreshToken") { value("new.refresh.token") }
+        }
+        verify(userService).refresh("valid-refresh")
+    }
+
+    @Test
+    fun `refresh returns 401 when the refresh token is invalid or expired`() {
+        whenever(userService.refresh("bad-refresh")).thenThrow(InvalidRefreshTokenException())
+
+        mockMvc.post("/api/v1/users/refresh") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": "bad-refresh"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.message") { value("Invalid or expired refresh token.") }
+        }
+    }
+
+    @Test
+    fun `refresh returns 400 when refreshToken is blank`() {
+        mockMvc.post("/api/v1/users/refresh") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": ""}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("refreshToken")) }
+        }
+    }
+
+    @Test
+    fun `logout returns 204 and revokes the presented token`() {
+        mockMvc.post("/api/v1/users/logout") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": "some-refresh"}"""
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).logout("some-refresh")
+    }
+
+    @Test
+    fun `logout returns 204 even for an unknown token`() {
+        mockMvc.post("/api/v1/users/logout") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": "unknown-refresh"}"""
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).logout("unknown-refresh")
+    }
+
+    @Test
+    fun `logout returns 400 when refreshToken is blank`() {
+        mockMvc.post("/api/v1/users/logout") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"refreshToken": ""}"""
+        }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `logoutAll returns 204 for an authenticated user`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.post("/api/v1/users/logout-all") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect {
+            status { isNoContent() }
+        }
+        verify(userService).logoutAll(userId)
+    }
+
+    @Test
+    fun `logoutAll returns 401 when not authenticated`() {
+        mockMvc.post("/api/v1/users/logout-all").andExpect {
+            status { isUnauthorized() }
         }
     }
 }

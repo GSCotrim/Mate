@@ -22,6 +22,12 @@ class GlobalExceptionHandler {
         return ErrorResponse(ex.message ?: "Invalid credentials")
     }
 
+    @ExceptionHandler(InvalidRefreshTokenException::class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    fun handleInvalidRefreshToken(ex: InvalidRefreshTokenException): ErrorResponse {
+        return ErrorResponse(ex.message ?: "Invalid or expired refresh token.")
+    }
+
     @ExceptionHandler(EmailAlreadyRegisteredException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleEmailAlreadyRegistered(ex: EmailAlreadyRegisteredException): ErrorResponse {
