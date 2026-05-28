@@ -2,9 +2,11 @@ package com.gscotrim.mate.user.business
 
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
+import com.gscotrim.mate.shared.exceptions.InvalidRefreshTokenException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
+import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.ChangePasswordRequest
 import com.gscotrim.mate.user.model.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
@@ -36,9 +38,11 @@ class UserServiceTest {
 
     private val userRepository = mock<UserRepository>()
     private val externalAccountRepository = mock<ExternalAccountRepository>()
+    private val refreshTokenService = mock<RefreshTokenService>()
     private val jwtService = mock<JwtService>()
     private val passwordEncoder = mock<PasswordEncoder>()
-    private val userService = UserService(userRepository, externalAccountRepository, jwtService, passwordEncoder)
+    private val userService =
+        UserService(userRepository, externalAccountRepository, refreshTokenService, jwtService, passwordEncoder)
 
     private val userId = UUID.randomUUID()
     private val email = "giovanni@mate.com"
@@ -46,19 +50,23 @@ class UserServiceTest {
     private val hashedPassword = "hashed_password"
     private val credentials = UserCredentials(userId, hashedPassword)
     private val expectedToken = JwtToken("mocked.jwt.token")
+    private val expectedRefreshToken = "refresh-token-plaintext"
+    private val expectedTokens = AuthTokens(expectedToken.value, expectedRefreshToken)
 
     @Test
-    fun `loginUser returns a token for the authenticated user when credentials are valid`() {
+    fun `loginUser returns an access and refresh token pair when credentials are valid`() {
         whenever(userRepository.getUserCredentialsBy(email)).thenReturn(credentials)
         whenever(passwordEncoder.matches(rawPassword, hashedPassword)).thenReturn(true)
         whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
+        whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
 
-        val token = userService.loginUser(LoginRequest(email, rawPassword))
+        val tokens = userService.loginUser(LoginRequest(email, rawPassword))
 
-        assertEquals(expectedToken, token)
+        assertEquals(expectedTokens, tokens)
         verify(userRepository).getUserCredentialsBy(email)
         verify(passwordEncoder).matches(rawPassword, hashedPassword)
         verify(jwtService).generateToken(userId)
+        verify(refreshTokenService).issue(userId)
     }
 
     @Test
@@ -88,6 +96,7 @@ class UserServiceTest {
         whenever(userRepository.getUserCredentialsBy(email)).thenReturn(credentials)
         whenever(passwordEncoder.matches(rawPassword, hashedPassword)).thenReturn(true)
         whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
+        whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
 
         userService.loginUser(LoginRequest("  Giovanni@Mate.COM  ", rawPassword))
 
@@ -263,6 +272,7 @@ class UserServiceTest {
         userService.changePassword(userId, ChangePasswordRequest("oldPass1!", "NewPass1!"))
 
         verify(userRepository).updatePassword(userId, "newHashed")
+        verify(refreshTokenService).revokeAll(userId)
     }
 
     @Test
@@ -358,6 +368,46 @@ class UserServiceTest {
             userService.deleteAccount(userId, DeleteAccountRequest("anything"))
         }
         verify(userRepository, never()).deleteById(any())
+    }
+
+    @Test
+    fun `refresh rotates the presented token and issues a new pair`() {
+        whenever(refreshTokenService.rotate("old-refresh")).thenReturn(userId)
+        whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
+        whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
+
+        val tokens = userService.refresh("old-refresh")
+
+        assertEquals(expectedTokens, tokens)
+        val ordered = inOrder(refreshTokenService, jwtService)
+        ordered.verify(refreshTokenService).rotate("old-refresh")
+        ordered.verify(jwtService).generateToken(userId)
+        ordered.verify(refreshTokenService).issue(userId)
+    }
+
+    @Test
+    fun `refresh propagates InvalidRefreshTokenException and issues nothing`() {
+        whenever(refreshTokenService.rotate("bad-token")).thenThrow(InvalidRefreshTokenException())
+
+        assertThrows<InvalidRefreshTokenException> {
+            userService.refresh("bad-token")
+        }
+        verify(refreshTokenService, never()).issue(any())
+        verifyNoInteractions(jwtService)
+    }
+
+    @Test
+    fun `logout revokes the presented refresh token`() {
+        userService.logout("some-refresh")
+
+        verify(refreshTokenService).revoke("some-refresh")
+    }
+
+    @Test
+    fun `logoutAll revokes every refresh token for the user`() {
+        userService.logoutAll(userId)
+
+        verify(refreshTokenService).revokeAll(userId)
     }
 
 }
