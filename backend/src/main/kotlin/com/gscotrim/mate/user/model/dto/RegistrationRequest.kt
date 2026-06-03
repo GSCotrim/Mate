@@ -1,8 +1,8 @@
-package com.gscotrim.mate.user.model
+package com.gscotrim.mate.user.model.dto
 
 import com.gscotrim.mate.shared.validation.ValidPassword
-import com.gscotrim.mate.user.model.UserValidationLimits.EMAIL_MAX_LENGTH
-import com.gscotrim.mate.user.model.UserValidationLimits.NAME_MAX_LENGTH
+import com.gscotrim.mate.user.model.dto.UserValidationLimits.EMAIL_MAX_LENGTH
+import com.gscotrim.mate.user.model.dto.UserValidationLimits.NAME_MAX_LENGTH
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern

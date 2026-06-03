@@ -4,17 +4,20 @@ import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.exceptions.InvalidRefreshTokenException
+import com.gscotrim.mate.shared.exceptions.OAuthExchangeFailedException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
 import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.AuthTokens
-import com.gscotrim.mate.user.model.ChangePasswordRequest
-import com.gscotrim.mate.user.model.DeleteAccountRequest
-import com.gscotrim.mate.user.model.LoginRequest
-import com.gscotrim.mate.user.model.RegistrationRequest
-import com.gscotrim.mate.user.model.UserValidationLimits.NAME_MAX_LENGTH
+import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
+import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
+import com.gscotrim.mate.user.model.dto.LoginRequest
+import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
+import com.gscotrim.mate.user.model.Platform
+import com.gscotrim.mate.user.model.dto.RegistrationRequest
+import com.gscotrim.mate.user.model.dto.UserValidationLimits.NAME_MAX_LENGTH
 import org.hamcrest.Matchers
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.eq
@@ -26,6 +29,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
@@ -35,6 +39,7 @@ import java.util.UUID
 
 @WebMvcTest(UserController::class)
 @Import(SecurityConfig::class)
+@TestPropertySource(properties = ["app.auth.password-enabled=true"])
 class UserControllerTest {
 
     @Autowired
@@ -490,6 +495,83 @@ class UserControllerTest {
     fun `logoutAll returns 401 when not authenticated`() {
         mockMvc.post("/api/v1/users/logout-all").andExpect {
             status { isUnauthorized() }
+        }
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 200 with token pair on success`() {
+        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID)))
+            .thenReturn(AuthTokens("issued.access.token", "issued.refresh.token"))
+
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "auth-code", "codeVerifier": "verifier", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.accessToken") { value("issued.access.token") }
+            jsonPath("$.refreshToken") { value("issued.refresh.token") }
+        }
+        verify(userService).exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 401 when the service rejects the code`() {
+        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("bad", "v", Platform.ANDROID)))
+            .thenThrow(OAuthExchangeFailedException())
+
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "bad", "codeVerifier": "v", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+            jsonPath("$.message") { value("Authentication failed.") }
+        }
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 409 when email already belongs to a password account`() {
+        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "v", Platform.ANDROID)))
+            .thenThrow(EmailAlreadyRegisteredException())
+
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "auth-code", "codeVerifier": "v", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.message") { value("Email already in use.") }
+        }
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 400 when code is blank`() {
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "", "codeVerifier": "v", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("code")) }
+        }
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 400 when codeVerifier is blank`() {
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "auth-code", "codeVerifier": "", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("codeVerifier")) }
+        }
+    }
+
+    @Test
+    fun `exchangeGoogleAuthorizationCode returns 400 when a required field is missing`() {
+        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"code": "auth-code", "platform": "ANDROID"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value("codeVerifier: must not be missing") }
         }
     }
 }

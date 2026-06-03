@@ -33,6 +33,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    fun `handleOAuthExchangeFailed returns generic ErrorResponse`() {
+        val ex = OAuthExchangeFailedException()
+        val response = handler.handleOAuthExchangeFailed(ex)
+
+        assertEquals("Authentication failed.", response.message)
+    }
+
+    @Test
     fun `handleUnreadableMessage returns field name when cause is KotlinInvalidNullException`() {
         val cause = mock(KotlinInvalidNullException::class.java)
         `when`(cause.path).thenReturn(listOf(JsonMappingException.Reference(null, "password")))

@@ -30,6 +30,7 @@ class RateLimitFilter(
         private val RATE_LIMITED_PATHS = setOf(
             UserController.LOGIN_PATH,
             UserController.REGISTER_PATH,
+            UserController.OAUTH_GOOGLE_EXCHANGE_PATH,
         )
     }
 

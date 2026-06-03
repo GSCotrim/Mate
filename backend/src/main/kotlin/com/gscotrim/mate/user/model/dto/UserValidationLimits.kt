@@ -1,4 +1,4 @@
-package com.gscotrim.mate.user.model
+package com.gscotrim.mate.user.model.dto
 
 object UserValidationLimits {
     const val NAME_MAX_LENGTH = 100

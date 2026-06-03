@@ -33,11 +33,22 @@ jwt:
   expiration: 900 # seconds (15 minutes)
 
 app:
+  auth:
+    password-enabled: ${AUTH_PASSWORD_ENABLED:false}
   frontend:
     oauth-redirect-url: ${FRONTEND_OAUTH_REDIRECT_URL:}
   rate-limit:
     auth-capacity: ${RATE_LIMIT_AUTH_CAPACITY:10}
     auth-period-seconds: ${RATE_LIMIT_AUTH_PERIOD_SECONDS:60}
+  oauth:
+    google:
+      token-endpoint: ${GOOGLE_TOKEN_ENDPOINT:https://oauth2.googleapis.com/token}
+      android:
+        client-id: ${GOOGLE_ANDROID_CLIENT_ID:}
+        redirect-uri: ${GOOGLE_ANDROID_REDIRECT_URI:}
+      ios:
+        client-id: ${GOOGLE_IOS_CLIENT_ID:}
+        redirect-uri: ${GOOGLE_IOS_REDIRECT_URI:}
 
 springdoc:
   api-docs:

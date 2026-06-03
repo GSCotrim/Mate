@@ -4,18 +4,19 @@ import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
 import com.gscotrim.mate.shared.security.JwtService
-import com.gscotrim.mate.shared.security.JwtToken
 import com.gscotrim.mate.user.model.AuthTokens
-import com.gscotrim.mate.user.model.ChangePasswordRequest
-import com.gscotrim.mate.user.model.DeleteAccountRequest
+import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
+import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.model.ExternalUserInfo
-import com.gscotrim.mate.user.model.LoginRequest
-import com.gscotrim.mate.user.model.RegistrationRequest
+import com.gscotrim.mate.user.model.dto.LoginRequest
+import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
+import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
+import com.gscotrim.mate.user.security.ExternalIdentityExchanger
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -29,7 +30,8 @@ class UserService(
     private val externalAccountRepository: ExternalAccountRepository,
     private val refreshTokenService: RefreshTokenService,
     private val jwtService: JwtService,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val externalIdentityExchanger: ExternalIdentityExchanger,
 ) {
     private val log = LoggerFactory.getLogger(UserService::class.java)
 
@@ -80,7 +82,7 @@ class UserService(
         log.info("All sessions revoked, userId={}", userId)
     }
 
-    private fun issueTokens(userId: UUID): AuthTokens =
+    fun issueTokens(userId: UUID): AuthTokens =
         AuthTokens(
             accessToken = jwtService.generateToken(userId).value,
             refreshToken = refreshTokenService.issue(userId),
@@ -130,19 +132,32 @@ class UserService(
             }
 
     @Transactional
-    fun authenticateExternalUser(userInfo: ExternalUserInfo): JwtToken {
+    fun exchangeGoogleAuthorizationCode(request: OAuthExchangeRequest): AuthTokens {
+        // Google network call MUST precede any repository access: Hibernate acquires its JDBC connection
+        // lazily on first DB hit, so calling Google first avoids holding a pooled connection during it.
+        val externalUserInfo = externalIdentityExchanger.exchange(
+            platform = request.platform,
+            code = request.code,
+            codeVerifier = request.codeVerifier,
+        )
+        val userId = authenticateExternalUser(externalUserInfo)
+        return issueTokens(userId)
+    }
+
+    @Transactional
+    fun authenticateExternalUser(userInfo: ExternalUserInfo): UUID {
         return loginIfLinked(userInfo.provider, userInfo.subjectId)
             ?: registerNewExternalUser(userInfo)
     }
 
-    private fun loginIfLinked(provider: String, subjectId: String): JwtToken? {
+    private fun loginIfLinked(provider: String, subjectId: String): UUID? {
         val userId = externalAccountRepository.findUserIdBy(provider, subjectId)
             ?: return null
         log.info("External user authenticated, userId={}, provider={}", userId, provider)
-        return jwtService.generateToken(userId)
+        return userId
     }
 
-    private fun registerNewExternalUser(userInfo: ExternalUserInfo): JwtToken {
+    private fun registerNewExternalUser(userInfo: ExternalUserInfo): UUID {
         val normalizedEmail = userInfo.email.trim().lowercase()
         if (userRepository.existsByEmail(normalizedEmail)) {
             log.info("External account refused: email already used by password account, provider={}", userInfo.provider)
@@ -152,7 +167,7 @@ class UserService(
         userRepository.save(newUser, passwordHash = null)
         externalAccountRepository.save(ExternalAccount(newUser.id, userInfo.provider, userInfo.subjectId))
         log.info("New external user registered, userId={}, provider={}", newUser.id, userInfo.provider)
-        return jwtService.generateToken(newUser.id)
+        return newUser.id
     }
 
     private fun save(user: User, passwordHash: String) {

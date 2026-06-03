@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component
 @Component
 class OAuth2LoginSuccessHandler(
     private val userService: UserService,
+    private val jwtService: JwtService,
     @param:Value("\${app.frontend.oauth-redirect-url:}")
     private val frontendRedirectUrl: String,
 ) : AuthenticationSuccessHandler {
@@ -40,7 +41,8 @@ class OAuth2LoginSuccessHandler(
         }
 
         try {
-            val jwt = userService.authenticateExternalUser(externalUserInfo)
+            val userId = userService.authenticateExternalUser(externalUserInfo)
+            val jwt = jwtService.generateToken(userId)
             response.sendRedirect(redirectUrl(REDIRECT_KEY_TOKEN, jwt.value))
         } catch (_: EmailAlreadyRegisteredException) {
             response.sendRedirect(redirectUrl(REDIRECT_KEY_ERROR, ERROR_EMAIL_TAKEN))

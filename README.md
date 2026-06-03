@@ -25,7 +25,10 @@ Required environment variable:
 
 Optional:
 
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — enables Google OAuth2 sign-in
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — enables Google OAuth2 sign-in via the browser-redirect flow (slated for removal once mobile PKCE is the sole OAuth path)
+- `GOOGLE_ANDROID_CLIENT_ID` / `GOOGLE_ANDROID_REDIRECT_URI` and `GOOGLE_IOS_CLIENT_ID` / `GOOGLE_IOS_REDIRECT_URI` — public OAuth clients (no client secret) registered in the Google Cloud console for the Android and iOS apps respectively, each keyed to the app's package/bundle ID + signing cert and paired with its deep-link redirect URI. The mobile client sends `{code, codeVerifier, platform}` to `POST /api/v1/users/oauth/google/exchange`; the server selects the matching pair from `platform`. Omit a pair to disable PKCE for that platform — requests with that platform then return 401.
+- `GOOGLE_TOKEN_ENDPOINT` — override Google's OIDC token endpoint (test sandboxes only). Defaults to `https://oauth2.googleapis.com/token`.
+- `AUTH_PASSWORD_ENABLED` — enable email/password register, login, and change-password (default `false`). Left off at launch (Google-only) until email infrastructure for verification and reset exists; while off, those three endpoints return 404 and Google sign-in is the sole auth path.
 - `DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD` — override the local Postgres connection
 - `FRONTEND_OAUTH_REDIRECT_URL` — redirect target after OAuth login
 - `RATE_LIMIT_AUTH_CAPACITY`, `RATE_LIMIT_AUTH_PERIOD_SECONDS` — tune auth rate limits
