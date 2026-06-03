@@ -2,6 +2,7 @@ package com.gscotrim.mate.user.infrastructure.google
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.gscotrim.mate.user.model.Provider
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -31,7 +32,7 @@ class GoogleIdTokenDecoderTest {
 
         val claims = decoder.decode(token, expectedAudience)
 
-        assertEquals(GoogleIdTokenClaims("google", "google-sub-1", "user@example.com", "Giovanni"), claims)
+        assertEquals(GoogleIdTokenClaims(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni"), claims)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.gscotrim.mate.user.infrastructure
 
 import com.gscotrim.mate.user.model.ExternalAccount
+import com.gscotrim.mate.user.model.Provider
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -22,19 +23,19 @@ class ExternalAccountRepositoryImplTest {
         val jpa = ExternalAccountJpa(userId = userId, provider = "google", subjectId = "sub-1")
         whenever(externalAccountJpaRepository.findByProviderAndSubjectId("google", "sub-1")).thenReturn(jpa)
 
-        assertEquals(userId, repository.findUserIdBy("google", "sub-1"))
+        assertEquals(userId, repository.findUserIdBy(Provider.GOOGLE, "sub-1"))
     }
 
     @Test
     fun `findUserIdBy returns null when account does not exist`() {
         whenever(externalAccountJpaRepository.findByProviderAndSubjectId("google", "sub-1")).thenReturn(null)
 
-        assertNull(repository.findUserIdBy("google", "sub-1"))
+        assertNull(repository.findUserIdBy(Provider.GOOGLE, "sub-1"))
     }
 
     @Test
     fun `save persists a new ExternalAccountJpa via JpaRepository`() {
-        val account = ExternalAccount(userId = userId, provider = "google", subjectId = "sub-1")
+        val account = ExternalAccount(userId = userId, provider = Provider.GOOGLE, subjectId = "sub-1")
 
         repository.save(account)
 

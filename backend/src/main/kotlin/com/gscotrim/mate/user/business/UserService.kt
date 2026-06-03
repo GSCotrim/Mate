@@ -10,6 +10,7 @@ import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.model.ExternalUserInfo
+import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
@@ -149,7 +150,7 @@ class UserService(
             ?: registerNewExternalUser(userInfo)
     }
 
-    private fun loginIfLinked(provider: String, subjectId: String): UUID? {
+    private fun loginIfLinked(provider: Provider, subjectId: String): UUID? {
         val userId = externalAccountRepository.findUserIdBy(provider, subjectId)
             ?: return null
         log.info("External user authenticated, userId={}, provider={}", userId, provider)

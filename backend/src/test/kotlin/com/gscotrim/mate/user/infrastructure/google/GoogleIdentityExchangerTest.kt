@@ -2,6 +2,7 @@ package com.gscotrim.mate.user.infrastructure.google
 
 import com.gscotrim.mate.shared.exceptions.OAuthExchangeFailedException
 import com.gscotrim.mate.user.model.ExternalUserInfo
+import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.Platform
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -48,11 +49,11 @@ class GoogleIdentityExchangerTest {
             .andRespond(withSuccess("""{"id_token":"a.b.c"}""", MediaType.APPLICATION_JSON))
 
         whenever(idTokenDecoder.decode("a.b.c", androidClientId))
-            .thenReturn(GoogleIdTokenClaims("google", "sub-1", "user@example.com", "Giovanni"))
+            .thenReturn(GoogleIdTokenClaims(Provider.GOOGLE, "sub-1", "user@example.com", "Giovanni"))
 
         val info = exchanger(builder).exchange(Platform.ANDROID, "auth-code", "verifier")
 
-        assertEquals(ExternalUserInfo("google", "sub-1", "user@example.com", "Giovanni"), info)
+        assertEquals(ExternalUserInfo(Provider.GOOGLE, "sub-1", "user@example.com", "Giovanni"), info)
         server.verify()
     }
 
@@ -74,11 +75,11 @@ class GoogleIdentityExchangerTest {
             .andRespond(withSuccess("""{"id_token":"i.j.k"}""", MediaType.APPLICATION_JSON))
 
         whenever(idTokenDecoder.decode("i.j.k", iosClientId))
-            .thenReturn(GoogleIdTokenClaims("google", "sub-2", "u@example.com", "U"))
+            .thenReturn(GoogleIdTokenClaims(Provider.GOOGLE, "sub-2", "u@example.com", "U"))
 
         val info = exchanger(builder).exchange(Platform.IOS, "auth-code", "verifier")
 
-        assertEquals(ExternalUserInfo("google", "sub-2", "u@example.com", "U"), info)
+        assertEquals(ExternalUserInfo(Provider.GOOGLE, "sub-2", "u@example.com", "U"), info)
         server.verify()
     }
 

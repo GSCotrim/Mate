@@ -12,6 +12,7 @@ import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
 import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.ExternalUserInfo
+import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.Platform
@@ -263,9 +264,9 @@ class UserServiceTest {
 
     @Test
     fun `authenticateExternalUser returns existing user id without touching users`() {
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(userId)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(userId)
 
-        val resolvedId = userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+        val resolvedId = userService.authenticateExternalUser(ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni"))
 
         assertEquals(userId, resolvedId)
         verifyNoInteractions(userRepository)
@@ -274,11 +275,11 @@ class UserServiceTest {
 
     @Test
     fun `authenticateExternalUser throws EmailAlreadyRegisteredException when email exists without identity`() {
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("user@example.com")).thenReturn(true)
 
         assertThrows<EmailAlreadyRegisteredException> {
-            userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+            userService.authenticateExternalUser(ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni"))
         }
         verify(userRepository, never()).save(any(), any())
         verify(externalAccountRepository, never()).save(any())
@@ -286,10 +287,10 @@ class UserServiceTest {
 
     @Test
     fun `authenticateExternalUser creates new user and identity when neither exists`() {
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("user@example.com")).thenReturn(false)
 
-        val resolvedId = userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni"))
+        val resolvedId = userService.authenticateExternalUser(ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni"))
 
         val userCaptor = argumentCaptor<User>()
         verify(userRepository).save(userCaptor.capture(), eq(null))
@@ -300,17 +301,17 @@ class UserServiceTest {
         val accountCaptor = argumentCaptor<ExternalAccount>()
         verify(externalAccountRepository).save(accountCaptor.capture())
         assertEquals(userCaptor.firstValue.id, accountCaptor.firstValue.userId)
-        assertEquals("google", accountCaptor.firstValue.provider)
+        assertEquals(Provider.GOOGLE, accountCaptor.firstValue.provider)
         assertEquals("google-sub-1", accountCaptor.firstValue.subjectId)
         verifyNoInteractions(jwtService)
     }
 
     @Test
     fun `authenticateExternalUser normalizes email before lookup and save`() {
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("user@example.com")).thenReturn(false)
 
-        userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "  User@Example.COM  ", "Giovanni"))
+        userService.authenticateExternalUser(ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "  User@Example.COM  ", "Giovanni"))
 
         verify(userRepository).existsByEmail("user@example.com")
         val userCaptor = argumentCaptor<User>()
@@ -467,10 +468,10 @@ class UserServiceTest {
 
     @Test
     fun `exchangeGoogleAuthorizationCode issues tokens for existing identity without touching users`() {
-        val externalInfo = ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni")
+        val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
         whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
             .thenReturn(externalInfo)
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(userId)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(userId)
         whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
         whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
 
@@ -482,10 +483,10 @@ class UserServiceTest {
 
     @Test
     fun `exchangeGoogleAuthorizationCode provisions a new user when the identity is new`() {
-        val externalInfo = ExternalUserInfo("google", "google-sub-1", "new@example.com", "Giovanni")
+        val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "new@example.com", "Giovanni")
         whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
             .thenReturn(externalInfo)
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("new@example.com")).thenReturn(false)
         whenever(jwtService.generateToken(any())).thenReturn(expectedToken)
         whenever(refreshTokenService.issue(any())).thenReturn(expectedRefreshToken)
@@ -500,10 +501,10 @@ class UserServiceTest {
 
     @Test
     fun `exchangeGoogleAuthorizationCode propagates EmailAlreadyRegisteredException without issuing tokens`() {
-        val externalInfo = ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni")
+        val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
         whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
             .thenReturn(externalInfo)
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(null)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("user@example.com")).thenReturn(true)
 
         assertThrows<EmailAlreadyRegisteredException> {
@@ -529,10 +530,10 @@ class UserServiceTest {
 
     @Test
     fun `exchangeGoogleAuthorizationCode calls Google before touching any repository`() {
-        val externalInfo = ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni")
+        val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
         whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
             .thenReturn(externalInfo)
-        whenever(externalAccountRepository.findUserIdBy("google", "google-sub-1")).thenReturn(userId)
+        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(userId)
         whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
         whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
 
@@ -540,7 +541,7 @@ class UserServiceTest {
 
         val ordered = inOrder(externalIdentityExchanger, externalAccountRepository, userRepository, refreshTokenService)
         ordered.verify(externalIdentityExchanger).exchange(Platform.ANDROID, "auth-code", "verifier")
-        ordered.verify(externalAccountRepository).findUserIdBy("google", "google-sub-1")
+        ordered.verify(externalAccountRepository).findUserIdBy(Provider.GOOGLE, "google-sub-1")
         verifyNoInteractions(userRepository)
     }
 

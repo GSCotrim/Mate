@@ -3,6 +3,7 @@ package com.gscotrim.mate.user
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.gscotrim.mate.TestcontainersConfiguration
+import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
 import okhttp3.mockwebserver.MockResponse
@@ -77,7 +78,7 @@ class OAuthExchangeIntegrationTest {
         }
 
         assertTrue(userRepository.existsByEmail("integration@example.com"))
-        assertNotNull(externalAccountRepository.findUserIdBy("google", "google-sub-int-1"))
+        assertNotNull(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-int-1"))
     }
 
     @Test
@@ -92,7 +93,7 @@ class OAuthExchangeIntegrationTest {
         }
 
         assertFalse(userRepository.existsByEmail("unverified@example.com"))
-        assertNull(externalAccountRepository.findUserIdBy("google", "google-sub-int-2"))
+        assertNull(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-int-2"))
     }
 
     private fun enqueueGoogleIdToken(idToken: String) {
