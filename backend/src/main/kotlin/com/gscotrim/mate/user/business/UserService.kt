@@ -35,6 +35,8 @@ class UserService(
 ) {
     private val log = LoggerFactory.getLogger(UserService::class.java)
 
+    private val dummyPasswordHash by lazy { passwordEncoder.encode("timing-equalizer-not-a-real-password") }
+
     fun registerNewUser(registrationRequest: RegistrationRequest) {
         val email = registrationRequest.email.trim().lowercase()
         if (userRepository.existsByEmail(email)) {
@@ -49,15 +51,12 @@ class UserService(
     fun loginUser(loginRequest: LoginRequest): AuthTokens {
         val email = loginRequest.email.trim().lowercase()
         val credentials = userRepository.getUserCredentialsBy(email)
-            ?: run {
-                log.debug("Login failed: no user for given email")
-                throw InvalidCredentialsException()
-            }
-        val passwordHash = credentials.passwordHash
-            ?: run {
-                log.debug("Login failed: account has no password (OAuth-only), userId={}", credentials.id)
-                throw InvalidCredentialsException()
-            }
+        val passwordHash = credentials?.passwordHash
+        if (credentials == null || passwordHash == null) {
+            passwordEncoder.matches(loginRequest.password, dummyPasswordHash)
+            log.debug("Login failed: no password account for given email")
+            throw InvalidCredentialsException()
+        }
         if (!passwordEncoder.matches(loginRequest.password, passwordHash)) {
             log.info("Login failed: incorrect password, userId={}", credentials.id)
             throw InvalidCredentialsException()

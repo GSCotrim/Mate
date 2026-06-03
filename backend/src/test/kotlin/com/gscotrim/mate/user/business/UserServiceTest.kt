@@ -91,7 +91,6 @@ class UserServiceTest {
             userService.loginUser(LoginRequest(email, rawPassword))
         }
         assertEquals("Invalid email or password.", ex.message)
-        verify(passwordEncoder, never()).matches(any(), any())
     }
 
     @Test
@@ -115,6 +114,51 @@ class UserServiceTest {
         userService.loginUser(LoginRequest("  Giovanni@Mate.COM  ", rawPassword))
 
         verify(userRepository).getUserCredentialsBy(email)
+    }
+
+    @Test
+    fun `loginUser performs a dummy password check for an unknown email to resist timing enumeration`() {
+        whenever(userRepository.getUserCredentialsBy(email)).thenReturn(null)
+        whenever(passwordEncoder.encode(any())).thenReturn("dummy-hash")
+
+        assertThrows<InvalidCredentialsException> {
+            userService.loginUser(LoginRequest(email, rawPassword))
+        }
+        verify(passwordEncoder).matches(eq(rawPassword), any<String>())
+        verifyNoInteractions(jwtService, refreshTokenService)
+    }
+
+    @Test
+    fun `loginUser performs a dummy password check for an OAuth-only account to resist timing enumeration`() {
+        whenever(userRepository.getUserCredentialsBy(email)).thenReturn(UserCredentials(userId, null))
+        whenever(passwordEncoder.encode(any())).thenReturn("dummy-hash")
+
+        assertThrows<InvalidCredentialsException> {
+            userService.loginUser(LoginRequest(email, rawPassword))
+        }
+        verify(passwordEncoder).matches(eq(rawPassword), any<String>())
+        verifyNoInteractions(jwtService, refreshTokenService)
+    }
+
+    @Test
+    fun `loginUser derives the dummy comparison hash from the password encoder`() {
+        val encoder = mock<PasswordEncoder>()
+        whenever(encoder.encode(any())).thenReturn("encoder-derived-dummy-hash")
+        val service = UserService(
+            userRepository,
+            externalAccountRepository,
+            refreshTokenService,
+            jwtService,
+            encoder,
+            externalIdentityExchanger,
+        )
+        whenever(userRepository.getUserCredentialsBy(email)).thenReturn(null)
+
+        assertThrows<InvalidCredentialsException> {
+            service.loginUser(LoginRequest(email, rawPassword))
+        }
+        verify(encoder).matches(eq(rawPassword), eq("encoder-derived-dummy-hash"))
+        verify(encoder, times(1)).encode(any())
     }
 
     @Test
@@ -215,7 +259,6 @@ class UserServiceTest {
         assertThrows<InvalidCredentialsException> {
             userService.loginUser(LoginRequest(email, rawPassword))
         }
-        verify(passwordEncoder, never()).matches(any(), any())
     }
 
     @Test
