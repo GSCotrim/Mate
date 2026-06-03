@@ -1,4 +1,4 @@
-package com.gscotrim.mate.user.model
+package com.gscotrim.mate.user.model.dto
 
 import com.gscotrim.mate.shared.validation.ValidPassword
 import jakarta.validation.constraints.NotBlank

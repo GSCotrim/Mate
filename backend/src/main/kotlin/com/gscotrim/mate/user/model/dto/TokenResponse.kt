@@ -1,4 +1,4 @@
-package com.gscotrim.mate.user.model
+package com.gscotrim.mate.user.model.dto
 
 data class TokenResponse(
     val accessToken: String,

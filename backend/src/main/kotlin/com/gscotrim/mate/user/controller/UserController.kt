@@ -2,14 +2,16 @@ package com.gscotrim.mate.user.controller
 
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.AuthTokens
-import com.gscotrim.mate.user.model.ChangePasswordRequest
-import com.gscotrim.mate.user.model.DeleteAccountRequest
-import com.gscotrim.mate.user.model.LoginRequest
-import com.gscotrim.mate.user.model.LogoutRequest
-import com.gscotrim.mate.user.model.RefreshRequest
-import com.gscotrim.mate.user.model.RegistrationRequest
-import com.gscotrim.mate.user.model.TokenResponse
+import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
+import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
+import com.gscotrim.mate.user.model.dto.LoginRequest
+import com.gscotrim.mate.user.model.dto.LogoutRequest
+import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
+import com.gscotrim.mate.user.model.dto.RefreshRequest
+import com.gscotrim.mate.user.model.dto.RegistrationRequest
+import com.gscotrim.mate.user.model.dto.TokenResponse
 import jakarta.validation.Valid
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -18,11 +20,14 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 @RestController
 class UserController(
-    private val userService: UserService
+    private val userService: UserService,
+    @param:Value("\${app.auth.password-enabled:false}")
+    private val passwordAuthEnabled: Boolean,
 ) {
     companion object {
         const val REGISTER_PATH = "/api/v1/users/register"
@@ -32,17 +37,20 @@ class UserController(
         const val LOGOUT_ALL_PATH = "/api/v1/users/logout-all"
         const val ME_PATH = "/api/v1/users/me"
         const val ME_PASSWORD_PATH = "/api/v1/users/me/password"
+        const val OAUTH_GOOGLE_EXCHANGE_PATH = "/api/v1/users/oauth/google/exchange"
     }
 
     @PostMapping(REGISTER_PATH)
     @ResponseStatus(HttpStatus.CREATED)
     fun registerNewUser(@Valid @RequestBody registrationRequest: RegistrationRequest) {
+        requirePasswordAuthEnabled()
         userService.registerNewUser(registrationRequest)
     }
 
     @PostMapping(LOGIN_PATH)
     @ResponseStatus(HttpStatus.OK)
     fun loginUser(@Valid @RequestBody loginRequest: LoginRequest): TokenResponse {
+        requirePasswordAuthEnabled()
         return userService.loginUser(loginRequest).toResponse()
     }
 
@@ -50,6 +58,12 @@ class UserController(
     @ResponseStatus(HttpStatus.OK)
     fun refresh(@Valid @RequestBody request: RefreshRequest): TokenResponse {
         return userService.refresh(request.refreshToken).toResponse()
+    }
+
+    @PostMapping(OAUTH_GOOGLE_EXCHANGE_PATH)
+    @ResponseStatus(HttpStatus.OK)
+    fun exchangeGoogleAuthorizationCode(@Valid @RequestBody request: OAuthExchangeRequest): TokenResponse {
+        return userService.exchangeGoogleAuthorizationCode(request).toResponse()
     }
 
     @PostMapping(LOGOUT_PATH)
@@ -70,6 +84,7 @@ class UserController(
         @AuthenticationPrincipal userId: UUID,
         @Valid @RequestBody request: ChangePasswordRequest,
     ) {
+        requirePasswordAuthEnabled()
         userService.changePassword(userId, request)
     }
 
@@ -80,6 +95,12 @@ class UserController(
         @RequestBody(required = false) request: DeleteAccountRequest?,
     ) {
         userService.deleteAccount(userId, request ?: DeleteAccountRequest())
+    }
+
+    private fun requirePasswordAuthEnabled() {
+        if (!passwordAuthEnabled) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        }
     }
 }
 

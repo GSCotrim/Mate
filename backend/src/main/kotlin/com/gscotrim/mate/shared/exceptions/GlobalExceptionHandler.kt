@@ -28,6 +28,12 @@ class GlobalExceptionHandler {
         return ErrorResponse(ex.message ?: "Invalid or expired refresh token.")
     }
 
+    @ExceptionHandler(OAuthExchangeFailedException::class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    fun handleOAuthExchangeFailed(ex: OAuthExchangeFailedException): ErrorResponse {
+        return ErrorResponse(ex.message ?: "Authentication failed.")
+    }
+
     @ExceptionHandler(EmailAlreadyRegisteredException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleEmailAlreadyRegistered(ex: EmailAlreadyRegisteredException): ErrorResponse {
