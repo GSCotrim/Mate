@@ -11,12 +11,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.security.oauth2.core.user.OAuth2User
+import java.util.UUID
 
 class OAuth2LoginSuccessHandlerTest {
 
     private val userService = mock<UserService>()
+    private val jwtService = mock<JwtService>()
     private val frontendRedirectUrl = "https://app.example.com/auth/callback"
-    private val handler = OAuth2LoginSuccessHandler(userService, frontendRedirectUrl)
+    private val handler = OAuth2LoginSuccessHandler(userService, jwtService, frontendRedirectUrl)
 
     private val request = mock<HttpServletRequest>()
     private val response = mock<HttpServletResponse>()
@@ -24,8 +26,10 @@ class OAuth2LoginSuccessHandlerTest {
     @Test
     fun `redirects with token fragment on successful provisioning`() {
         val token = oauthToken(sub = "google-sub-1", email = "user@example.com", name = "Giovanni")
+        val userId = UUID.randomUUID()
         whenever(userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "Giovanni")))
-            .thenReturn(JwtToken("issued.jwt.token"))
+            .thenReturn(userId)
+        whenever(jwtService.generateToken(userId)).thenReturn(JwtToken("issued.jwt.token"))
 
         handler.onAuthenticationSuccess(request, response, token)
 
@@ -75,8 +79,10 @@ class OAuth2LoginSuccessHandlerTest {
     @Test
     fun `falls back to email local-part when name attribute is missing`() {
         val token = oauthToken(sub = "google-sub-1", email = "user@example.com", name = null)
+        val userId = UUID.randomUUID()
         whenever(userService.authenticateExternalUser(ExternalUserInfo("google", "google-sub-1", "user@example.com", "user")))
-            .thenReturn(JwtToken("issued.jwt.token"))
+            .thenReturn(userId)
+        whenever(jwtService.generateToken(userId)).thenReturn(JwtToken("issued.jwt.token"))
 
         handler.onAuthenticationSuccess(request, response, token)
 
