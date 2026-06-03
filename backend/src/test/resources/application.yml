@@ -1,19 +1,4 @@
-spring:
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: test-client-id
-            client-secret: test-client-secret
-            scope:
-              - openid
-              - email
-              - profile
-
 app:
-  frontend:
-    oauth-redirect-url: http://localhost:5173/auth/callback
   rate-limit:
     auth-capacity: 100000
     auth-period-seconds: 60

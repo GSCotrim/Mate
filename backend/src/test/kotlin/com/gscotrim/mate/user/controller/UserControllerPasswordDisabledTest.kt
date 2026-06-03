@@ -2,8 +2,6 @@ package com.gscotrim.mate.user.controller
 
 import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.security.JwtService
-import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
-import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.Platform
@@ -38,12 +36,6 @@ class UserControllerPasswordDisabledTest {
 
     @MockitoBean
     private lateinit var jwtService: JwtService
-
-    @MockitoBean
-    private lateinit var oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler
-
-    @MockitoBean
-    private lateinit var oAuth2LoginFailureHandler: OAuth2LoginFailureHandler
 
     @Test
     fun `register returns 404 when password auth is disabled`() {
