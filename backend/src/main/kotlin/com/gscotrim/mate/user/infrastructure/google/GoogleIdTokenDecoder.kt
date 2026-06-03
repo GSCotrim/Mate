@@ -2,6 +2,7 @@ package com.gscotrim.mate.user.infrastructure.google
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import com.gscotrim.mate.user.model.Provider
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.time.Clock
@@ -18,7 +19,6 @@ class GoogleIdTokenDecoder(
 ) {
     companion object {
         private val ACCEPTED_ISSUERS = setOf("accounts.google.com", "https://accounts.google.com")
-        private const val PROVIDER = "google"
         private val CLOCK_SKEW: Duration = Duration.ofSeconds(60)
     }
 
@@ -101,7 +101,7 @@ class GoogleIdTokenDecoder(
         val name = (payload["name"] as? String)?.takeIf { it.isNotBlank() }
             ?: email.substringBefore("@")
 
-        return GoogleIdTokenClaims(provider = PROVIDER, subjectId = sub, email = email, name = name)
+        return GoogleIdTokenClaims(provider = Provider.GOOGLE, subjectId = sub, email = email, name = name)
     }
 
     private fun addPadding(segment: String): String {
@@ -111,7 +111,7 @@ class GoogleIdTokenDecoder(
 }
 
 data class GoogleIdTokenClaims(
-    val provider: String,
+    val provider: Provider,
     val subjectId: String,
     val email: String,
     val name: String,

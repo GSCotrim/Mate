@@ -10,6 +10,7 @@ import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
 import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.model.ExternalUserInfo
+import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
@@ -35,6 +36,8 @@ class UserService(
 ) {
     private val log = LoggerFactory.getLogger(UserService::class.java)
 
+    private val dummyPasswordHash by lazy { passwordEncoder.encode("timing-equalizer-not-a-real-password") }
+
     fun registerNewUser(registrationRequest: RegistrationRequest) {
         val email = registrationRequest.email.trim().lowercase()
         if (userRepository.existsByEmail(email)) {
@@ -49,15 +52,12 @@ class UserService(
     fun loginUser(loginRequest: LoginRequest): AuthTokens {
         val email = loginRequest.email.trim().lowercase()
         val credentials = userRepository.getUserCredentialsBy(email)
-            ?: run {
-                log.debug("Login failed: no user for given email")
-                throw InvalidCredentialsException()
-            }
-        val passwordHash = credentials.passwordHash
-            ?: run {
-                log.debug("Login failed: account has no password (OAuth-only), userId={}", credentials.id)
-                throw InvalidCredentialsException()
-            }
+        val passwordHash = credentials?.passwordHash
+        if (credentials == null || passwordHash == null) {
+            passwordEncoder.matches(loginRequest.password, dummyPasswordHash)
+            log.debug("Login failed: no password account for given email")
+            throw InvalidCredentialsException()
+        }
         if (!passwordEncoder.matches(loginRequest.password, passwordHash)) {
             log.info("Login failed: incorrect password, userId={}", credentials.id)
             throw InvalidCredentialsException()
@@ -150,7 +150,7 @@ class UserService(
             ?: registerNewExternalUser(userInfo)
     }
 
-    private fun loginIfLinked(provider: String, subjectId: String): UUID? {
+    private fun loginIfLinked(provider: Provider, subjectId: String): UUID? {
         val userId = externalAccountRepository.findUserIdBy(provider, subjectId)
             ?: return null
         log.info("External user authenticated, userId={}, provider={}", userId, provider)

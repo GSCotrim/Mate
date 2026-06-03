@@ -1,8 +1,6 @@
 package com.gscotrim.mate.shared.config
 
 import com.gscotrim.mate.shared.security.JwtAuthFilter
-import com.gscotrim.mate.shared.security.OAuth2LoginFailureHandler
-import com.gscotrim.mate.shared.security.OAuth2LoginSuccessHandler
 import com.gscotrim.mate.shared.security.RateLimitFilter
 import com.gscotrim.mate.user.controller.UserController
 import jakarta.servlet.http.HttpServletResponse
@@ -20,12 +18,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 class SecurityConfig(
     private val jwtAuthFilter: JwtAuthFilter,
     private val rateLimitFilter: RateLimitFilter,
-    private val oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler,
-    private val oAuth2LoginFailureHandler: OAuth2LoginFailureHandler,
 ) {
     companion object {
-        const val OAUTH2_AUTHORIZATION_BASE_PATH = "/oauth2/**"
-        const val OAUTH2_REDIRECT_BASE_PATH = "/login/oauth2/**"
         const val OPENAPI_DOCS_BASE_PATH = "/v3/api-docs/**"
         const val SWAGGER_UI_BASE_PATH = "/swagger-ui/**"
         const val SWAGGER_UI_HTML_PATH = "/swagger-ui.html"
@@ -41,13 +35,8 @@ class SecurityConfig(
             it.requestMatchers(UserController.REFRESH_PATH).permitAll()
             it.requestMatchers(UserController.LOGOUT_PATH).permitAll()
             it.requestMatchers(UserController.OAUTH_GOOGLE_EXCHANGE_PATH).permitAll()
-            it.requestMatchers(OAUTH2_AUTHORIZATION_BASE_PATH, OAUTH2_REDIRECT_BASE_PATH).permitAll()
             it.requestMatchers(OPENAPI_DOCS_BASE_PATH, SWAGGER_UI_BASE_PATH, SWAGGER_UI_HTML_PATH).permitAll()
             it.anyRequest().authenticated()
-        }
-        .oauth2Login {
-            it.successHandler(oAuth2LoginSuccessHandler)
-            it.failureHandler(oAuth2LoginFailureHandler)
         }
         .exceptionHandling {
             it.authenticationEntryPoint { _, response, _ ->
