@@ -1,0 +1,91 @@
+package com.gscotrim.mate.lesson
+
+import com.gscotrim.mate.TestcontainersConfiguration
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.jdbc.Sql
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
+import java.util.UUID
+
+@Tag("integration")
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration::class)
+@ActiveProfiles("test")
+class LessonReadIntegrationTest {
+
+    @Autowired
+    private lateinit var mockMvc: MockMvc
+
+    private val lessonId = "c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3"
+
+    @Test
+    @Sql("/fixtures/content.sql")
+    @Sql(statements = [
+        "DELETE FROM exercise_options",
+        "DELETE FROM lesson_blocks",
+        "DELETE FROM exercises",
+        "DELETE FROM lessons",
+        "DELETE FROM tracks",
+        "DELETE FROM subjects"
+    ], executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    fun `GET lesson returns blocks in correct order with correct discriminators and no answer fields`() {
+        val result = mockMvc.get("/api/v1/lessons/$lessonId") {
+            with(authentication(UsernamePasswordAuthenticationToken(UUID.randomUUID(), null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.id") { value(lessonId) }
+            jsonPath("$.title") { value("Introduction to Algebra") }
+            jsonPath("$.blocks.length()") { value(3) }
+            jsonPath("$.blocks[0].type") { value("CONTENT") }
+            jsonPath("$.blocks[0].contentMarkdown") { value("# Welcome to Algebra") }
+            jsonPath("$.blocks[1].type") { value("EXERCISE") }
+            jsonPath("$.blocks[1].exercise.type") { value("MULTIPLE_CHOICE") }
+            jsonPath("$.blocks[1].exercise.options.length()") { value(2) }
+            jsonPath("$.blocks[1].exercise.options[0].id") { value("39393939-3939-3939-3939-393939393939") }
+            jsonPath("$.blocks[1].exercise.options[0].text") { value("8") }
+            jsonPath("$.blocks[1].exercise.options[1].id") { value("40404040-4040-4040-4040-404040404040") }
+            jsonPath("$.blocks[1].exercise.options[1].text") { value("6") }
+            jsonPath("$.blocks[2].type") { value("EXERCISE") }
+            jsonPath("$.blocks[2].exercise.type") { value("WRITTEN") }
+            jsonPath("$.blocks[2].exercise.options") { doesNotExist() }
+            jsonPath("$.blocks[1].exercise.isCorrect") { doesNotExist() }
+            jsonPath("$.blocks[1].exercise.correctAnswer") { doesNotExist() }
+            jsonPath("$.blocks[1].exercise.explanation") { doesNotExist() }
+            jsonPath("$.blocks[1].exercise.options[0].isCorrect") { doesNotExist() }
+            jsonPath("$.blocks[1].exercise.options[0].feedback") { doesNotExist() }
+            jsonPath("$.blocks[2].exercise.correctAnswer") { doesNotExist() }
+            jsonPath("$.blocks[2].exercise.explanation") { doesNotExist() }
+        }.andReturn()
+
+        val body = result.response.contentAsString
+        assertFalse(body.contains("isCorrect"), "Response must not contain 'isCorrect'")
+        assertFalse(body.contains("correctAnswer"), "Response must not contain 'correctAnswer'")
+        assertFalse(body.contains("explanation"), "Response must not contain 'explanation'")
+        assertFalse(body.contains("feedback"), "Response must not contain 'feedback'")
+        assertFalse(body.contains("Correct! 3 + 5 equals 8."), "Response must not contain feedback text")
+        assertFalse(body.contains("A variable is a symbol"), "Response must not contain correct answer text")
+        assertFalse(body.contains("Simple arithmetic addition"), "Response must not contain explanation text")
+    }
+
+    @Test
+    fun `GET lesson returns 404 when lesson does not exist`() {
+        val unknownId = UUID.randomUUID()
+
+        mockMvc.get("/api/v1/lessons/$unknownId") {
+            with(authentication(UsernamePasswordAuthenticationToken(UUID.randomUUID(), null, emptyList())))
+        }.andExpect {
+            status { isNotFound() }
+            jsonPath("$.message") { value("Lesson not found: $unknownId") }
+        }
+    }
+}

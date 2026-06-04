@@ -5,7 +5,5 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ExternalAccountJpaRepository : JpaRepository<ExternalAccountJpa, ExternalAccountJpaId> {
-
     fun findByProviderAndSubjectId(provider: String, subjectId: String): ExternalAccountJpa?
-
 }

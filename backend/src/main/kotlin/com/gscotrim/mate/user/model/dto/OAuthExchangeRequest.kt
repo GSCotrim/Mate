@@ -8,5 +8,5 @@ data class OAuthExchangeRequest(
     val code: String,
     @field:NotBlank
     val codeVerifier: String,
-    val platform: Platform,
+    val platform: Platform
 )

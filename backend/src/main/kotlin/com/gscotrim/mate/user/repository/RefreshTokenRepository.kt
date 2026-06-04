@@ -5,7 +5,6 @@ import java.time.Instant
 import java.util.UUID
 
 interface RefreshTokenRepository {
-
     fun save(token: RefreshToken)
 
     fun findByTokenHash(tokenHash: String): RefreshToken?
@@ -15,5 +14,4 @@ interface RefreshTokenRepository {
     fun deleteByTokenHash(tokenHash: String)
 
     fun deleteAllByUserId(userId: UUID)
-
 }

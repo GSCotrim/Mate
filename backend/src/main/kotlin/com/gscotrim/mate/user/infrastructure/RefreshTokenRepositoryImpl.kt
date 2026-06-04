@@ -18,7 +18,7 @@ class RefreshTokenRepositoryImpl(
                 userId = token.userId,
                 tokenHash = token.tokenHash,
                 expiresAt = token.expiresAt,
-                rotatedAt = token.rotatedAt,
+                rotatedAt = token.rotatedAt
             )
         )
     }
@@ -50,5 +50,5 @@ private fun RefreshTokenJpa.toRefreshToken() =
         userId = userId,
         tokenHash = tokenHash,
         expiresAt = expiresAt,
-        rotatedAt = rotatedAt,
+        rotatedAt = rotatedAt
     )

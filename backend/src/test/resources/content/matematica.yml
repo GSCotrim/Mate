@@ -1,0 +1,51 @@
+subject:
+  slug: matematica
+  name: "Matemática"
+  description: "Matemática para o ENEM"
+
+topics:
+  - slug: funcoes
+    name: "Funções"
+  - slug: funcao-quadratica
+    name: "Função quadrática"
+    parent: funcoes
+
+tracks:
+  - slug: funcoes-basicas
+    title: "Funções Básicas"
+    description: "Introdução às funções"
+    lessons:
+      - slug: intro-funcao-quadratica
+        title: "Introdução à Função Quadrática"
+        description: "Aprenda os conceitos básicos"
+        blocks:
+          - type: content
+            markdown: "# Função Quadrática\n\nUma função quadrática tem a forma f(x) = ax² + bx + c."
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              prompt: "Qual é a forma geral da função quadrática?"
+              difficulty: easy
+              topic: funcao-quadratica
+              source:
+                exam: ENEM
+                year: 2022
+                ref: "Q136"
+              explanation: "A forma geral é f(x) = ax² + bx + c onde a ≠ 0."
+              options:
+                - text: "f(x) = ax² + bx + c"
+                  correct: true
+                  feedback: "Correto! Essa é a forma geral."
+                - text: "f(x) = ax + b"
+                  correct: false
+                  feedback: "Essa é uma função linear, não quadrática."
+                - text: "f(x) = a/x"
+                  correct: false
+                  feedback: "Essa é uma função inversa."
+          - type: exercise
+            exercise:
+              type: written
+              prompt: "Qual é o valor de x que maximiza f(x) = -x² + 4x - 3?"
+              difficulty: medium
+              correctAnswer: "2"
+              explanation: "O vértice ocorre em x = -b/(2a) = -4/(2*(-1)) = 2."

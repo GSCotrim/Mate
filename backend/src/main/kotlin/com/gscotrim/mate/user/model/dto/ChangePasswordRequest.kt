@@ -7,5 +7,5 @@ data class ChangePasswordRequest(
     @field:NotBlank
     val currentPassword: String,
     @field:ValidPassword
-    val newPassword: String,
+    val newPassword: String
 )

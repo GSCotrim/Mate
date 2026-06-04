@@ -22,8 +22,13 @@ jwt:
   expiration: 900 # seconds (15 minutes)
 
 app:
+  content:
+    sync-on-startup: ${CONTENT_SYNC_ON_STARTUP:false}
+    dir: ${CONTENT_DIR:content}
   auth:
     password-enabled: ${AUTH_PASSWORD_ENABLED:false}
+  features:
+    streaks-enabled: ${FEATURE_STREAKS_ENABLED:true}
   rate-limit:
     auth-capacity: ${RATE_LIMIT_AUTH_CAPACITY:10}
     auth-period-seconds: ${RATE_LIMIT_AUTH_PERIOD_SECONDS:60}

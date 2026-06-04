@@ -17,7 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtAuthFilter: JwtAuthFilter,
-    private val rateLimitFilter: RateLimitFilter,
+    private val rateLimitFilter: RateLimitFilter
 ) {
     companion object {
         const val OPENAPI_DOCS_BASE_PATH = "/v3/api-docs/**"

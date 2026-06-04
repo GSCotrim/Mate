@@ -27,7 +27,7 @@ class GoogleIdentityExchanger(
     @param:Value("\${app.oauth.google.ios.client-id:}")
     private val iosClientId: String,
     @param:Value("\${app.oauth.google.ios.redirect-uri:}")
-    private val iosRedirectUri: String,
+    private val iosRedirectUri: String
 ) : ExternalIdentityExchanger {
     private val log = LoggerFactory.getLogger(GoogleIdentityExchanger::class.java)
     private val restClient: RestClient = googleRestClientBuilder.build()
@@ -54,7 +54,7 @@ class GoogleIdentityExchanger(
             log.info(
                 "Google token exchange rejected with HTTP {}: {}",
                 e.statusCode.value(),
-                e.responseBodyAsString.take(500),
+                e.responseBodyAsString.take(500)
             )
             throw OAuthExchangeFailedException()
         } catch (e: Exception) {
@@ -79,7 +79,7 @@ class GoogleIdentityExchanger(
             provider = claims.provider,
             subjectId = claims.subjectId,
             email = claims.email,
-            name = claims.name,
+            name = claims.name
         )
     }
 
@@ -87,7 +87,7 @@ class GoogleIdentityExchanger(
         code: String,
         codeVerifier: String,
         clientId: String,
-        redirectUri: String,
+        redirectUri: String
     ): LinkedMultiValueMap<String, String> =
         LinkedMultiValueMap<String, String>().apply {
             add("client_id", clientId)

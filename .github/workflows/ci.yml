@@ -42,6 +42,11 @@ jobs:
         run: ./gradlew test
         env:
           JWT_SECRET: test-secret-key-that-is-at-least-32-bytes-long!!
+      - name: Integration test
+        working-directory: backend
+        run: ./gradlew integrationTest
+        env:
+          JWT_SECRET: test-secret-key-that-is-at-least-32-bytes-long!!
       - name: Coverage report
         uses: madrapps/jacoco-report@v1.7.1
         with:

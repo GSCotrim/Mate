@@ -67,6 +67,26 @@ class GlobalExceptionHandler {
         return ErrorResponse(message)
     }
 
+    @ExceptionHandler(SubjectNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleSubjectNotFound(ex: SubjectNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
+
+    @ExceptionHandler(TrackNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleTrackNotFound(ex: TrackNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
+
+    @ExceptionHandler(LessonNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleLessonNotFound(ex: LessonNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
+
+    @ExceptionHandler(ExerciseNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleExerciseNotFound(ex: ExerciseNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
+
+    @ExceptionHandler(InvalidAnswerException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleInvalidAnswer(ex: InvalidAnswerException) = ErrorResponse(ex.message ?: "Invalid answer.")
+
     @ExceptionHandler(DataIntegrityViolationException::class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ErrorResponse {

@@ -1,0 +1,12 @@
+package com.gscotrim.mate.progress.repository
+
+import java.time.Instant
+import java.util.UUID
+
+interface ProgressRepository {
+    fun recordCompletion(userId: UUID, lessonId: UUID)
+
+    fun countCompletedInTrack(userId: UUID, trackId: UUID): Int
+
+    fun completionInstants(userId: UUID): List<Instant>
+}

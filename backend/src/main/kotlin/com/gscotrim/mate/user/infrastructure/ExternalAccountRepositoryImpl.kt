@@ -20,7 +20,7 @@ class ExternalAccountRepositoryImpl(
             ExternalAccountJpa(
                 userId = account.userId,
                 provider = account.provider.storageValue,
-                subjectId = account.subjectId,
+                subjectId = account.subjectId
             )
         )
     }

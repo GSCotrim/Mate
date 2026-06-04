@@ -1,0 +1,220 @@
+package com.gscotrim.mate.content
+
+import com.gscotrim.mate.content.model.ContentBlock
+import com.gscotrim.mate.content.model.ContentExercise
+import com.gscotrim.mate.content.model.ContentLesson
+import com.gscotrim.mate.content.model.ContentManifest
+import com.gscotrim.mate.content.model.ContentOption
+import com.gscotrim.mate.content.model.ContentSource
+import com.gscotrim.mate.content.model.ContentSubject
+import com.gscotrim.mate.content.model.ContentTopic
+import com.gscotrim.mate.content.model.ContentTrack
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+class ContentMapperTest {
+
+    private val mapper = ContentMapper()
+
+    private fun manifestWithBlocks(vararg blocks: ContentBlock): ContentManifest = ContentManifest(
+        subject = ContentSubject(slug = "mat", name = "Matemática"),
+        topics = listOf(
+            ContentTopic(slug = "funcoes", name = "Funções"),
+            ContentTopic(slug = "funcao-quadratica", name = "Função Quadrática", parent = "funcoes")
+        ),
+        tracks = listOf(
+            ContentTrack(
+                slug = "track1",
+                title = "Track 1",
+                lessons = listOf(
+                    ContentLesson(
+                        slug = "lesson1",
+                        title = "Lesson 1",
+                        blocks = blocks.toList()
+                    )
+                )
+            )
+        )
+    )
+
+    private fun mcBlock(topicSlug: String? = "funcao-quadratica") = ContentBlock(
+        type = "exercise",
+        exercise = ContentExercise(
+            type = "multiple_choice",
+            prompt = "Pick one",
+            difficulty = "easy",
+            topic = topicSlug,
+            options = listOf(
+                ContentOption(text = "A", correct = true, feedback = "Yes"),
+                ContentOption(text = "B", correct = false, feedback = "No")
+            )
+        )
+    )
+
+    private fun writtenBlock(topicSlug: String? = null) = ContentBlock(
+        type = "exercise",
+        exercise = ContentExercise(
+            type = "written",
+            prompt = "Answer this",
+            difficulty = "medium",
+            topic = topicSlug,
+            correctAnswer = "42"
+        )
+    )
+
+    private fun contentBlock(markdown: String? = "# Hello") = ContentBlock(
+        type = "content",
+        markdown = markdown
+    )
+
+    @Test
+    fun `map produces subject with deterministic id`() {
+        val manifest = manifestWithBlocks(contentBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(ContentIds.subject("mat"), tree.subject.id)
+        assertEquals("Matemática", tree.subject.name)
+    }
+
+    @Test
+    fun `map produces topics with deterministic ids and parent_id resolved`() {
+        val manifest = manifestWithBlocks(contentBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(2, tree.topics.size)
+        val funcoes = tree.topics[0]
+        assertEquals(ContentIds.topic("mat", "funcoes"), funcoes.id)
+        assertEquals(ContentIds.subject("mat"), funcoes.subjectId)
+        assertNull(funcoes.parentId)
+        assertEquals(0, funcoes.orderIndex)
+
+        val quadratica = tree.topics[1]
+        assertEquals(ContentIds.topic("mat", "funcao-quadratica"), quadratica.id)
+        assertEquals(ContentIds.topic("mat", "funcoes"), quadratica.parentId)
+        assertEquals(1, quadratica.orderIndex)
+    }
+
+    @Test
+    fun `map produces track with deterministic id and subject_id`() {
+        val manifest = manifestWithBlocks(contentBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.tracks.size)
+        val track = tree.tracks[0]
+        assertEquals(ContentIds.track("mat", "track1"), track.id)
+        assertEquals(ContentIds.subject("mat"), track.subjectId)
+        assertEquals("Track 1", track.title)
+        assertEquals(0, track.orderIndex)
+    }
+
+    @Test
+    fun `map produces lesson with deterministic id and track_id`() {
+        val manifest = manifestWithBlocks(contentBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.lessons.size)
+        val lesson = tree.lessons[0]
+        val expectedLessonId = ContentIds.lesson("mat", "track1", "lesson1")
+        assertEquals(expectedLessonId, lesson.id)
+        assertEquals(ContentIds.track("mat", "track1"), lesson.trackId)
+        assertEquals("Lesson 1", lesson.title)
+        assertEquals(0, lesson.orderIndex)
+    }
+
+    @Test
+    fun `map content block sets type CONTENT and markdown, no exerciseId`() {
+        val manifest = manifestWithBlocks(contentBlock("# Title"))
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.blocks.size)
+        val block = tree.blocks[0]
+        assertEquals("CONTENT", block.type)
+        assertEquals("# Title", block.contentMarkdown)
+        assertNull(block.exerciseId)
+        assertEquals(0, block.orderIndex)
+    }
+
+    @Test
+    fun `map exercise block sets type EXERCISE and exerciseId, no markdown`() {
+        val manifest = manifestWithBlocks(mcBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.blocks.size)
+        val block = tree.blocks[0]
+        assertEquals("EXERCISE", block.type)
+        assertNull(block.contentMarkdown)
+        assertNotNull(block.exerciseId)
+    }
+
+    @Test
+    fun `map MC exercise resolves topic slug to deterministic topic id`() {
+        val manifest = manifestWithBlocks(mcBlock(topicSlug = "funcao-quadratica"))
+        val tree = mapper.map(manifest)
+
+        val exercise = tree.exercises[0]
+        assertEquals(ContentIds.topic("mat", "funcao-quadratica"), exercise.topicId)
+        assertEquals("MULTIPLE_CHOICE", exercise.type)
+        assertEquals("EASY", exercise.difficulty)
+    }
+
+    @Test
+    fun `map exercise with no topic slug sets null topicId`() {
+        val manifest = manifestWithBlocks(writtenBlock(topicSlug = null))
+        val tree = mapper.map(manifest)
+
+        val exercise = tree.exercises[0]
+        assertNull(exercise.topicId)
+    }
+
+    @Test
+    fun `map exercise with source populates source fields`() {
+        val block = ContentBlock(
+            type = "exercise",
+            exercise = ContentExercise(
+                type = "multiple_choice",
+                prompt = "Q",
+                difficulty = "hard",
+                source = ContentSource(exam = "ENEM", year = 2022, ref = "Q1"),
+                options = listOf(
+                    ContentOption(text = "A", correct = true),
+                    ContentOption(text = "B", correct = false)
+                )
+            )
+        )
+        val manifest = manifestWithBlocks(block)
+        val tree = mapper.map(manifest)
+
+        val exercise = tree.exercises[0]
+        assertEquals("ENEM", exercise.sourceExam)
+        assertEquals(2022, exercise.sourceYear)
+        assertEquals("Q1", exercise.sourceRef)
+        assertEquals("HARD", exercise.difficulty)
+    }
+
+    @Test
+    fun `map produces options with correct order_index and deterministic ids`() {
+        val manifest = manifestWithBlocks(mcBlock())
+        val tree = mapper.map(manifest)
+
+        assertEquals(2, tree.options.size)
+        val opt0 = tree.options[0]
+        assertEquals(0, opt0.orderIndex)
+        assertEquals(true, opt0.isCorrect)
+        val opt1 = tree.options[1]
+        assertEquals(1, opt1.orderIndex)
+        assertEquals(false, opt1.isCorrect)
+    }
+
+    @Test
+    fun `map written exercise has correctAnswer`() {
+        val manifest = manifestWithBlocks(writtenBlock())
+        val tree = mapper.map(manifest)
+
+        val exercise = tree.exercises[0]
+        assertEquals("WRITTEN", exercise.type)
+        assertEquals("42", exercise.correctAnswer)
+    }
+
+}

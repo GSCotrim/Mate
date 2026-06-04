@@ -8,5 +8,5 @@ data class RefreshToken(
     val userId: UUID,
     val tokenHash: String,
     val expiresAt: Instant,
-    val rotatedAt: Instant? = null,
+    val rotatedAt: Instant? = null
 )
