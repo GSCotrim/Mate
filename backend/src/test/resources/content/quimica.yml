@@ -1,0 +1,23 @@
+subject:
+  slug: quimica
+  name: "Química"
+
+topics:
+  - slug: atomica
+    name: "Estrutura Atômica"
+
+tracks:
+  - slug: intro
+    title: "Introdução"
+    lessons:
+      - slug: estrutura-atomica
+        title: "Estrutura Atômica"
+        blocks:
+          - type: content
+            markdownFile: intro.md
+          - type: exercise
+            exercise:
+              type: written
+              prompt: "Quantos prótons tem o hidrogênio?"
+              difficulty: easy
+              correctAnswer: "1"
