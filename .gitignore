@@ -10,3 +10,9 @@
 # Environment
 .env
 .env.local
+
+# Local agent config
+.claude/
+
+# Scratch design assets / screenshots (root only; app assets live in frontend/assets)
+/assets/
