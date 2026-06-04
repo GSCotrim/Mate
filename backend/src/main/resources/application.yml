@@ -29,6 +29,7 @@ app:
     password-enabled: ${AUTH_PASSWORD_ENABLED:false}
   features:
     streaks-enabled: ${FEATURE_STREAKS_ENABLED:true}
+    dev-login-enabled: ${AUTH_DEV_LOGIN_ENABLED:false}
   rate-limit:
     auth-capacity: ${RATE_LIMIT_AUTH_CAPACITY:10}
     auth-period-seconds: ${RATE_LIMIT_AUTH_PERIOD_SECONDS:60}
