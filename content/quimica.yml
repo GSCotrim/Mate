@@ -1,0 +1,227 @@
+subject:
+  slug: quimica
+  name: Química
+  description: Fundamentos da Química para o vestibular e o ENEM.
+
+topics:
+  - slug: materia
+    name: Matéria e estados físicos
+  - slug: substancias-misturas
+    name: Substâncias e misturas
+  - slug: separacao
+    name: Separação de misturas
+  - slug: atomos-tabela
+    name: Átomos e tabela periódica
+
+tracks:
+  - slug: quimica-base
+    title: Química — base
+    description: A trilha inicial de Química, da matéria aos átomos.
+    lessons:
+      - slug: aula-1-fundamentos
+        title: Aula 1 — Fundamentos da Química
+        description: Matéria, substâncias, misturas, separação e átomos.
+        blocks:
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/01-para-comecar.md
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/02-materia.md
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/03-substancias-e-misturas.md
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: medium
+              topic: substancias-misturas
+              source:
+                exam: UFMG
+              prompt: |
+                Embora uma substância pura, como a água destilada, e uma mistura homogênea, como a água mineral, possam apresentar aspecto uniforme, a substância pura difere da mistura homogênea por:
+              options:
+                - text: "ser visualmente mais límpida."
+                  correct: false
+                  feedback: "Limpidez é aparência — as duas podem ser uniformes e límpidas. Não é isso que as distingue."
+                - text: "apresentar maior afinidade química."
+                  correct: false
+                  feedback: "\"Afinidade química\" não é a propriedade que separa substância pura de mistura."
+                - text: "apresentar constantes físicas definidas."
+                  correct: true
+                - text: "apresentar maior interação entre as moléculas."
+                  correct: false
+                  feedback: "A intensidade das interações não é o critério — o que distingue são as constantes físicas."
+              explanation: |
+                Uma **substância pura** tem **constantes físicas definidas**: ponto de fusão e de ebulição fixos. Uma **mistura homogênea** funde e ferve em *faixas* de temperatura. Por isso a resposta é a **(C)** — é a constância das propriedades físicas que distingue a substância pura, não a aparência.
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: medium
+              topic: substancias-misturas
+              source:
+                exam: UEL — PR
+              prompt: |
+                Um rapaz pediu sua namorada em casamento, presenteando-a com uma aliança de ouro 18 quilates. Para comemorar, brindaram com água gaseificada com gelo, ao ar livre.
+
+                Os sistemas **ouro 18 quilates**, **água gaseificada com gelo** e **ar atmosférico** são, respectivamente:
+              options:
+                - text: "substância heterogênea, mistura heterogênea e mistura homogênea."
+                  correct: false
+                - text: "mistura heterogênea, mistura homogênea e substância homogênea."
+                  correct: false
+                - text: "substância homogênea, mistura heterogênea e mistura homogênea."
+                  correct: false
+                  feedback: "Ouro 18 quilates não é substância — é uma liga, ou seja, uma mistura."
+                - text: "mistura homogênea, mistura heterogênea e mistura homogênea."
+                  correct: true
+                - text: "mistura heterogênea, substância homogênea e substância heterogênea."
+                  correct: false
+              explanation: |
+                **Ouro 18 quilates** é uma *liga metálica* → mistura **homogênea**. **Água gaseificada com gelo** tem várias fases (gelo sólido, água líquida, gás) → mistura **heterogênea**. O **ar atmosférico** é uma mistura **homogênea** de gases. Logo: homogênea, heterogênea, homogênea — alternativa **(D)**.
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/04-separacao-de-misturas.md
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/05-outros-metodos-de-separacao.md
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: medium
+              topic: separacao
+              source:
+                exam: ENEM
+                year: 2020
+              prompt: |
+                As pilhas zinco-carbono têm um invólucro externo de aço (liga de ferro-carbono), um ânodo de zinco, um cátodo de grafita e um eletrólito em pasta. Na reciclagem, após a moagem, uma etapa separa o aço do invólucro dos demais componentes.
+
+                Que processo aplicado à pilha moída permite obter essa separação?
+              options:
+                - text: "Catação manual"
+                  correct: false
+                - text: "Ação de um eletroímã"
+                  correct: true
+                - text: "Flotação"
+                  correct: false
+                - text: "Dissolução em ácido"
+                  correct: false
+                - text: "Centrifugação"
+                  correct: false
+                  feedback: "A centrifugação separa por densidade, não por magnetismo — não isola seletivamente o aço."
+              explanation: |
+                O **aço** é uma liga de **ferro**, material ferromagnético. Um **eletroímã** atrai e separa o invólucro de aço dos demais componentes (zinco e grafita), que não são magnéticos. Resposta **(B)**.
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: medium
+              topic: separacao
+              source:
+                exam: ENEM
+                year: 2019
+              prompt: |
+                Sistemas de dessalinização da água do mar usam duas câmaras — uma com água doce e outra com água salgada — separadas por uma membrana semipermeável. Aplicando-se pressão na câmara com água salgada, a água pura é forçada a passar pela membrana para a câmara de água doce.
+
+                O processo descrito para a purificação da água é denominado:
+              options:
+                - text: "filtração."
+                  correct: false
+                  feedback: "Filtração retém sólidos em suspensão — não separa sais dissolvidos."
+                - text: "adsorção."
+                  correct: false
+                - text: "destilação."
+                  correct: false
+                  feedback: "A destilação envolve mudança de estado por aquecimento — aqui não há aquecimento, e sim pressão."
+                - text: "troca iônica."
+                  correct: false
+                - text: "osmose reversa."
+                  correct: true
+              explanation: |
+                Aplicar **pressão** na água salgada para forçar a água pura através de uma **membrana semipermeável**, retendo os sais, é exatamente a **osmose reversa**. Resposta **(E)**.
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: easy
+              topic: separacao
+              source:
+                exam: Vunesp
+                year: 2020
+              prompt: |
+                Na preparação do café, a água quente entra em contato com o pó e é separada no coador.
+
+                As operações envolvidas nessa separação são, respectivamente:
+              options:
+                - text: "destilação e decantação."
+                  correct: false
+                - text: "filtração e destilação."
+                  correct: false
+                - text: "destilação e coação."
+                  correct: false
+                - text: "extração e filtração."
+                  correct: true
+                - text: "extração e decantação."
+                  correct: false
+                  feedback: "A segunda etapa é o coador retendo o pó — isso é filtração, não decantação."
+              explanation: |
+                A água quente **extrai** as substâncias solúveis do pó (extração) e, em seguida, o coador **retém** o pó insolúvel deixando o líquido passar (filtração). Resposta **(D)**.
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/06-atomos-e-tabela-periodica.md
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: easy
+              topic: atomos-tabela
+              source:
+                exam: FUVEST
+              prompt: |
+                O átomo constituído de 17 prótons, 18 nêutrons e 17 elétrons possui número atômico e número de massa iguais a:
+              options:
+                - text: "Z = 17 e A = 17"
+                  correct: false
+                  feedback: "A é a soma de prótons + nêutrons, não apenas os prótons."
+                - text: "Z = 18 e A = 35"
+                  correct: false
+                  feedback: "Z é o nº de prótons (17), não de nêutrons."
+                - text: "Z = 17 e A = 35"
+                  correct: true
+                - text: "Z = 35 e A = 17"
+                  correct: false
+                - text: "Z = 18 e A = 17"
+                  correct: false
+              explanation: |
+                **Z** = número de prótons = **17**. **A** = prótons + nêutrons = 17 + 18 = **35** (os elétrons não entram no número de massa). Resposta **(C)**.
+
+          - type: exercise
+            exercise:
+              type: multiple_choice
+              difficulty: medium
+              topic: atomos-tabela
+              source:
+                exam: Unitins
+              prompt: |
+                Com relação à classificação periódica moderna dos elementos, identifique a afirmação verdadeira:
+              options:
+                - text: "Em uma família, os elementos apresentam geralmente o mesmo número de elétrons na última camada."
+                  correct: true
+                - text: "Na tabela periódica, os elementos estão em ordem decrescente de massas atômicas."
+                  correct: false
+                  feedback: "A ordem é crescente de número atômico (Z), não decrescente de massa."
+                - text: "Em uma família, os elementos apresentam propriedades químicas bem distintas."
+                  correct: false
+                  feedback: "É o contrário: a mesma família tem propriedades semelhantes."
+                - text: "Em um período, os elementos apresentam propriedades químicas semelhantes."
+                  correct: false
+                  feedback: "Propriedades semelhantes ocorrem na mesma família (coluna), não no mesmo período (linha)."
+                - text: "Todos os elementos representativos pertencem ao grupo B da tabela periódica."
+                  correct: false
+              explanation: |
+                Elementos de uma mesma **família** (coluna) têm o mesmo número de elétrons na **camada de valência** — por isso têm propriedades químicas semelhantes. Resposta **(A)**.
+
+          - type: content
+            markdownFile: quimica/aula-1-fundamentos/07-o-que-vimos.md
