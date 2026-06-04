@@ -5,5 +5,5 @@ import java.util.UUID
 data class ExternalAccount(
     val userId: UUID,
     val provider: Provider,
-    val subjectId: String,
+    val subjectId: String
 )

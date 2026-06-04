@@ -15,7 +15,7 @@ class UserRepositoryImpl(
             id = user.id,
             email = user.email,
             passwordHash = passwordHash,
-            name = user.name,
+            name = user.name
         )
 
         userJpaRepository.saveAndFlush(userJpa)
@@ -42,7 +42,7 @@ class UserRepositoryImpl(
                 id = existing.id,
                 email = existing.email,
                 passwordHash = passwordHash,
-                name = existing.name,
+                name = existing.name
             )
         )
     }

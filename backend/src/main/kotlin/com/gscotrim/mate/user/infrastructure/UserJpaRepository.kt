@@ -6,9 +6,7 @@ import java.util.UUID
 
 @Repository
 interface UserJpaRepository : JpaRepository<UserJpa, UUID> {
-
     fun findUserByEmail(email: String): UserJpa?
 
     fun existsByEmail(email: String): Boolean
-
 }

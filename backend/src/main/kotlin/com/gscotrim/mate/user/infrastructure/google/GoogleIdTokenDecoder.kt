@@ -15,7 +15,7 @@ import java.util.Base64
 @Component
 class GoogleIdTokenDecoder(
     private val objectMapper: ObjectMapper,
-    private val clock: Clock,
+    private val clock: Clock
 ) {
     companion object {
         private val ACCEPTED_ISSUERS = setOf("accounts.google.com", "https://accounts.google.com")
@@ -114,7 +114,7 @@ data class GoogleIdTokenClaims(
     val provider: Provider,
     val subjectId: String,
     val email: String,
-    val name: String,
+    val name: String
 )
 
 class InvalidIdTokenException(message: String) : RuntimeException(message)

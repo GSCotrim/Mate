@@ -22,7 +22,7 @@ class RateLimitFilter(
     @param:Value("\${app.rate-limit.auth-capacity:10}")
     private val capacity: Long,
     @param:Value("\${app.rate-limit.auth-period-seconds:60}")
-    private val periodSeconds: Long,
+    private val periodSeconds: Long
 ) : OncePerRequestFilter() {
 
     companion object {
@@ -30,7 +30,7 @@ class RateLimitFilter(
         private val RATE_LIMITED_PATHS = setOf(
             UserController.LOGIN_PATH,
             UserController.REGISTER_PATH,
-            UserController.OAUTH_GOOGLE_EXCHANGE_PATH,
+            UserController.OAUTH_GOOGLE_EXCHANGE_PATH
         )
     }
 

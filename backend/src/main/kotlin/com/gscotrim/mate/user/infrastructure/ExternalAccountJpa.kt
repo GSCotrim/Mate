@@ -29,5 +29,5 @@ class ExternalAccountJpa(
 
 data class ExternalAccountJpaId(
     val provider: String = "",
-    val subjectId: String = "",
+    val subjectId: String = ""
 ) : Serializable

@@ -20,7 +20,7 @@ class HttpClientConfig {
 
     @Bean
     fun googleRestClientBuilder(
-        restClientCustomizers: ObjectProvider<RestClientCustomizer>,
+        restClientCustomizers: ObjectProvider<RestClientCustomizer>
     ): RestClient.Builder {
         val httpClient = HttpClient.newBuilder()
             .connectTimeout(OUTBOUND_CONNECT_TIMEOUT)

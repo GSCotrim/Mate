@@ -23,5 +23,5 @@ class RefreshTokenJpa(
     var rotatedAt: Instant? = null,
     @CreationTimestamp
     @Column(name = "issued_at", nullable = false, updatable = false)
-    var issuedAt: Instant = Instant.EPOCH,
+    var issuedAt: Instant = Instant.EPOCH
 )

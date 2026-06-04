@@ -32,7 +32,7 @@ class UserService(
     private val refreshTokenService: RefreshTokenService,
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder,
-    private val externalIdentityExchanger: ExternalIdentityExchanger,
+    private val externalIdentityExchanger: ExternalIdentityExchanger
 ) {
     private val log = LoggerFactory.getLogger(UserService::class.java)
 
@@ -85,7 +85,7 @@ class UserService(
     fun issueTokens(userId: UUID): AuthTokens =
         AuthTokens(
             accessToken = jwtService.generateToken(userId).value,
-            refreshToken = refreshTokenService.issue(userId),
+            refreshToken = refreshTokenService.issue(userId)
         )
 
     @Transactional
@@ -138,7 +138,7 @@ class UserService(
         val externalUserInfo = externalIdentityExchanger.exchange(
             platform = request.platform,
             code = request.code,
-            codeVerifier = request.codeVerifier,
+            codeVerifier = request.codeVerifier
         )
         val userId = authenticateExternalUser(externalUserInfo)
         return issueTokens(userId)

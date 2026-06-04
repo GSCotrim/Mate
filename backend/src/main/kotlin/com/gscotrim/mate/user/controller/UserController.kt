@@ -27,7 +27,7 @@ import java.util.UUID
 class UserController(
     private val userService: UserService,
     @param:Value("\${app.auth.password-enabled:false}")
-    private val passwordAuthEnabled: Boolean,
+    private val passwordAuthEnabled: Boolean
 ) {
     companion object {
         const val REGISTER_PATH = "/api/v1/users/register"
@@ -82,7 +82,7 @@ class UserController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun changePassword(
         @AuthenticationPrincipal userId: UUID,
-        @Valid @RequestBody request: ChangePasswordRequest,
+        @Valid @RequestBody request: ChangePasswordRequest
     ) {
         requirePasswordAuthEnabled()
         userService.changePassword(userId, request)
@@ -92,7 +92,7 @@ class UserController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteAccount(
         @AuthenticationPrincipal userId: UUID,
-        @RequestBody(required = false) request: DeleteAccountRequest?,
+        @RequestBody(required = false) request: DeleteAccountRequest?
     ) {
         userService.deleteAccount(userId, request ?: DeleteAccountRequest())
     }

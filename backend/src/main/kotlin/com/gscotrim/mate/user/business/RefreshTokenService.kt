@@ -15,7 +15,7 @@ import java.util.UUID
 
 @Service
 class RefreshTokenService(
-    private val refreshTokenRepository: RefreshTokenRepository,
+    private val refreshTokenRepository: RefreshTokenRepository
 ) {
     companion object {
         private val TOKEN_TTL: Duration = Duration.ofDays(30)
@@ -34,7 +34,7 @@ class RefreshTokenService(
                 id = UUID.randomUUID(),
                 userId = userId,
                 tokenHash = hash(plaintext),
-                expiresAt = Instant.now().plus(TOKEN_TTL),
+                expiresAt = Instant.now().plus(TOKEN_TTL)
             )
         )
         return plaintext
