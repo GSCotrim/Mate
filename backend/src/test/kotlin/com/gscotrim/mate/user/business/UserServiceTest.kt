@@ -546,6 +546,30 @@ class UserServiceTest {
     }
 
     @Test
+    fun `findOrCreateDevUser returns the existing user id when the dev email is already present`() {
+        whenever(userRepository.getUserCredentialsBy("dev@mate.local")).thenReturn(UserCredentials(userId, null))
+
+        val resolvedId = userService.findOrCreateDevUser("dev@mate.local", "Dev User")
+
+        assertEquals(userId, resolvedId)
+        verify(userRepository, never()).save(any(), any())
+    }
+
+    @Test
+    fun `findOrCreateDevUser creates a no-password user and returns the new id when the dev email is absent`() {
+        whenever(userRepository.getUserCredentialsBy("dev@mate.local")).thenReturn(null)
+
+        val resolvedId = userService.findOrCreateDevUser("dev@mate.local", "Dev User")
+
+        val userCaptor = argumentCaptor<User>()
+        verify(userRepository).save(userCaptor.capture(), eq(null))
+        assertEquals("dev@mate.local", userCaptor.firstValue.email)
+        assertEquals("Dev User", userCaptor.firstValue.name)
+        assertEquals(userCaptor.firstValue.id, resolvedId)
+        verifyNoInteractions(externalAccountRepository)
+    }
+
+    @Test
     fun `exchangeGoogleAuthorizationCode is @Transactional with REQUIRED propagation and read-write semantics`() {
         val method = UserService::class.java.getMethod(
             "exchangeGoogleAuthorizationCode",

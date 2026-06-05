@@ -82,6 +82,10 @@ class UserService(
         log.info("All sessions revoked, userId={}", userId)
     }
 
+    fun findOrCreateDevUser(email: String, name: String): UUID =
+        userRepository.getUserCredentialsBy(email)?.id
+            ?: UUID.randomUUID().also { userRepository.save(User(it, email, name), passwordHash = null) }
+
     fun issueTokens(userId: UUID): AuthTokens =
         AuthTokens(
             accessToken = jwtService.generateToken(userId).value,
