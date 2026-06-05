@@ -73,8 +73,8 @@ class _UnansweredBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _BarContainer(
-      background: MateColors.white,
-      borderColor: MateColors.hairline,
+      background: Colors.transparent,
+      borderColor: Colors.transparent,
       child: SizedBox(
         width: double.infinity,
         child: FilledButton(
@@ -83,7 +83,16 @@ class _UnansweredBar extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: MateColors.brandGreen,
             foregroundColor: MateColors.white,
+            disabledBackgroundColor: Colors.transparent,
+            disabledForegroundColor: MateColors.inkTertiary,
             padding: const EdgeInsets.symmetric(vertical: 16),
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return const BorderSide(color: MateColors.inkTertiary);
+              }
+              return BorderSide.none;
+            }),
           ),
           child: isSubmitting
               ? const SizedBox(
