@@ -4,8 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/catalog/presentation/aprender_screen.dart';
-import '../../features/catalog/presentation/track_screen.dart';
 import '../../features/catalog/presentation/tracks_screen.dart';
+import '../../features/catalog/presentation/trilha/trilha_screen.dart';
+import '../../features/lesson/presentation/celebration_screen.dart';
 import '../../features/lesson/presentation/lesson_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/shell/presentation/ofensiva_screen.dart';
@@ -66,6 +67,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           return LessonScreen(lessonId: state.pathParameters['id']!);
         },
       ),
+      GoRoute(
+        path: '/lessons/:id/done',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (BuildContext context, GoRouterState state) {
+          return CelebrationScreen(lessonId: state.pathParameters['id']!);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (
           BuildContext context,
@@ -93,7 +101,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
               GoRoute(
                 path: '/tracks/:id',
                 builder: (BuildContext context, GoRouterState state) {
-                  return TrackScreen(trackId: state.pathParameters['id']!);
+                  return TrilhaScreen(trackId: state.pathParameters['id']!);
                 },
               ),
             ],

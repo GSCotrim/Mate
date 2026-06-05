@@ -9,15 +9,21 @@ class FullLesson {
     required this.title,
     required this.blocks,
     this.description,
+    this.summary = const <String>[],
   });
 
   factory FullLesson.fromJson(Map<String, dynamic> json) {
     final List<dynamic> rawBlocks =
         (json['blocks'] as List<dynamic>?) ?? <dynamic>[];
+    final List<dynamic> rawSummary =
+        (json['summary'] as List<dynamic>?) ?? <dynamic>[];
     return FullLesson(
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String?,
+      summary: rawSummary.map((dynamic item) => item as String).toList(
+            growable: false,
+          ),
       blocks: rawBlocks
           .map(
             (dynamic block) =>
@@ -30,7 +36,11 @@ class FullLesson {
   final String id;
   final String title;
   final String? description;
+  final List<String> summary;
   final List<LessonBlock> blocks;
+
+  int get exerciseCount =>
+      blocks.whereType<ExerciseBlock>().length;
 
   @override
   bool operator ==(Object other) {
@@ -38,10 +48,16 @@ class FullLesson {
         other.id == id &&
         other.title == title &&
         other.description == description &&
+        listEquals(other.summary, summary) &&
         listEquals(other.blocks, blocks);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, description, Object.hashAll(blocks));
+  int get hashCode => Object.hash(
+        id,
+        title,
+        description,
+        Object.hashAll(summary),
+        Object.hashAll(blocks),
+      );
 }

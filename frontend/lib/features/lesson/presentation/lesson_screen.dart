@@ -90,12 +90,16 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
       },
     );
 
+    final List<String> summary = widget.lesson.summary;
+    final bool hasSummary = summary.isNotEmpty;
+    final int totalPages = blocks.length + (hasSummary ? 1 : 0);
+
     return Column(
       key: const Key('lesson-body'),
       children: <Widget>[
         _StepBar(
           step: step.currentIndex,
-          total: blocks.length,
+          total: totalPages,
           onClose: _leave,
           onBack: step.currentIndex > 0 ? _back : null,
         ),
@@ -103,16 +107,22 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
           child: PageView.builder(
             controller: _pageController,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: blocks.length,
+            itemCount: totalPages,
             itemBuilder: (BuildContext context, int index) {
+              if (index >= blocks.length) {
+                return _ResumindoCard(
+                  summary: summary,
+                  completing: _completing,
+                  onComplete: _complete,
+                );
+              }
+              final bool lastPage = index == totalPages - 1;
               return _LessonCard(
                 block: blocks[index],
-                isLast: index == blocks.length - 1,
+                isLast: lastPage,
                 completing: _completing,
-                onContentContinue:
-                    index == blocks.length - 1 ? _complete : _advance,
-                onExerciseContinue:
-                    index == blocks.length - 1 ? _complete : _advance,
+                onContentContinue: lastPage ? _complete : _advance,
+                onExerciseContinue: lastPage ? _complete : _advance,
               );
             },
           ),
@@ -149,9 +159,7 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
       if (!mounted) {
         return;
       }
-      if (context.canPop()) {
-        context.pop();
-      }
+      context.pushReplacement('/lessons/${widget.lessonId}/done');
     } catch (_) {
       if (mounted) {
         setState(() => _completing = false);
@@ -237,6 +245,115 @@ class _ContentCard extends StatelessWidget {
                     )
                   : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
               label: Text(isLast ? 'Concluir aula' : 'Continuar'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MateColors.brandGreen,
+                foregroundColor: MateColors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ResumindoCard extends StatelessWidget {
+  const _ResumindoCard({
+    required this.summary,
+    required this.completing,
+    required this.onComplete,
+  });
+
+  final List<String> summary;
+  final bool completing;
+  final VoidCallback onComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: MateColors.brandGreenLight,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'ÚLTIMA ETAPA',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: MateColors.brandGreenDark,
+                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Resumindo', style: textTheme.headlineSmall),
+                const SizedBox(height: 16),
+                for (final String point in summary)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          height: 24,
+                          width: 24,
+                          margin: const EdgeInsets.only(top: 1),
+                          decoration: const BoxDecoration(
+                            color: MateColors.brandGreenLight,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            size: 14,
+                            color: MateColors.brandGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            point,
+                            style: textTheme.bodyLarge?.copyWith(
+                              fontSize: 15,
+                              height: 1.5,
+                              color: MateColors.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('lesson-finish'),
+              onPressed: completing ? null : onComplete,
+              icon: completing
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: MateColors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check, size: 18),
+              label: const Text('Concluir aula'),
               style: FilledButton.styleFrom(
                 backgroundColor: MateColors.brandGreen,
                 foregroundColor: MateColors.white,
