@@ -19,8 +19,6 @@ class MateBadge extends StatelessWidget {
   final String label;
 
   static const Color _progBg = Color(0xFFFEF9E7);
-  static const Color _lockBg = Color(0xFFF5F4F2);
-  static const Color _lockFg = Color(0xFFA9A69E);
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +28,7 @@ class MateBadge extends StatelessWidget {
           MateColors.brandGreenDark,
         ),
       MateBadgeState.prog => (_progBg, MateColors.goldOnSurface),
-      MateBadgeState.lock => (_lockBg, _lockFg),
+      MateBadgeState.lock => (MateColors.badgeLockBg, MateColors.badgeLockFg),
       MateBadgeState.accent => (MateColors.brandGreen, MateColors.white),
     };
 

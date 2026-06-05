@@ -37,6 +37,13 @@ class ContentParser(
         manifest.tracks.forEach { track ->
             track.lessons.forEach { lesson ->
                 lesson.blocks.forEachIndexed { index, block ->
+                    if (block.type.lowercase() == ContentBlock.TYPE_EXERCISE_PLACEHOLDER) {
+                        if (block.placeholder == null) {
+                            throw ContentValidationException(
+                                "Exercise placeholder block at index $index in lesson '${lesson.slug}' is missing placeholder"
+                            )
+                        }
+                    }
                     if (block.type.lowercase() == ContentBlock.TYPE_CONTENT) {
                         val hasInline = block.markdown != null
                         val hasFile = block.markdownFile != null

@@ -148,6 +148,18 @@ private fun mapBlock(
                 options = mapOptions(exercise, exerciseName, exerciseId)
             )
         }
+        ContentBlock.TYPE_EXERCISE_PLACEHOLDER -> MappedBlock(
+            block = LessonBlockJpa(
+                id = blockId,
+                lessonId = lessonId,
+                orderIndex = blockIndex,
+                type = BlockType.EXERCISE_PLACEHOLDER.name,
+                contentMarkdown = null,
+                exerciseId = null
+            ),
+            exercise = null,
+            options = emptyList()
+        )
         else -> throw IllegalArgumentException("Unknown block type: ${block.type}")
     }
 }

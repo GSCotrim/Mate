@@ -18,6 +18,7 @@ fun LessonBlock.toResponse(): LessonBlockResponse =
     when (type) {
         BlockType.CONTENT -> ContentBlockResponse(contentMarkdown!!)
         BlockType.EXERCISE -> ExerciseBlockResponse(exercise!!.toResponse())
+        BlockType.EXERCISE_PLACEHOLDER -> ExercisePlaceholderBlockResponse()
     }
 
 fun Exercise.toResponse(): ExerciseResponse =

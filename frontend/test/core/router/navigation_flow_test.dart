@@ -131,6 +131,10 @@ void main() {
     await tester.tap(find.byKey(const Key('lesson-node-$_lessonId')));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('sheet-continue')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sheet-continue')));
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const Key('lesson-body')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('lesson-close')));
@@ -158,11 +162,19 @@ void main() {
     await tester.tap(find.byKey(const Key('lesson-node-$_lessonId')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('sheet-continue')));
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.byKey(const Key('lesson-continue')));
     await tester.tap(find.byKey(const Key('lesson-continue')));
     await tester.pumpAndSettle();
 
     verify(() => lessonRepository.completeLesson(_lessonId)).called(1);
+    expect(find.byKey(const Key('celebration-back')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('celebration-back')));
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const Key('track-trilha')), findsOneWidget);
     expect(trackProgressReads, greaterThan(readsBeforeLesson));
   });
