@@ -154,10 +154,23 @@ class FakeCatalogRepository extends CatalogRepository {
         LessonSummary(
           id: _aula1LessonId,
           title: 'Aula 1 — Fundamentos da Química',
+          description: 'Matéria, substâncias, misturas, separação e átomos.',
+          exerciseCount: 7,
+          estimatedMinutes: 10,
         ),
         LessonSummary(id: 'aula-2', title: 'Aula 2 · Modelos atômicos'),
         LessonSummary(id: 'aula-3', title: 'Aula 3 · Tabela periódica'),
-        LessonSummary(id: 'aula-4', title: 'Aula 4 · Ligações químicas'),
+        LessonSummary(
+          id: 'aula-4',
+          title: 'Aula 4 · Ligações químicas',
+          description:
+              'Iônica, covalente e metálica — entenda como e por que os '
+              'átomos se unem.',
+          exerciseCount: 5,
+          estimatedMinutes: 8,
+          completedExercises: 2,
+          totalExercises: 5,
+        ),
         LessonSummary(id: 'aula-5', title: 'Aula 5 · Funções inorgânicas'),
         LessonSummary(id: 'aula-6', title: 'Aula 6 · Reações químicas'),
         LessonSummary(id: 'aula-7', title: 'Aula 7 · Estequiometria'),
@@ -506,6 +519,14 @@ final FullLesson _aula1Lesson = FullLesson(
   id: _aula1LessonId,
   title: 'Aula 1 — Fundamentos da Química',
   description: 'Matéria, substâncias, misturas, separação e átomos.',
+  summary: const <String>[
+    'Matéria tem massa e ocupa espaço, e existe em três estados físicos.',
+    'Substâncias puras (simples e compostas) se distinguem das misturas '
+        '(homogêneas e heterogêneas).',
+    'Cada técnica de separação explora uma propriedade diferente dos '
+        'componentes.',
+    'O átomo tem prótons, nêutrons e elétrons — e Z e A vêm dessas contagens.',
+  ],
   blocks: <LessonBlock>[
     ContentBlock(contentMarkdown: r'''## Para começar
 
@@ -526,6 +547,10 @@ Os três estados físicos:
 - **Sólido** — forma e volume fixos; partículas bem juntas. *Ex.: gelo, ferro, sal.*
 - **Líquido** — volume fixo, mas assume a forma do recipiente; partículas próximas, com liberdade de movimento. *Ex.: água, óleo, álcool.*
 - **Gasoso** — nem forma nem volume fixos; partículas separadas e em movimento rápido. *Ex.: vapor d'água, CO₂, ar.*
+
+```diagram
+diagrama · os três estados físicos da matéria
+```
 
 A água é o único exemplo cotidiano que existe nos três estados — por isso aparece muito no ENEM.
 '''),
@@ -579,9 +604,17 @@ As substâncias são feitas de **átomos**. Cada elemento tem um tipo único de 
 | Nêutron (n⁰) | 0 | núcleo |
 | Elétron (e⁻) | − | eletrosfera |
 
+```diagram
+diagrama · estrutura do átomo (núcleo + eletrosfera)
+```
+
 - **Número atômico (Z)** = nº de prótons — é a *identidade* do elemento.
 - **Número de massa (A)** = prótons + nêutrons.
 - Então: **nêutrons = A − Z** (essa conta cai direto no ENEM).
+
+```formula
+A = Z + N        N = A − Z
+```
 
 **Navegando na tabela** (ela é fornecida na prova):
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mate/core/content/diagram_placeholder.dart';
+import 'package:mate/core/content/formula_card.dart';
 import 'package:mate/core/content/lesson_content.dart';
 
 Widget _pump(String markdown) {
@@ -32,5 +34,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('renders a formula fence as a FormulaCard, not literal backticks',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_pump('''
+Antes.
+
+```formula
+Na → Na⁺ + e⁻
+```
+
+Depois.
+'''));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FormulaCard), findsOneWidget);
+    expect(find.textContaining('```', findRichText: true), findsNothing);
+    expect(find.textContaining('Antes.', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Depois.', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('renders a diagram fence as a DiagramPlaceholder with its caption',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_pump('''
+```diagram
+transferência de elétron (Na → Cl)
+```
+'''));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DiagramPlaceholder), findsOneWidget);
+    expect(
+      find.textContaining('transferência de elétron', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('```', findRichText: true), findsNothing);
   });
 }

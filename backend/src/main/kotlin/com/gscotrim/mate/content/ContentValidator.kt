@@ -53,6 +53,19 @@ class ContentValidator {
                             }
                             validateExercise(exercise, blockIndex, lesson.slug)
                         }
+                        ContentBlock.TYPE_EXERCISE_PLACEHOLDER -> {
+                            val placeholder = block.placeholder
+                                ?: throw ContentValidationException(
+                                    "Exercise placeholder block at index $blockIndex in lesson '${lesson.slug}' is missing placeholder"
+                                )
+                            placeholder.topic?.let { topicSlug ->
+                                if (topicSlug !in topicSlugs) {
+                                    throw ContentValidationException(
+                                        "Unknown topic slug '$topicSlug' in exercise placeholder at block index $blockIndex of lesson '${lesson.slug}'"
+                                    )
+                                }
+                            }
+                        }
                         else -> throw ContentValidationException(
                             "Unknown block type '${block.type}' at index $blockIndex in lesson '${lesson.slug}'"
                         )

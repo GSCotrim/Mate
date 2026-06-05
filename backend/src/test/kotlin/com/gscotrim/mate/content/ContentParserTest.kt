@@ -191,6 +191,78 @@ class ContentParserTest {
     }
 
     @Test
+    fun `parse reads tags lesson summary and exercise_placeholder block`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            topics:
+              - slug: funcoes
+                name: Funções
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    tags:
+                      - algebra
+                      - revisao
+                    summary:
+                      - Primeiro ponto
+                      - Segundo ponto
+                    blocks:
+                      - type: content
+                        markdown: "intro"
+                      - type: exercise_placeholder
+                        placeholder:
+                          topic: funcoes
+                          difficulty: medium
+                          tags:
+                            - vestibular
+                          skill: Resolver equação do segundo grau
+                          suggestedSources:
+                            - ENEM
+                            - FUVEST
+        """.trimIndent().toByteArray()
+
+        val manifest = parser.parse(yaml)
+        val lesson = manifest.tracks[0].lessons[0]
+
+        assertEquals(listOf("algebra", "revisao"), lesson.tags)
+        assertEquals(listOf("Primeiro ponto", "Segundo ponto"), lesson.summary)
+
+        val placeholderBlock = lesson.blocks[1]
+        assertEquals("exercise_placeholder", placeholderBlock.type)
+        assertNull(placeholderBlock.exercise)
+        val placeholder = placeholderBlock.placeholder!!
+        assertEquals("funcoes", placeholder.topic)
+        assertEquals("medium", placeholder.difficulty)
+        assertEquals(listOf("vestibular"), placeholder.tags)
+        assertEquals("Resolver equação do segundo grau", placeholder.skill)
+        assertEquals(listOf("ENEM", "FUVEST"), placeholder.suggestedSources)
+    }
+
+    @Test
+    fun `parse throws when exercise_placeholder block is missing placeholder`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - type: exercise_placeholder
+        """.trimIndent().toByteArray()
+
+        assertThrows<ContentValidationException> { parser.parse(yaml) }
+    }
+
+    @Test
     fun `parse returns WRITTEN exercise block with correctAnswer`() {
         val manifest = parser.parse(yaml)
         val block = manifest.tracks[0].lessons[0].blocks[2]

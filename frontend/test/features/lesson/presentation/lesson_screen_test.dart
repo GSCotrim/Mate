@@ -275,6 +275,37 @@ void main() {
     );
   });
 
+  testWidgets('a lesson with a summary shows the Resumindo step at the end',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pump(
+        repository,
+        const FullLesson(
+          id: _lessonId,
+          title: 'Ligações químicas',
+          summary: <String>['Ponto um do resumo.', 'Ponto dois do resumo.'],
+          blocks: <LessonBlock>[
+            ContentBlock(contentMarkdown: 'Conteúdo da aula.'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text('Resumindo'), findsOneWidget);
+    expect(find.text('ÚLTIMA ETAPA'), findsOneWidget);
+    expect(
+      find.textContaining('Ponto um do resumo.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('lesson-finish')), findsOneWidget);
+  });
+
   testWidgets(
       'reaching the end and tapping "Concluir aula" calls completeLesson',
       (WidgetTester tester) async {

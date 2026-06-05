@@ -10,9 +10,17 @@ As substâncias são feitas de **átomos**. Cada elemento tem um tipo único de 
 | Nêutron (n⁰) | 0 | núcleo |
 | Elétron (e⁻) | − | eletrosfera |
 
+```diagram
+diagrama · estrutura do átomo (núcleo + eletrosfera)
+```
+
 - **Número atômico (Z)** = nº de prótons — é a *identidade* do elemento.
 - **Número de massa (A)** = prótons + nêutrons.
 - Então: **nêutrons = A − Z** (essa conta cai direto no ENEM).
+
+```formula
+A = Z + N        N = A − Z
+```
 
 **Navegando na tabela** (ela é fornecida na prova):
 

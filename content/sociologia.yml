@@ -1,0 +1,584 @@
+subject:
+  slug: sociologia
+  name: Sociologia
+  description: Fundamentos da Sociologia para o vestibular e o ENEM.
+
+topics:
+  - slug: o-que-e-sociologia
+    name: O que é Sociologia e seu surgimento
+  - slug: classicos
+    name: Clássicos (Durkheim, Weber, Marx)
+  - slug: cultura-sociedade
+    name: Cultura e sociedade
+  - slug: socializacao-instituicoes
+    name: Socialização e instituições sociais
+  - slug: trabalho-sociedade
+    name: Trabalho e sociedade
+  - slug: estratificacao-desigualdade
+    name: Estratificação e desigualdade social
+  - slug: movimentos-cidadania-direitos
+    name: Movimentos sociais, cidadania e direitos
+  - slug: identidade-diversidade
+    name: Identidade e diversidade
+  - slug: politica-estado-democracia
+    name: Política, Estado e democracia
+  - slug: globalizacao
+    name: Globalização e sociedade contemporânea
+
+tracks:
+  - slug: sociologia-base
+    title: Sociologia — base
+    description: A trilha completa de Sociologia, dos clássicos à sociedade contemporânea.
+    lessons:
+      - slug: aula-1-o-que-e-sociologia
+        title: Aula 1 — O que é Sociologia
+        description: A ciência da sociedade, o contexto de seu surgimento e o olhar sociológico.
+        tags: [sociologia, o-que-e-sociologia]
+        summary:
+          - "Sociologia é a ciência que estuda a vida em sociedade e como ela nos molda."
+          - "Surge no século XIX com a Revolução Industrial, a Revolução Francesa e o Iluminismo."
+          - "Comte cunhou o termo e ligou a disciplina ao Positivismo."
+          - "O olhar sociológico desnaturaliza o que parece óbvio (imaginação sociológica)."
+          - "As Ciências Sociais usam métodos quantitativos e qualitativos."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/02-contexto-do-surgimento.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: o-que-e-sociologia
+              difficulty: medium
+              tags: [enem, o-que-e-sociologia]
+              skill: "relacionar o surgimento da Sociologia às transformações do século XIX (Revolução Industrial, Revolução Francesa, Iluminismo)"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/03-de-comte-a-ciencia-social.md
+
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/04-olhar-sociologico.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: o-que-e-sociologia
+              difficulty: medium
+              tags: [enem, o-que-e-sociologia]
+              skill: "identificar o olhar sociológico (desnaturalização, estranhamento, imaginação sociológica) em contraste com o senso comum"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/05-metodos-e-objeto.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: o-que-e-sociologia
+              difficulty: easy
+              tags: [enem, o-que-e-sociologia]
+              skill: "distinguir métodos quantitativos e qualitativos e as áreas das Ciências Sociais"
+              suggestedSources: [ENEM, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-1-o-que-e-sociologia/06-o-que-vimos.md
+
+      - slug: aula-2-classicos
+        title: Aula 2 — Os clássicos da Sociologia
+        description: Durkheim (fato social), Weber (ação social) e Marx (classes e trabalho).
+        tags: [sociologia, classicos]
+        summary:
+          - "Durkheim: o fato social é externo, coercitivo e geral; foco na coesão e na anomia."
+          - "Weber: a ação social tem sentido; racionalização, burocracia e tipos de dominação."
+          - "Marx: classes definidas pelos meios de produção; mais-valia, alienação e luta de classes."
+          - "Os três oferecem lentes distintas: ordem, sentido e conflito."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/02-durkheim-fato-social.md
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/03-durkheim-coesao-anomia.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: classicos
+              difficulty: medium
+              tags: [enem, classicos]
+              skill: "reconhecer um fato social por suas características (exterioridade, coercitividade, generalidade) em um caso descrito"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/04-weber-acao-social.md
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/05-weber-burocracia-dominacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: classicos
+              difficulty: hard
+              tags: [enem, classicos]
+              skill: "classificar exemplos nos tipos de ação social de Weber ou nos tipos de dominação (tradicional, carismática, racional-legal)"
+              suggestedSources: [FUVEST, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/06-marx-classes-trabalho.md
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/07-marx-luta-de-classes.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: classicos
+              difficulty: medium
+              tags: [enem, classicos]
+              skill: "aplicar conceitos marxistas (meios de produção, mais-valia, alienação, ideologia) a uma situação do mundo do trabalho"
+              suggestedSources: [ENEM, UNICAMP]
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: classicos
+              difficulty: hard
+              tags: [enem, classicos]
+              skill: "comparar as abordagens de Durkheim, Weber e Marx atribuindo corretamente cada conceito a seu autor"
+              suggestedSources: [FUVEST, ITA]
+
+          - type: content
+            markdownFile: sociologia/aula-2-classicos/08-o-que-vimos.md
+
+      - slug: aula-3-cultura-e-sociedade
+        title: Aula 3 — Cultura e sociedade
+        description: Conceito de cultura, etnocentrismo, identidade, indústria cultural e multiculturalismo.
+        tags: [sociologia, cultura-sociedade]
+        summary:
+          - "Cultura é tudo o que se cria, aprende e transmite em sociedade; é simbólica e mutável."
+          - "Etnocentrismo julga o outro pela própria cultura; o relativismo a compreende em sua lógica."
+          - "A identidade cultural é construída, múltipla e relacional (diversidade brasileira)."
+          - "Indústria cultural (Adorno e Horkheimer): cultura como mercadoria padronizada."
+          - "Multiculturalismo: a convivência respeitosa entre culturas; assimilação x integração."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/02-conceito-de-cultura.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: cultura-sociedade
+              difficulty: easy
+              tags: [enem, cultura-sociedade]
+              skill: "identificar o caráter aprendido, simbólico e coletivo da cultura em oposição a explicações naturalizantes"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/03-etnocentrismo-relativismo.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: cultura-sociedade
+              difficulty: medium
+              tags: [enem, cultura-sociedade]
+              skill: "distinguir uma atitude etnocêntrica de uma atitude relativista diante de uma prática cultural descrita"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/04-identidade-e-diversidade-cultural.md
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/05-industria-cultural.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: cultura-sociedade
+              difficulty: hard
+              tags: [enem, cultura-sociedade]
+              skill: "aplicar o conceito de indústria cultural (padronização, passividade) à análise da cultura de massa"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/06-multiculturalismo.md
+
+          - type: content
+            markdownFile: sociologia/aula-3-cultura-e-sociedade/07-o-que-vimos.md
+
+      - slug: aula-4-socializacao-e-instituicoes
+        title: Aula 4 — Socialização e instituições sociais
+        description: Socialização, papéis e status, instituições, controle social, desvio e reprodução social.
+        tags: [sociologia, socializacao-instituicoes]
+        summary:
+          - "Socialização é o processo de internalizar a cultura; primária (família) e secundária."
+          - "Papel e status (atribuído x adquirido) organizam a posição dos indivíduos."
+          - "Instituições sociais dão estabilidade e socializam (família, escola, religião, Estado)."
+          - "Controle social (formal e informal) e desvio como construção social."
+          - "Bourdieu: capital cultural, habitus e a reprodução social na escola."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/02-socializacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: socializacao-instituicoes
+              difficulty: easy
+              tags: [enem, socializacao-instituicoes]
+              skill: "distinguir socialização primária e secundária e identificar agentes de socialização"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/03-instituicoes-sociais.md
+
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/04-controle-social.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: socializacao-instituicoes
+              difficulty: medium
+              tags: [enem, socializacao-instituicoes]
+              skill: "distinguir controle social formal e informal e reconhecer o desvio como construção social"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/05-reproducao-social.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: socializacao-instituicoes
+              difficulty: hard
+              tags: [enem, socializacao-instituicoes]
+              skill: "aplicar os conceitos de Bourdieu (capital cultural, habitus, reprodução social) ao papel da escola na desigualdade"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-4-socializacao-e-instituicoes/06-o-que-vimos.md
+
+      - slug: aula-5-trabalho-e-sociedade
+        title: Aula 5 — Trabalho e sociedade
+        description: Divisão do trabalho, taylorismo/fordismo/toyotismo, informalidade, desemprego e uberização.
+        tags: [sociologia, trabalho-sociedade]
+        summary:
+          - "Trabalho transforma a natureza e a sociedade; é central na Sociologia desde os clássicos."
+          - "Divisão do trabalho social (especialização) e técnica (tarefas fatiadas), e desigual."
+          - "Taylorismo, fordismo e toyotismo: formas históricas de organizar a produção."
+          - "Formal x informal, desemprego (inclusive estrutural) e precarização marcam o Brasil."
+          - "Uberização: trabalho por plataformas sem direitos, sob aparência de autonomia."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/02-divisao-do-trabalho.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: trabalho-sociedade
+              difficulty: medium
+              tags: [enem, trabalho-sociedade]
+              skill: "distinguir divisão social e técnica do trabalho e relacioná-las à solidariedade orgânica de Durkheim"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/03-taylorismo-fordismo-toyotismo.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: trabalho-sociedade
+              difficulty: hard
+              tags: [enem, trabalho-sociedade]
+              skill: "comparar taylorismo, fordismo e toyotismo identificando suas características na organização da produção"
+              suggestedSources: [FUVEST, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/04-informalidade-desemprego.md
+
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/05-uberizacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: trabalho-sociedade
+              difficulty: medium
+              tags: [enem, trabalho-sociedade]
+              skill: "analisar a uberização e a precarização do trabalho (perda de direitos, transferência de riscos) num caso atual"
+              suggestedSources: [ENEM, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-5-trabalho-e-sociedade/06-o-que-vimos.md
+
+      - slug: aula-6-estratificacao-e-desigualdade
+        title: Aula 6 — Estratificação e desigualdade social
+        description: Sistemas de estratificação, classe em Marx e Weber, mobilidade social e desigualdade no Brasil.
+        tags: [sociologia, estratificacao-desigualdade]
+        summary:
+          - "Estratificação social divide a sociedade em camadas hierarquizadas (riqueza, poder, prestígio)."
+          - "Sistemas fechados (castas, estamentos) x sistema de classes (aberto, capitalista)."
+          - "Classe em Marx (meios de produção) x Weber (classe, status e poder)."
+          - "Mobilidade social e a crítica à meritocracia (pontos de partida desiguais)."
+          - "A desigualdade no Brasil tem raízes na escravidão e na concentração de terra."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/02-estratificacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: estratificacao-desigualdade
+              difficulty: medium
+              tags: [enem, estratificacao-desigualdade]
+              skill: "distinguir sistemas de estratificação (castas, estamentos, classes) quanto à abertura e ao critério de posição"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/03-classe-em-marx-e-weber.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: estratificacao-desigualdade
+              difficulty: hard
+              tags: [enem, estratificacao-desigualdade]
+              skill: "comparar o conceito de classe em Marx e a estratificação multidimensional de Weber (classe, status, poder)"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/04-mobilidade-social.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: estratificacao-desigualdade
+              difficulty: medium
+              tags: [enem, estratificacao-desigualdade]
+              skill: "identificar tipos de mobilidade social e avaliar criticamente o discurso da meritocracia"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/05-desigualdade-no-brasil.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: estratificacao-desigualdade
+              difficulty: medium
+              tags: [enem, estratificacao-desigualdade]
+              skill: "relacionar a desigualdade brasileira a suas raízes históricas e ao cruzamento de classe, raça, gênero e região"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-6-estratificacao-e-desigualdade/06-o-que-vimos.md
+
+      - slug: aula-7-movimentos-cidadania-e-direitos
+        title: Aula 7 — Movimentos sociais, cidadania e direitos
+        description: Cidadania e gerações de direitos, movimentos sociais, Constituição de 1988 e cotas.
+        tags: [sociologia, movimentos-cidadania-direitos]
+        summary:
+          - "Cidadania (Marshall): direitos civis, políticos e sociais, conquistados em lutas."
+          - "Movimentos sociais são ação coletiva por mudança, do operário aos novos movimentos."
+          - "A Constituição de 1988 ('Cidadã') marca a redemocratização e amplia direitos."
+          - "Ações afirmativas e cotas buscam transformar igualdade formal em igualdade real."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/02-cidadania-e-direitos.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: movimentos-cidadania-direitos
+              difficulty: medium
+              tags: [enem, movimentos-cidadania-direitos]
+              skill: "classificar exemplos nas gerações de direitos de Marshall (civis, políticos, sociais)"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/03-movimentos-sociais.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: movimentos-cidadania-direitos
+              difficulty: medium
+              tags: [enem, movimentos-cidadania-direitos]
+              skill: "caracterizar movimentos sociais e distinguir movimentos do trabalho dos novos movimentos sociais"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/04-constituicao-88.md
+
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/05-politicas-afirmativas-cotas.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: movimentos-cidadania-direitos
+              difficulty: hard
+              tags: [enem, movimentos-cidadania-direitos]
+              skill: "analisar as ações afirmativas/cotas distinguindo igualdade formal de igualdade material e seus argumentos"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-7-movimentos-cidadania-e-direitos/06-o-que-vimos.md
+
+      - slug: aula-8-identidade-e-diversidade
+        title: Aula 8 — Identidade e diversidade
+        description: Gênero, raça e racismo, povos indígenas e as lutas por reconhecimento.
+        tags: [sociologia, identidade-diversidade]
+        summary:
+          - "Gênero é construção social; a divisão sexual do trabalho gera desigualdades."
+          - "Raça é construção social; o racismo opera nos níveis individual, institucional e estrutural."
+          - "Povos indígenas formam uma diversidade de culturas; a terra é questão central."
+          - "Estigma (Goffman) e interseccionalidade: as opressões se combinam."
+          - "Respeitar a diversidade é questão de direitos humanos e de democracia."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/02-genero.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: identidade-diversidade
+              difficulty: medium
+              tags: [enem, identidade-diversidade]
+              skill: "distinguir sexo de gênero e identificar a divisão sexual do trabalho e suas desigualdades"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/03-raca-e-racismo.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: identidade-diversidade
+              difficulty: hard
+              tags: [enem, identidade-diversidade]
+              skill: "distinguir racismo individual, institucional e estrutural e criticar o mito da democracia racial"
+              suggestedSources: [ENEM, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/04-povos-indigenas.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: identidade-diversidade
+              difficulty: medium
+              tags: [enem, identidade-diversidade]
+              skill: "reconhecer a diversidade dos povos indígenas, a centralidade da terra e os direitos da Constituição de 1988"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/05-reconhecimento-e-diversidade.md
+
+          - type: content
+            markdownFile: sociologia/aula-8-identidade-e-diversidade/06-o-que-vimos.md
+
+      - slug: aula-9-politica-estado-e-democracia
+        title: Aula 9 — Política, Estado e democracia
+        description: Poder e política, o Estado moderno, formas de organização do poder e democracia.
+        tags: [sociologia, politica-estado-democracia]
+        summary:
+          - "Poder é impor a vontade; política organiza o poder na vida coletiva."
+          - "O Estado (Weber) detém o monopólio legítimo da força num território."
+          - "Regimes democráticos x autoritários e a separação de poderes."
+          - "Democracia direta, representativa e participativa exige mais que votar."
+          - "A democracia brasileira é recente e enfrenta desafios (desigualdade, desinformação)."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/02-poder-e-politica.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: politica-estado-democracia
+              difficulty: medium
+              tags: [enem, politica-estado-democracia]
+              skill: "aplicar a definição weberiana de Estado (monopólio legítimo da força) e seus elementos constitutivos"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/03-formas-de-estado-e-governo.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: politica-estado-democracia
+              difficulty: medium
+              tags: [enem, politica-estado-democracia]
+              skill: "identificar a função de cada poder (Executivo, Legislativo, Judiciário) e o sentido da separação de poderes"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/04-democracia.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: politica-estado-democracia
+              difficulty: hard
+              tags: [enem, politica-estado-democracia]
+              skill: "distinguir democracia direta, representativa e participativa e as condições de uma democracia plena"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/05-democracia-no-brasil.md
+
+          - type: content
+            markdownFile: sociologia/aula-9-politica-estado-e-democracia/06-o-que-vimos.md
+
+      - slug: aula-10-globalizacao-e-sociedade-contemporanea
+        title: Aula 10 — Globalização e sociedade contemporânea
+        description: O que é globalização, suas dimensões, contradições e a sociedade em rede.
+        tags: [sociologia, globalizacao]
+        summary:
+          - "Globalização é a integração e interdependência crescentes do mundo."
+          - "Tem dimensões econômica, cultural e política, intensificadas pela tecnologia."
+          - "É contraditória: conecta o mundo, mas aprofunda desigualdades."
+          - "Bauman (modernidade líquida) e Castells (sociedade em rede) descrevem o presente."
+          - "O mundo social é construído e, portanto, transformável."
+        blocks:
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/01-para-comecar.md
+
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/02-o-que-e-globalizacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: globalizacao
+              difficulty: easy
+              tags: [enem, globalizacao]
+              skill: "caracterizar a globalização (interdependência, compressão do espaço-tempo) e seus fatores impulsionadores"
+              suggestedSources: [ENEM, UNESP]
+
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/03-dimensoes-da-globalizacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: globalizacao
+              difficulty: medium
+              tags: [enem, globalizacao]
+              skill: "distinguir as dimensões econômica, cultural e política da globalização e analisar homogeneização x hibridização"
+              suggestedSources: [ENEM, FUVEST]
+
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/04-contradicoes-da-globalizacao.md
+
+          - type: exercise_placeholder
+            placeholder:
+              topic: globalizacao
+              difficulty: hard
+              tags: [enem, globalizacao]
+              skill: "analisar as contradições da globalização (desigualdade, migrações, reações locais, questão ambiental)"
+              suggestedSources: [FUVEST, UNICAMP]
+
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/05-sociedade-contemporanea.md
+
+          - type: content
+            markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/06-o-que-vimos.md

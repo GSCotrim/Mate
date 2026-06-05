@@ -8,5 +8,6 @@ data class ContentExercise(
     val source: ContentSource? = null,
     val explanation: String? = null,
     val correctAnswer: String? = null,
+    val tags: List<String> = emptyList(),
     val options: List<ContentOption> = emptyList()
 )

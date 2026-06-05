@@ -2,6 +2,7 @@ package com.gscotrim.mate.content
 
 import com.gscotrim.mate.content.model.ContentBlock
 import com.gscotrim.mate.content.model.ContentExercise
+import com.gscotrim.mate.content.model.ContentExercisePlaceholder
 import com.gscotrim.mate.content.model.ContentLesson
 import com.gscotrim.mate.content.model.ContentManifest
 import com.gscotrim.mate.content.model.ContentOption
@@ -154,5 +155,50 @@ class ContentValidatorTest {
         )
 
         assertThrows<ContentValidationException> { validator.validate(manifest) }
+    }
+
+    @Test
+    fun `validate rejects exercise_placeholder with undeclared topic`() {
+        val block = ContentBlock(
+            type = "exercise_placeholder",
+            placeholder = ContentExercisePlaceholder(topic = "nonexistent-topic")
+        )
+        val manifest = manifestWithBlocks(block)
+
+        assertThrows<ContentValidationException> { validator.validate(manifest) }
+    }
+
+    @Test
+    fun `validate rejects exercise_placeholder block with null placeholder`() {
+        val manifest = manifestWithBlocks(ContentBlock(type = "exercise_placeholder", placeholder = null))
+
+        assertThrows<ContentValidationException> { validator.validate(manifest) }
+    }
+
+    @Test
+    fun `validate accepts valid exercise_placeholder with declared topic`() {
+        val block = ContentBlock(
+            type = "exercise_placeholder",
+            placeholder = ContentExercisePlaceholder(
+                topic = "funcoes",
+                difficulty = "medium",
+                skill = "Resolver função quadrática",
+                suggestedSources = listOf("ENEM")
+            )
+        )
+        val manifest = manifestWithBlocks(block)
+
+        validator.validate(manifest)
+    }
+
+    @Test
+    fun `validate accepts exercise_placeholder with no topic`() {
+        val block = ContentBlock(
+            type = "exercise_placeholder",
+            placeholder = ContentExercisePlaceholder(difficulty = "easy")
+        )
+        val manifest = manifestWithBlocks(block)
+
+        validator.validate(manifest)
     }
 }

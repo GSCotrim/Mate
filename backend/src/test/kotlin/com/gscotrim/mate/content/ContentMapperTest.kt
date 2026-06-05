@@ -2,6 +2,7 @@ package com.gscotrim.mate.content
 
 import com.gscotrim.mate.content.model.ContentBlock
 import com.gscotrim.mate.content.model.ContentExercise
+import com.gscotrim.mate.content.model.ContentExercisePlaceholder
 import com.gscotrim.mate.content.model.ContentLesson
 import com.gscotrim.mate.content.model.ContentManifest
 import com.gscotrim.mate.content.model.ContentOption
@@ -215,6 +216,32 @@ class ContentMapperTest {
         val exercise = tree.exercises[0]
         assertEquals("WRITTEN", exercise.type)
         assertEquals("42", exercise.correctAnswer)
+    }
+
+    @Test
+    fun `map exercise_placeholder block sets type EXERCISE_PLACEHOLDER with no exercise or options`() {
+        val block = ContentBlock(
+            type = "exercise_placeholder",
+            placeholder = ContentExercisePlaceholder(
+                topic = "funcao-quadratica",
+                difficulty = "medium",
+                skill = "Aplicar Bhaskara",
+                suggestedSources = listOf("ENEM")
+            )
+        )
+        val manifest = manifestWithBlocks(block)
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.blocks.size)
+        val mappedBlock = tree.blocks[0]
+        assertEquals("EXERCISE_PLACEHOLDER", mappedBlock.type)
+        assertNull(mappedBlock.contentMarkdown)
+        assertNull(mappedBlock.exerciseId)
+        assertEquals(0, mappedBlock.orderIndex)
+        assertEquals(ContentIds.block(ContentIds.lessonName("mat", "track1", "lesson1"), 0), mappedBlock.id)
+
+        assertEquals(0, tree.exercises.size)
+        assertEquals(0, tree.options.size)
     }
 
 }
