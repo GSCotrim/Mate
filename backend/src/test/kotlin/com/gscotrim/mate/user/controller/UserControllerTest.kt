@@ -15,6 +15,7 @@ import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.Platform
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
+import com.gscotrim.mate.user.model.dto.UserMeResponse
 import com.gscotrim.mate.user.model.dto.UserValidationLimits.NAME_MAX_LENGTH
 import org.hamcrest.Matchers
 import org.junit.jupiter.api.Test
@@ -31,6 +32,7 @@ import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import java.util.UUID
@@ -260,6 +262,85 @@ class UserControllerTest {
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.message") { value("Invalid email or password.") }
+        }
+    }
+
+    @Test
+    fun `getProfile returns 200 with the authenticated user name and email`() {
+        val userId = UUID.randomUUID()
+        whenever(userService.getProfile(userId)).thenReturn(UserMeResponse("Dev User", "dev@mate.local"))
+
+        mockMvc.get("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Dev User") }
+            jsonPath("$.email") { value("dev@mate.local") }
+        }
+        verify(userService).getProfile(userId)
+    }
+
+    @Test
+    fun `getProfile returns 401 when not authenticated`() {
+        mockMvc.get("/api/v1/users/me").andExpect {
+            status { isUnauthorized() }
+        }
+    }
+
+    @Test
+    fun `updateProfile returns 200 with the updated name for the authenticated user`() {
+        val userId = UUID.randomUUID()
+        whenever(userService.updateName(userId, "New Name"))
+            .thenReturn(UserMeResponse("New Name", "dev@mate.local"))
+
+        mockMvc.patch("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "New Name"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("New Name") }
+            jsonPath("$.email") { value("dev@mate.local") }
+        }
+        verify(userService).updateName(eq(userId), eq("New Name"))
+    }
+
+    @Test
+    fun `updateProfile returns 401 when not authenticated`() {
+        mockMvc.patch("/api/v1/users/me") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "New Name"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+    }
+
+    @Test
+    fun `updateProfile returns 400 when name is blank`() {
+        val userId = UUID.randomUUID()
+
+        mockMvc.patch("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "   "}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("name")) }
+        }
+    }
+
+    @Test
+    fun `updateProfile returns 400 when name exceeds max length`() {
+        val userId = UUID.randomUUID()
+        val tooLongName = "a".repeat(NAME_MAX_LENGTH + 1)
+
+        mockMvc.patch("/api/v1/users/me") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name": "$tooLongName"}"""
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.message") { value(Matchers.containsString("name")) }
         }
     }
 

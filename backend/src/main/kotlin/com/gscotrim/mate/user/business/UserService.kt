@@ -3,6 +3,7 @@ package com.gscotrim.mate.user.business
 import com.gscotrim.mate.shared.exceptions.EmailAlreadyRegisteredException
 import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
+import com.gscotrim.mate.shared.exceptions.UserNotFoundException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
@@ -14,6 +15,7 @@ import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
+import com.gscotrim.mate.user.model.dto.UserMeResponse
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
@@ -75,6 +77,20 @@ class UserService(
 
     fun logout(refreshToken: String) {
         refreshTokenService.revoke(refreshToken)
+    }
+
+    fun getProfile(userId: UUID): UserMeResponse {
+        val user = userRepository.findById(userId) ?: throw UserNotFoundException(userId)
+        return UserMeResponse(name = user.name, email = user.email)
+    }
+
+    @Transactional
+    fun updateName(userId: UUID, name: String): UserMeResponse {
+        val user = userRepository.findById(userId) ?: throw UserNotFoundException(userId)
+        val trimmedName = name.trim()
+        userRepository.updateName(userId, trimmedName)
+        log.info("Display name updated for userId={}", userId)
+        return UserMeResponse(name = trimmedName, email = user.email)
     }
 
     fun logoutAll(userId: UUID) {

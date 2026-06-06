@@ -33,6 +33,8 @@ class ContentMapperTest {
                     ContentLesson(
                         slug = "lesson1",
                         title = "Lesson 1",
+                        tags = listOf("algebra", "intro"),
+                        summary = listOf("Learn the basics", "Practice problems"),
                         blocks = blocks.toList()
                     )
                 )
@@ -122,6 +124,16 @@ class ContentMapperTest {
         assertEquals(ContentIds.track("mat", "track1"), lesson.trackId)
         assertEquals("Lesson 1", lesson.title)
         assertEquals(0, lesson.orderIndex)
+    }
+
+    @Test
+    fun `map carries lesson tags and summary onto the lesson jpa`() {
+        val manifest = manifestWithBlocks(contentBlock())
+        val tree = mapper.map(manifest)
+
+        val lesson = tree.lessons[0]
+        assertEquals(listOf("algebra", "intro"), lesson.tags)
+        assertEquals(listOf("Learn the basics", "Practice problems"), lesson.summary)
     }
 
     @Test

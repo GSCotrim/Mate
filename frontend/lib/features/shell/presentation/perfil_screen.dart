@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/mate_colors.dart';
 import '../../../core/theme/mate_typography.dart';
 import '../../../shared/widgets/ambient_green.dart';
 import '../../profile/presentation/profile_providers.dart';
+import '../../profile/presentation/profile_stats.dart';
 import '../../progress/domain/streak.dart';
 import '../../progress/presentation/streak_providers.dart';
 
@@ -20,6 +23,10 @@ class PerfilScreen extends ConsumerWidget {
     final String? organization = ref.watch(userOrganizationProvider);
     final int? streak = ref.watch(streakProvider).maybeWhen(
           data: (Streak? value) => value?.currentStreak,
+          orElse: () => null,
+        );
+    final ProfileStats? stats = ref.watch(profileStatsProvider).maybeWhen(
+          data: (ProfileStats value) => value,
           orElse: () => null,
         );
 
@@ -48,41 +55,40 @@ class PerfilScreen extends ConsumerWidget {
                   organization: organization,
                 ),
                 const SizedBox(height: 20),
-                _StatsRow(streak: streak),
+                _StatsRow(streak: streak, stats: stats),
                 const _SectionLabel('Conta'),
                 _PfGroup(
                   children: <Widget>[
-                    const _PfRow(
-                      icon: Icons.notifications_none_rounded,
-                      label: 'Notificações',
-                      trailing: _PfToggle(on: true),
-                    ),
                     _PfRow(
                       icon: Icons.mail_outline_rounded,
                       label: 'Conta e login',
                       sub: email,
                       trailing: const _Chevron(),
+                      onTap: () => context.push(accountLocation),
                     ),
-                    const _PfRow(
+                    _PfRow(
                       icon: Icons.tune_rounded,
                       label: 'Preferências',
-                      trailing: _Chevron(),
+                      trailing: const _Chevron(),
+                      onTap: () => context.push(preferencesLocation),
                     ),
                   ],
                 ),
                 const _SectionLabel('Sobre'),
-                const _PfGroup(
+                _PfGroup(
                   children: <Widget>[
                     _PfRow(
                       icon: Icons.info_outline_rounded,
                       label: 'Ajuda e suporte',
-                      trailing: _Chevron(),
+                      trailing: const _Chevron(),
+                      onTap: () => context.push(helpLocation),
                     ),
                     _PfRow(
                       icon: Icons.menu_book_rounded,
                       label: 'Sobre o Mate',
                       sub: 'versão 0.2',
-                      trailing: _Chevron(),
+                      trailing: const _Chevron(),
+                      onTap: () => context.push(aboutLocation),
                     ),
                   ],
                 ),
@@ -206,13 +212,10 @@ class _GoogleConnectedChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              'G',
-              style: textTheme.labelSmall?.copyWith(
-                color: const Color(0xFF4285F4),
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
+            const Icon(
+              Icons.verified_user_outlined,
+              color: MateColors.brandGreen,
+              size: 14,
             ),
             const SizedBox(width: 5),
             Text(
@@ -231,16 +234,20 @@ class _GoogleConnectedChip extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.streak});
+  const _StatsRow({required this.streak, required this.stats});
 
   final int? streak;
+  final ProfileStats? stats;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        const Expanded(
-          child: _PfStat(value: '11', label: 'Aulas concluídas'),
+        Expanded(
+          child: _PfStat(
+            value: '${stats?.completedLessons ?? 0}',
+            label: 'Aulas concluídas',
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -252,8 +259,11 @@ class _StatsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const Expanded(
-          child: _PfStat(value: '1', label: 'Trilha ativa'),
+        Expanded(
+          child: _PfStat(
+            value: '${stats?.activeTracks ?? 0}',
+            label: 'Trilhas ativas',
+          ),
         ),
       ],
     );
@@ -475,44 +485,3 @@ class _Chevron extends StatelessWidget {
   }
 }
 
-class _PfToggle extends StatelessWidget {
-  const _PfToggle({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 25,
-      width: 42,
-      decoration: BoxDecoration(
-        color: on ? MateColors.brandGreen : const Color(0xFFD8D4CB),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Stack(
-        children: <Widget>[
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 150),
-            top: 3,
-            left: on ? 20 : 3,
-            child: Container(
-              height: 19,
-              width: 19,
-              decoration: const BoxDecoration(
-                color: MateColors.white,
-                shape: BoxShape.circle,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x40000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

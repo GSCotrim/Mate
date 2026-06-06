@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/content/lesson_content.dart';
 import '../../../../core/theme/mate_colors.dart';
+import '../../domain/media_ref.dart';
 
 class ContentBlockView extends StatelessWidget {
-  const ContentBlockView({required this.markdown, super.key});
+  const ContentBlockView({
+    required this.markdown,
+    this.media = const <String, MediaRef>{},
+    super.key,
+  });
 
   final String markdown;
+  final Map<String, MediaRef> media;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class ContentBlockView extends StatelessWidget {
           foreground: MateColors.brandGreenDark,
         ),
         const SizedBox(height: 12),
-        LessonContent(markdown: markdown),
+        LessonContent(markdown: markdown, media: media),
       ],
     );
   }

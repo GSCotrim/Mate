@@ -10,11 +10,14 @@ import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RefreshRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.dto.TokenResponse
+import com.gscotrim.mate.user.model.dto.UpdateProfileRequest
+import com.gscotrim.mate.user.model.dto.UserMeResponse
 import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -76,6 +79,21 @@ class UserController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun logoutAll(@AuthenticationPrincipal userId: UUID) {
         userService.logoutAll(userId)
+    }
+
+    @GetMapping(ME_PATH)
+    @ResponseStatus(HttpStatus.OK)
+    fun getProfile(@AuthenticationPrincipal userId: UUID): UserMeResponse {
+        return userService.getProfile(userId)
+    }
+
+    @PatchMapping(ME_PATH)
+    @ResponseStatus(HttpStatus.OK)
+    fun updateProfile(
+        @AuthenticationPrincipal userId: UUID,
+        @Valid @RequestBody request: UpdateProfileRequest
+    ): UserMeResponse {
+        return userService.updateName(userId, request.name)
     }
 
     @PatchMapping(ME_PASSWORD_PATH)

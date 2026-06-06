@@ -3,14 +3,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/content/diagram_placeholder.dart';
 import 'package:mate/core/content/formula_card.dart';
 import 'package:mate/core/content/lesson_content.dart';
+import 'package:mate/core/content/media_view.dart';
+import 'package:mate/features/lesson/domain/media_ref.dart';
 
-Widget _pump(String markdown) {
+Widget _pump(
+  String markdown, {
+  Map<String, MediaRef> media = const <String, MediaRef>{},
+}) {
   return MaterialApp(
     home: Scaffold(
-      body: SingleChildScrollView(child: LessonContent(markdown: markdown)),
+      body: SingleChildScrollView(
+        child: LessonContent(markdown: markdown, media: media),
+      ),
     ),
   );
 }
+
+const Map<String, MediaRef> _sampleMedia = <String, MediaRef>{
+  'media/abc.svg': MediaRef(
+    key: 'media/abc.svg',
+    url: 'https://bucket/media/abc.svg',
+    contentType: 'image/svg+xml',
+    altText: 'Êxodo rural',
+  ),
+};
 
 void main() {
   testWidgets('renders markdown with inline and block LaTeX without throwing',
@@ -70,5 +86,55 @@ transferência de elétron (Na → Cl)
       findsOneWidget,
     );
     expect(find.textContaining('```', findRichText: true), findsNothing);
+  });
+
+  testWidgets('resolves a mate-media markdown image to a MediaView',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pump(
+        'Antes.\n\n![Êxodo rural](mate-media:media/abc.svg)\n\nDepois.',
+        media: _sampleMedia,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MediaView), findsOneWidget);
+    expect(find.textContaining('Antes.', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Depois.', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('mate-media', findRichText: true),
+      findsNothing,
+    );
+  });
+
+  testWidgets('migrates a legacy diagram fence with a media key to a MediaView',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pump('''
+```diagram
+mate-media:media/abc.svg
+```
+''', media: _sampleMedia),
+    );
+    await tester.pump();
+
+    expect(find.byType(MediaView), findsOneWidget);
+  });
+
+  testWidgets('falls back to a DiagramPlaceholder when the media key is unknown',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pump(
+        '![Faltando](mate-media:media/missing.svg)',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MediaView), findsNothing);
+    expect(find.byType(DiagramPlaceholder), findsOneWidget);
+    expect(
+      find.textContaining('Faltando', findRichText: true),
+      findsOneWidget,
+    );
   });
 }

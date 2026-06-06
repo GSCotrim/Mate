@@ -106,7 +106,9 @@ private fun ContentLesson.toLessonJpa(lessonId: UUID, trackId: UUID, lessonIndex
     trackId = trackId,
     title = title,
     description = description,
-    orderIndex = lessonIndex
+    orderIndex = lessonIndex,
+    tags = tags,
+    summary = summary
 )
 
 private fun mapBlock(

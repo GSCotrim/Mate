@@ -22,6 +22,7 @@ class TrilhaScene extends StatelessWidget {
       onTapLesson;
 
   static const double _labelWidth = 120;
+  static const double _labelEdgePadding = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -107,15 +108,16 @@ class TrilhaScene extends StatelessWidget {
     final double nodeSize = TrilhaNode.sizeFor(state);
     const double gapToNode = 12;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final bool labelLeftOfNode = !left;
 
     final Widget content = Column(
       crossAxisAlignment:
-          left ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          labelLeftOfNode ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
           lesson.title,
-          textAlign: left ? TextAlign.right : TextAlign.left,
+          textAlign: labelLeftOfNode ? TextAlign.right : TextAlign.left,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: textTheme.titleSmall?.copyWith(
@@ -126,25 +128,28 @@ class TrilhaScene extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           _stateHint(state),
-          textAlign: left ? TextAlign.right : TextAlign.left,
+          textAlign: labelLeftOfNode ? TextAlign.right : TextAlign.left,
           style: textTheme.bodySmall?.copyWith(color: MateColors.inkTertiary),
         ),
       ],
     );
 
-    if (left) {
+    if (labelLeftOfNode) {
       final double right = geometry.width - (center.dx - nodeSize / 2 - gapToNode);
+      final double available = geometry.width - right - _labelEdgePadding;
       return Positioned(
         right: right,
         top: center.dy - 18,
-        width: _labelWidth,
+        width: _labelWidth < available ? _labelWidth : available,
         child: content,
       );
     }
+    final double left0 = center.dx + nodeSize / 2 + gapToNode;
+    final double available = geometry.width - left0 - _labelEdgePadding;
     return Positioned(
-      left: center.dx + nodeSize / 2 + gapToNode,
+      left: left0,
       top: center.dy - 18,
-      width: _labelWidth,
+      width: _labelWidth < available ? _labelWidth : available,
       child: content,
     );
   }
@@ -154,7 +159,7 @@ class TrilhaScene extends StatelessWidget {
       case TrilhaNodeState.done:
         return 'Concluída';
       case TrilhaNodeState.current:
-        return 'Em andamento';
+        return 'Não iniciada';
       case TrilhaNodeState.locked:
         return 'Bloqueada';
     }

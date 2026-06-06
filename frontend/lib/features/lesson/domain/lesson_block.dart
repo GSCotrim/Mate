@@ -7,6 +7,7 @@ sealed class LessonBlock {
 
   static const String contentType = 'CONTENT';
   static const String exerciseType = 'EXERCISE';
+  static const String exercisePlaceholderType = 'EXERCISE_PLACEHOLDER';
 
   factory LessonBlock.fromJson(Map<String, dynamic> json) {
     final String type = json['type'] as String;
@@ -19,6 +20,8 @@ sealed class LessonBlock {
         return ExerciseBlock(
           exercise: Exercise.fromJson(json['exercise'] as Map<String, dynamic>),
         );
+      case exercisePlaceholderType:
+        return const ExercisePlaceholderBlock();
       default:
         throw ArgumentError.value(type, 'type', 'Unknown lesson block type');
     }
@@ -53,4 +56,15 @@ class ExerciseBlock extends LessonBlock {
 
   @override
   int get hashCode => exercise.hashCode;
+}
+
+@immutable
+class ExercisePlaceholderBlock extends LessonBlock {
+  const ExercisePlaceholderBlock();
+
+  @override
+  bool operator ==(Object other) => other is ExercisePlaceholderBlock;
+
+  @override
+  int get hashCode => (ExercisePlaceholderBlock).hashCode;
 }

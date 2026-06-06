@@ -20,11 +20,13 @@ class ContentSyncServiceTest {
     private val parser: ContentParser = mock()
     private val mapper: ContentMapper = mock()
     private val syncRepository: ContentSyncRepository = mock()
+    private val mediaReferenceValidator: MediaReferenceValidator = mock()
 
     @TempDir
     lateinit var tempDir: Path
 
-    private fun service(dir: String) = ContentSyncService(parser, mapper, syncRepository, dir)
+    private fun service(dir: String) =
+        ContentSyncService(parser, mapper, syncRepository, mediaReferenceValidator, dir)
 
     private fun minimalManifest() = ContentManifest(
         subject = ContentSubject(slug = "test", name = "Test"),

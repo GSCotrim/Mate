@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/mate_colors.dart';
 import '../../../../shared/widgets/mate_badge.dart';
-import '../../../../shared/widgets/mate_progress_bar.dart';
 import '../../domain/lesson_summary.dart';
 import 'trilha_node_state.dart';
 import 'wavy_cap_painter.dart';
@@ -120,10 +119,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final bool hasMetrics =
-        lesson.exerciseCount != null || lesson.estimatedMinutes != null;
-    final bool hasProgress =
-        lesson.completedExercises != null && lesson.totalExercises != null;
+    final bool hasMetrics = lesson.estimatedMinutes > 0;
 
     return Container(
       width: double.infinity,
@@ -151,28 +147,6 @@ class _Body extends StatelessWidget {
               estimatedMinutes: lesson.estimatedMinutes,
             ),
           ],
-          if (hasProgress) ...<Widget>[
-            const SizedBox(height: 16),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: MateProgressBar(
-                    value: lesson.completedExercises!,
-                    total: lesson.totalExercises!,
-                    color: MateColors.gold,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${lesson.completedExercises}/${lesson.totalExercises}',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: MateColors.inkTertiary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ],
           const SizedBox(height: 18),
           _ActionButton(lesson: lesson, state: state),
         ],
@@ -185,7 +159,7 @@ class _Body extends StatelessWidget {
       case TrilhaNodeState.done:
         return MateBadgeState.done;
       case TrilhaNodeState.current:
-        return MateBadgeState.prog;
+        return MateBadgeState.lock;
       case TrilhaNodeState.locked:
         return MateBadgeState.lock;
     }
@@ -196,7 +170,7 @@ class _Body extends StatelessWidget {
       case TrilhaNodeState.done:
         return 'Concluída';
       case TrilhaNodeState.current:
-        return 'Em andamento';
+        return 'Não iniciada';
       case TrilhaNodeState.locked:
         return 'Bloqueada';
     }
@@ -209,8 +183,8 @@ class _Metrics extends StatelessWidget {
     required this.estimatedMinutes,
   });
 
-  final int? exerciseCount;
-  final int? estimatedMinutes;
+  final int exerciseCount;
+  final int estimatedMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -220,9 +194,10 @@ class _Metrics extends StatelessWidget {
       fontWeight: FontWeight.w600,
       fontSize: 13,
     );
+    final bool showExercises = exerciseCount > 0;
     return Row(
       children: <Widget>[
-        if (exerciseCount != null) ...<Widget>[
+        if (showExercises) ...<Widget>[
           const Icon(
             Icons.track_changes,
             size: 17,
@@ -230,18 +205,15 @@ class _Metrics extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text('$exerciseCount exercícios', style: style),
-        ],
-        if (exerciseCount != null && estimatedMinutes != null)
           const SizedBox(width: 18),
-        if (estimatedMinutes != null) ...<Widget>[
-          const Icon(
-            Icons.schedule,
-            size: 17,
-            color: MateColors.brandGreen,
-          ),
-          const SizedBox(width: 6),
-          Text('~$estimatedMinutes min', style: style),
         ],
+        const Icon(
+          Icons.schedule,
+          size: 17,
+          color: MateColors.brandGreen,
+        ),
+        const SizedBox(width: 6),
+        Text('~$estimatedMinutes min', style: style),
       ],
     );
   }
@@ -261,7 +233,7 @@ class _ActionButton extends StatelessWidget {
         ? 'Bloqueada'
         : done
             ? 'Revisar aula'
-            : 'Continuar aula';
+            : 'Começar aula';
 
     return SizedBox(
       width: double.infinity,

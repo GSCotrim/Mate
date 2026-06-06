@@ -4,5 +4,8 @@ import java.util.UUID
 
 data class LessonSummaryResponse(
     val id: UUID,
-    val title: String
+    val title: String,
+    val description: String?,
+    val exerciseCount: Int,
+    val estimatedMinutes: Int
 )

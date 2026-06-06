@@ -57,6 +57,8 @@ fun assembleFullLesson(
         id = lessonJpa.id,
         title = lessonJpa.title,
         description = lessonJpa.description,
-        blocks = domainBlocks
+        blocks = domainBlocks,
+        summary = lessonJpa.summary,
+        tags = lessonJpa.tags
     )
 }

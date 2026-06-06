@@ -12,8 +12,13 @@ const LessonSummary _currentLesson = LessonSummary(
   description: 'Como os átomos se unem.',
   exerciseCount: 5,
   estimatedMinutes: 8,
-  completedExercises: 2,
-  totalExercises: 5,
+);
+
+const LessonSummary _notStartedLesson = LessonSummary(
+  id: 'l1',
+  title: 'Fundamentos da Química',
+  description: 'Introdução.',
+  estimatedMinutes: 6,
 );
 
 const LessonSummary _lockedLesson = LessonSummary(
@@ -64,7 +69,7 @@ Future<void> _openSheet(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('shows title, eyebrow, badge, description, metrics and progress',
+  testWidgets('shows title, eyebrow, badge, description and metrics',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _app(
@@ -77,12 +82,26 @@ void main() {
 
     expect(find.text('AULA 4'), findsOneWidget);
     expect(find.text('Ligações químicas'), findsOneWidget);
-    expect(find.text('EM ANDAMENTO'), findsOneWidget);
+    expect(find.text('NÃO INICIADA'), findsOneWidget);
     expect(find.text('Como os átomos se unem.'), findsOneWidget);
     expect(find.text('5 exercícios'), findsOneWidget);
     expect(find.text('~8 min'), findsOneWidget);
-    expect(find.text('2/5'), findsOneWidget);
-    expect(find.text('Continuar aula'), findsOneWidget);
+    expect(find.text('Começar aula'), findsOneWidget);
+  });
+
+  testWidgets('hides the exercises metric when the lesson has zero exercises',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _notStartedLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.textContaining('exercícios'), findsNothing);
+    expect(find.text('~6 min'), findsOneWidget);
   });
 
   testWidgets('continue button navigates to the lesson and closes the sheet',
@@ -102,6 +121,24 @@ void main() {
 
     expect(pushed, <String>['l4']);
     expect(find.byKey(const Key('lesson-stub')), findsOneWidget);
+  });
+
+  testWidgets(
+      'current but not-started lesson shows "Não iniciada" and "Começar aula"',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _notStartedLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('NÃO INICIADA'), findsOneWidget);
+    expect(find.text('EM ANDAMENTO'), findsNothing);
+    expect(find.text('Começar aula'), findsOneWidget);
+    expect(find.text('Introdução.'), findsOneWidget);
   });
 
   testWidgets('locked lesson shows a disabled action and hides metrics',

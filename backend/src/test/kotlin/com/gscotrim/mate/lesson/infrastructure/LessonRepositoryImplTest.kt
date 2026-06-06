@@ -27,20 +27,48 @@ class LessonRepositoryImplTest {
     )
 
     @Test
-    fun `findSummariesByTrackOrdered delegates to findAllByTrackIdOrderByOrderIndexAsc and maps`() {
+    fun `findSummariesByTrackOrdered maps lessons and computes exerciseCount and estimatedMinutes from block counts`() {
         val trackId = UUID.randomUUID()
         val id1 = UUID.randomUUID()
         val id2 = UUID.randomUUID()
         val jpa1 = LessonJpa(id = id1, trackId = trackId, title = "Intro", description = "Basics", orderIndex = 1)
         val jpa2 = LessonJpa(id = id2, trackId = trackId, title = "Advanced", description = null, orderIndex = 2)
         whenever(lessonJpaRepository.findAllByTrackIdOrderByOrderIndexAsc(trackId)).thenReturn(listOf(jpa1, jpa2))
+        whenever(lessonBlockJpaRepository.countBlocksByTypeForLessons(listOf(id1, id2))).thenReturn(
+            listOf(
+                blockTypeCount(id1, BlockType.CONTENT, 2),
+                blockTypeCount(id1, BlockType.EXERCISE, 5),
+                blockTypeCount(id1, BlockType.EXERCISE_PLACEHOLDER, 3),
+                blockTypeCount(id2, BlockType.CONTENT, 2),
+            )
+        )
 
         val result = repository.findSummariesByTrackOrdered(trackId)
 
         verify(lessonJpaRepository).findAllByTrackIdOrderByOrderIndexAsc(trackId)
         assertEquals(2, result.size)
-        assertEquals(Lesson(id = id1, trackId = trackId, title = "Intro", description = "Basics", orderIndex = 1), result[0])
-        assertEquals(Lesson(id = id2, trackId = trackId, title = "Advanced", description = null, orderIndex = 2), result[1])
+        assertEquals(
+            Lesson(id = id1, trackId = trackId, title = "Intro", description = "Basics", orderIndex = 1, exerciseCount = 5, estimatedMinutes = 12),
+            result[0]
+        )
+        assertEquals(
+            Lesson(id = id2, trackId = trackId, title = "Advanced", description = null, orderIndex = 2, exerciseCount = 0, estimatedMinutes = 4),
+            result[1]
+        )
+    }
+
+    @Test
+    fun `findSummariesByTrackOrdered estimates at least one minute when a lesson has no blocks`() {
+        val trackId = UUID.randomUUID()
+        val id1 = UUID.randomUUID()
+        val jpa1 = LessonJpa(id = id1, trackId = trackId, title = "Empty", description = null, orderIndex = 1)
+        whenever(lessonJpaRepository.findAllByTrackIdOrderByOrderIndexAsc(trackId)).thenReturn(listOf(jpa1))
+        whenever(lessonBlockJpaRepository.countBlocksByTypeForLessons(listOf(id1))).thenReturn(emptyList())
+
+        val result = repository.findSummariesByTrackOrdered(trackId)
+
+        assertEquals(0, result[0].exerciseCount)
+        assertEquals(1, result[0].estimatedMinutes)
     }
 
     @Test
@@ -63,11 +91,19 @@ class LessonRepositoryImplTest {
         val jpa2 = LessonJpa(id = id2, trackId = trackId, title = "B", description = "desc", orderIndex = 20)
         val jpa3 = LessonJpa(id = id3, trackId = trackId, title = "C", description = null, orderIndex = 30)
         whenever(lessonJpaRepository.findAllByTrackIdOrderByOrderIndexAsc(trackId)).thenReturn(listOf(jpa1, jpa2, jpa3))
+        whenever(lessonBlockJpaRepository.countBlocksByTypeForLessons(listOf(id1, id2, id3))).thenReturn(emptyList())
 
         val result = repository.findSummariesByTrackOrdered(trackId)
 
         assertEquals(listOf(id1, id2, id3), result.map { it.id })
     }
+
+    private fun blockTypeCount(lessonId: UUID, blockType: BlockType, count: Long): LessonBlockTypeCount =
+        object : LessonBlockTypeCount {
+            override val lessonId: UUID = lessonId
+            override val type: String = blockType.name
+            override val count: Long = count
+        }
 
     @Test
     fun `findFullLesson returns null when lesson does not exist`() {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/auth/auth_controller.dart';
@@ -7,13 +8,21 @@ import 'core/config/demo_flag.dart';
 import 'demo/demo_repositories.dart';
 import 'features/catalog/data/catalog_repository.dart';
 import 'features/lesson/data/lesson_repository.dart';
+import 'features/profile/data/profile_repository.dart';
+import 'features/profile/presentation/preferences_controller.dart';
 import 'features/profile/presentation/profile_providers.dart';
 import 'features/progress/data/progress_repository.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final SharedPreferences sharedPreferences =
+      await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
-      overrides: kDemo ? _demoOverrides() : const <Override>[],
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        if (kDemo) ..._demoOverrides(),
+      ],
       child: const MateApp(),
     ),
   );
@@ -28,6 +37,7 @@ List<Override> _demoOverrides() {
     catalogRepositoryProvider.overrideWithValue(FakeCatalogRepository()),
     lessonRepositoryProvider.overrideWithValue(FakeLessonRepository()),
     progressRepositoryProvider.overrideWithValue(FakeProgressRepository()),
+    profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
     userDisplayNameProvider.overrideWithValue('Ana'),
     userEmailProvider.overrideWithValue('ana.souza@gmail.com'),
     userOrganizationProvider

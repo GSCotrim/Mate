@@ -8,6 +8,7 @@ import '../../catalog/presentation/catalog_providers.dart';
 import '../data/lesson_repository.dart';
 import '../domain/full_lesson.dart';
 import '../domain/lesson_block.dart';
+import '../domain/media_ref.dart';
 import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
@@ -27,11 +28,30 @@ class LessonScreen extends ConsumerWidget {
       body: SafeArea(
         left: false,
         right: false,
-        child: AsyncValueView<FullLesson>(
-          value: lesson,
-          onRetry: () => ref.invalidate(lessonProvider(lessonId)),
-          data: (FullLesson data) =>
-              _LessonBody(lessonId: lessonId, lesson: data),
+        child: Stack(
+          children: <Widget>[
+            AsyncValueView<FullLesson>(
+              value: lesson,
+              onRetry: () => ref.invalidate(lessonProvider(lessonId)),
+              data: (FullLesson data) =>
+                  _LessonBody(lessonId: lessonId, lesson: data),
+            ),
+            if (!lesson.hasValue)
+              Positioned(
+                top: 4,
+                left: 4,
+                child: IconButton(
+                  key: const Key('lesson-error-back'),
+                  icon: const Icon(Icons.arrow_back),
+                  color: MateColors.inkSecondary,
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    }
+                  },
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -119,6 +139,8 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
               final bool lastPage = index == totalPages - 1;
               return _LessonCard(
                 block: blocks[index],
+                media: widget.lesson.media,
+                tags: index == 0 ? widget.lesson.tags : const <String>[],
                 isLast: lastPage,
                 completing: _completing,
                 onContentContinue: lastPage ? _complete : _advance,
@@ -171,6 +193,8 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
 class _LessonCard extends StatelessWidget {
   const _LessonCard({
     required this.block,
+    required this.media,
+    required this.tags,
     required this.isLast,
     required this.completing,
     required this.onContentContinue,
@@ -178,6 +202,8 @@ class _LessonCard extends StatelessWidget {
   });
 
   final LessonBlock block;
+  final Map<String, MediaRef> media;
+  final List<String> tags;
   final bool isLast;
   final bool completing;
   final VoidCallback onContentContinue;
@@ -188,6 +214,8 @@ class _LessonCard extends StatelessWidget {
     return switch (block) {
       ContentBlock(:final String contentMarkdown) => _ContentCard(
           markdown: contentMarkdown,
+          media: media,
+          tags: tags,
           isLast: isLast,
           completing: completing,
           onContinue: onContentContinue,
@@ -195,22 +223,153 @@ class _LessonCard extends StatelessWidget {
       ExerciseBlock(:final exercise) => _ExerciseCard(
           child: ExerciseBlockView(
             exercise: exercise,
+            media: media,
             onContinue: onExerciseContinue,
           ),
         ),
+      ExercisePlaceholderBlock() => _ExercisePlaceholderCard(
+          isLast: isLast,
+          completing: completing,
+          onContinue: onExerciseContinue,
+        ),
     };
+  }
+}
+
+class _ExercisePlaceholderCard extends StatelessWidget {
+  const _ExercisePlaceholderCard({
+    required this.isLast,
+    required this.completing,
+    required this.onContinue,
+  });
+
+  final bool isLast;
+  final bool completing;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    height: 76,
+                    width: 76,
+                    decoration: const BoxDecoration(
+                      color: MateColors.brandGreenLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.edit_note,
+                      color: MateColors.brandGreen,
+                      size: 36,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Exercício a caminho',
+                    style: textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Este exercício está sendo preparado. '
+                    'Continue para seguir na aula.',
+                    style: textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('lesson-placeholder-continue'),
+              onPressed: completing && isLast ? null : onContinue,
+              icon: completing && isLast
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: MateColors.white,
+                      ),
+                    )
+                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
+              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MateColors.brandGreen,
+                foregroundColor: MateColors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TagStrip extends StatelessWidget {
+  const _TagStrip({required this.tags});
+
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final String tag in tags)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: MateColors.brandGreenLight,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                tag,
+                style: textTheme.labelSmall?.copyWith(
+                  color: MateColors.brandGreenDark,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
 class _ContentCard extends StatelessWidget {
   const _ContentCard({
     required this.markdown,
+    required this.media,
+    required this.tags,
     required this.isLast,
     required this.completing,
     required this.onContinue,
   });
 
   final String markdown;
+  final Map<String, MediaRef> media;
+  final List<String> tags;
   final bool isLast;
   final bool completing;
   final VoidCallback onContinue;
@@ -222,7 +381,13 @@ class _ContentCard extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
-            child: ContentBlockView(markdown: markdown),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (tags.isNotEmpty) _TagStrip(tags: tags),
+                ContentBlockView(markdown: markdown, media: media),
+              ],
+            ),
           ),
         ),
         Padding(

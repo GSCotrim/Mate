@@ -16,6 +16,17 @@ final FutureProviderFamily<List<Track>, String> tracksProvider =
   return ref.watch(catalogRepositoryProvider).fetchTracks(subjectId);
 });
 
+final FutureProviderFamily<Subject?, String> subjectByIdProvider =
+    FutureProvider.family<Subject?, String>((Ref ref, String subjectId) async {
+  final List<Subject> subjects = await ref.watch(subjectsProvider.future);
+  for (final Subject subject in subjects) {
+    if (subject.id == subjectId) {
+      return subject;
+    }
+  }
+  return null;
+});
+
 final FutureProviderFamily<TrackDetail, String> trackDetailProvider =
     FutureProvider.family<TrackDetail, String>((Ref ref, String trackId) {
   return ref.watch(catalogRepositoryProvider).fetchTrackDetail(trackId);
