@@ -177,13 +177,45 @@ tracks:
           - type: content
             markdownFile: sociologia/aula-3-cultura-e-sociedade/03-etnocentrismo-relativismo.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: cultura-sociedade
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: medium
-              tags: [enem, cultura-sociedade]
-              skill: "distinguir uma atitude etnocêntrica de uma atitude relativista diante de uma prática cultural descrita"
-              suggestedSources: [ENEM, FUVEST]
+              topic: cultura-sociedade
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                **TEXTO I**
+
+                A partir do século IV, com os imperadores ditos cristãos, o teatro e a dança foram condenados. O batismo era recusado aos que atuavam no circo ou na pantomima. E em 398, no Concílio de Cartago, os que iam ao teatro nos dias santos foram excomungados.
+
+                DINIZ, T. et al. *História da dança*. Disponível em: www.uel.br. Acesso em: 18 out. 2023.
+
+                **TEXTO II**
+
+                A dança no ato litúrgico cumpre tanto um papel de adoração quanto mercadológico. Não à toa há aceitação, expansão e investimento nessa prática percebida massivamente pela ampla divulgação principalmente nas redes sociais. A expansão e ampliação por via de festivais, aulas, cursos, palestras etc. consolida a criação de um mercado específico para esse público.
+
+                *Dança gospel*. Salvador: UFBA, 2021.
+
+                A percepção sobre a dança e a cultura corporal apresenta aspectos relacionados, respectivamente, a
+              options:
+                - text: "segregação social e intolerância eclesiástica."
+                  correct: false
+                  feedback: "O TEXTO I trata de condenação religiosa, não de segregação social."
+                - text: "rituais eucarísticos e sacramentos da Igreja."
+                  correct: false
+                  feedback: "Nenhum dos textos trata de eucaristia ou de sacramentos."
+                - text: "transe individual e progresso intelectual."
+                  correct: false
+                  feedback: "Os textos não mencionam transe nem progresso intelectual."
+                - text: "penitência pessoal e juramento coletivo."
+                  correct: false
+                  feedback: "Não há penitência nem juramento nos textos."
+                - text: "dogmatismo religioso e adesão de fiéis."
+                  correct: true
+              explanation: |
+                No TEXTO I, a Igreja antiga condena e excomunga quem pratica ou assiste à dança e ao teatro — uma postura de **dogmatismo religioso**. No TEXTO II, a dança gospel é aceita e expandida como adoração e mercado, ligada à **adesão de fiéis**. Respectivamente: dogmatismo religioso e adesão de fiéis. Resposta **(E)**.
 
           - type: content
             markdownFile: sociologia/aula-3-cultura-e-sociedade/04-identidade-e-diversidade-cultural.md
@@ -191,13 +223,37 @@ tracks:
           - type: content
             markdownFile: sociologia/aula-3-cultura-e-sociedade/05-industria-cultural.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: cultura-sociedade
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: hard
-              tags: [enem, cultura-sociedade]
-              skill: "aplicar o conceito de indústria cultural (padronização, passividade) à análise da cultura de massa"
-              suggestedSources: [FUVEST, UNICAMP]
+              topic: cultura-sociedade
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                Independência de pensamento, autonomia e direito à oposição política estão perdendo sua função crítica básica numa sociedade que parece cada vez mais capaz de atender às necessidades dos indivíduos através da forma pela qual é organizada. Nas condições de um padrão de vida crescente, o não conformismo com o próprio sistema parece socialmente inútil, principalmente quando acarreta desvantagens econômicas e políticas tangíveis e ameaça o funcionamento suave do todo.
+
+                MARCUSE, H. *Ideologia da sociedade industrial*. Rio de Janeiro: Zahar, 1969.
+
+                Qual é a característica da sociedade industrial do século XX apresentada no texto?
+              options:
+                - text: "Gestão integrada."
+                  correct: false
+                  feedback: "O texto não trata de um modelo de gestão, e sim da perda da crítica."
+                - text: "Relativismo moral."
+                  correct: false
+                  feedback: "A questão é a anulação da oposição, não a relativização de valores morais."
+                - text: "Desobediência civil."
+                  correct: false
+                  feedback: "O texto descreve o contrário: o conformismo e a aparente inutilidade do não conformismo."
+                - text: "Realidade unidimensional."
+                  correct: true
+                - text: "Desenvolvimento tecnológico."
+                  correct: false
+                  feedback: "A tecnologia é pano de fundo; o ponto é a supressão do pensamento crítico."
+              explanation: |
+                Marcuse descreve uma sociedade que, ao atender ao consumo e elevar o padrão de vida, absorve e neutraliza a crítica: o não conformismo torna-se "socialmente inútil". É a **realidade unidimensional** — uma sociedade que perde a dimensão da negação e da oposição. Resposta **(D)**.
 
           - type: content
             markdownFile: sociologia/aula-3-cultura-e-sociedade/06-multiculturalismo.md
@@ -275,13 +331,37 @@ tracks:
           - type: content
             markdownFile: sociologia/aula-5-trabalho-e-sociedade/02-divisao-do-trabalho.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: trabalho-sociedade
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: medium
-              tags: [enem, trabalho-sociedade]
-              skill: "distinguir divisão social e técnica do trabalho e relacioná-las à solidariedade orgânica de Durkheim"
-              suggestedSources: [ENEM, FUVEST]
+              topic: trabalho-sociedade
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                Adam Smith via o açougueiro e o padeiro não só como indivíduos buscando seus interesses financeiros, mas como pessoas moralmente motivadas dentro de uma sociedade. A base da moral era a empatia e o julgamento, instaurando uma distinção entre o que queremos fazer e o que sentimos que devemos fazer.
+
+                *O futuro do capitalismo*. Porto Alegre: L&PM, 2019.
+
+                O texto defende uma motivação capitalista para o campo dos negócios, na qual o lucro se mostra associado à
+              options:
+                - text: "consolidação do poder político."
+                  correct: false
+                  feedback: "O texto trata da motivação moral nos negócios, não de poder político."
+                - text: "procura de satisfação subjetiva."
+                  correct: false
+                  feedback: "A ênfase está na empatia e no dever para com a sociedade, não na satisfação pessoal."
+                - text: "estruturação do monopólio comercial."
+                  correct: false
+                  feedback: "Não há menção a monopólio; trata-se da dimensão moral da ação econômica."
+                - text: "percepção de responsabilidade ética."
+                  correct: true
+                - text: "conquista do reconhecimento público."
+                  correct: false
+                  feedback: "O critério apresentado é interno (empatia e dever), não a busca por reconhecimento."
+              explanation: |
+                O texto retoma a dimensão moral de Adam Smith: o agente econômico não age só pelo interesse financeiro, mas movido pela empatia e pelo senso do que "devemos fazer". O lucro, assim, aparece associado a uma **percepção de responsabilidade ética** para com a sociedade. Resposta **(D)**.
 
           - type: content
             markdownFile: sociologia/aula-5-trabalho-e-sociedade/03-taylorismo-fordismo-toyotismo.md
@@ -452,13 +532,37 @@ tracks:
           - type: content
             markdownFile: sociologia/aula-8-identidade-e-diversidade/03-raca-e-racismo.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: identidade-diversidade
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: hard
-              tags: [enem, identidade-diversidade]
-              skill: "distinguir racismo individual, institucional e estrutural e criticar o mito da democracia racial"
-              suggestedSources: [ENEM, UNICAMP]
+              topic: identidade-diversidade
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                Fragmentada em pequenos grupos, fragilizada pela ausência de algum tipo de organização ampla, tendo que carregar o peso do preconceito racial que se transfere do negro para a cultura negra, a religião dos orixás tem poucas chances de se sair melhor na competição — desigual — com outras religiões. Silenciosamente, assistimos hoje a um verdadeiro massacre das religiões afro-brasileiras.
+
+                *O Brasil com axé*. Estudos Avançados, n. 52, dez. 2004.
+
+                No processo de invisibilização dos cultos afro-brasileiros, o texto associa os seguintes elementos essenciais:
+              options:
+                - text: "Ausência de soluções partidárias e rejeição da laicidade."
+                  correct: false
+                  feedback: "O texto não fala em partidos nem em defesa da laicidade."
+                - text: "Precariedade de coesão representativa e recusa da alteridade."
+                  correct: true
+                - text: "Insuficiência de estruturas decisórias e exclusão da dialogicidade."
+                  correct: false
+                  feedback: "O foco é a fragmentação e o preconceito racial, não estruturas decisórias formais."
+                - text: "Inexistência de direitos constitucionais e negação do ecumenismo."
+                  correct: false
+                  feedback: "Não se trata da ausência de direitos formais nem de ecumenismo."
+                - text: "Efemeridade das relações políticas e debilidade do pertencimento étnico."
+                  correct: false
+                  feedback: "O texto afirma o peso do preconceito racial, não a debilidade do pertencimento."
+              explanation: |
+                O texto aponta dois elementos: a fragmentação em pequenos grupos sem organização ampla (**precariedade de coesão representativa**) e o preconceito racial transferido à cultura negra (**recusa da alteridade**). Juntos, explicam a invisibilização e o "massacre" das religiões afro-brasileiras. Resposta **(B)**.
 
           - type: content
             markdownFile: sociologia/aula-8-identidade-e-diversidade/04-povos-indigenas.md
@@ -558,24 +662,74 @@ tracks:
           - type: content
             markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/03-dimensoes-da-globalizacao.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: globalizacao
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: medium
-              tags: [enem, globalizacao]
-              skill: "distinguir as dimensões econômica, cultural e política da globalização e analisar homogeneização x hibridização"
-              suggestedSources: [ENEM, FUVEST]
+              topic: globalizacao
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                **Sinal fechado**
+
+                Olá, como vai? / Eu vou indo e você, tudo bem? / Tudo bem, eu vou indo, correndo / Pegar meu lugar no futuro, e você? / Tudo bem, eu vou indo em busca / De um sono tranquilo, quem sabe? / Quanto tempo... / Pois é, quanto tempo... / Me perdoe a pressa / É a alma dos nossos negócios... / Oh, não tem de quê / Eu também só ando a cem / Quando é que você telefona? / Precisamos nos ver por aí / Pra semana, prometo, / Talvez nos vejamos, quem sabe? / [...] / Por favor, telefone, eu preciso beber / Alguma coisa rapidamente / Pra semana... / O sinal... / Eu procuro você... / Prometo, não esqueço / Por favor, não esqueça / Não esqueço, não esqueço / Adeus...
+
+                DA VIOLA, P. *Foi um rio que passou em minha vida*. Rio de Janeiro: Odeon, 1970.
+
+                A letra da canção apresenta a permanência de uma situação da vida cotidiana ao destacar a
+              options:
+                - text: "diminuição do comportamento competitivo."
+                  correct: false
+                  feedback: "Todos estão 'correndo' e 'a cem'; a pressa e a competição permanecem, não diminuem."
+                - text: "importância da memória coletiva."
+                  correct: false
+                  feedback: "A música fala de esquecimento e pressa individual, não de memória coletiva."
+                - text: "redução da mobilidade urbana."
+                  correct: false
+                  feedback: "Os personagens estão em deslocamento apressado constante; não há redução da mobilidade."
+                - text: "efemeridade dos vínculos de afetividade."
+                  correct: true
+                - text: "obsolescência dos meios de comunicação."
+                  correct: false
+                  feedback: "Telefone e encontros são citados como meios ainda usados, embora sempre adiados."
+              explanation: |
+                O diálogo apressado entre dois conhecidos que se reencontram no sinal — com promessas vagas de "telefonar" e "se ver pra semana" — retrata relações superficiais e passageiras típicas da vida urbana moderna. A permanência dessa cena cotidiana está na **efemeridade dos vínculos de afetividade**. Resposta **(D)**.
 
           - type: content
             markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/04-contradicoes-da-globalizacao.md
 
-          - type: exercise_placeholder
-            placeholder:
-              topic: globalizacao
+          - type: exercise
+            exercise:
+              type: multiple_choice
               difficulty: hard
-              tags: [enem, globalizacao]
-              skill: "analisar as contradições da globalização (desigualdade, migrações, reações locais, questão ambiental)"
-              suggestedSources: [FUVEST, UNICAMP]
+              topic: globalizacao
+              source:
+                exam: ENEM
+                year: 2025
+              prompt: |
+                Para que a utopia nasça, é preciso duas condições. A primeira é a forte sensação de que o mundo não está funcionando adequadamente e deve ter seus fundamentos revistos para que se reajuste. A segunda condição é a existência de uma confiança no potencial humano à altura da tarefa de reformar o mundo, a crença de que nós, seres humanos, podemos fazê-lo, sendo capazes de perceber o que está errado com o mundo, o que precisa ser modificado, quais são os pontos problemáticos, e ter força e coragem para extirpá-los.
+
+                BAUMAN, Z. *Revista Cult*, jan. 2017.
+
+                De acordo com o autor, qual é a função da utopia no contexto das transformações sociais?
+              options:
+                - text: "Habilitar memórias afetivas."
+                  correct: false
+                  feedback: "A utopia volta-se ao futuro a ser reformado, não às memórias do passado."
+                - text: "Apontar alternativas possíveis."
+                  correct: true
+                - text: "Legitimar experiências pretéritas."
+                  correct: false
+                  feedback: "A utopia critica o presente e projeta o novo; não legitima o passado."
+                - text: "Perpetuar paradigmas científicos."
+                  correct: false
+                  feedback: "O texto fala em rever fundamentos, não em perpetuar paradigmas."
+                - text: "Empreender soluções conclusivas."
+                  correct: false
+                  feedback: "A utopia aponta caminhos possíveis, não soluções definitivas e fechadas."
+              explanation: |
+                Para Bauman, a utopia nasce da percepção de que o mundo precisa ser reformado somada à confiança no potencial humano de transformá-lo. Sua função é justamente **apontar alternativas possíveis** — imaginar um mundo melhor que oriente a mudança social. Resposta **(B)**.
 
           - type: content
             markdownFile: sociologia/aula-10-globalizacao-e-sociedade-contemporanea/05-sociedade-contemporanea.md
