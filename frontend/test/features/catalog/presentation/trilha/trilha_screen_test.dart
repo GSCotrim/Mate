@@ -79,7 +79,7 @@ void main() {
     expect(find.byKey(const Key('sheet-continue')), findsOneWidget);
     expect(find.text('AULA 2'), findsOneWidget);
     expect(find.text('Aula 2'), findsWidgets);
-    expect(find.text('EM ANDAMENTO'), findsOneWidget);
+    expect(find.text('NÃO INICIADA'), findsOneWidget);
   });
 
   testWidgets('shows the empty state when there are no lessons',

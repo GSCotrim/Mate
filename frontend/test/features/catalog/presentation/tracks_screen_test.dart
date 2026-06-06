@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/api/api_exception.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/track.dart';
 import 'package:mate/features/catalog/domain/track_overview.dart';
+import 'package:mate/features/catalog/presentation/catalog_providers.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
 import 'package:mate/features/catalog/presentation/tracks_screen.dart';
 
@@ -14,7 +16,13 @@ const String _subjectId = 's1';
 
 Widget _pump(List<Override> overrides) {
   return ProviderScope(
-    overrides: overrides,
+    overrides: <Override>[
+      subjectByIdProvider(_subjectId).overrideWith(
+        (Ref ref) async =>
+            const Subject(id: _subjectId, name: 'Química'),
+      ),
+      ...overrides,
+    ],
     child: MaterialApp(
       theme: buildMateTheme(),
       home: const TracksScreen(subjectId: _subjectId),

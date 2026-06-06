@@ -42,6 +42,16 @@ void main() {
       expect(exercise.options.first.text, 'A');
     });
 
+    test('parses an EXERCISE_PLACEHOLDER block', () {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'type': 'EXERCISE_PLACEHOLDER',
+      };
+
+      final LessonBlock block = LessonBlock.fromJson(json);
+
+      expect(block, isA<ExercisePlaceholderBlock>());
+    });
+
     test('throws on an unknown block type', () {
       final Map<String, dynamic> json = <String, dynamic>{'type': 'WAT'};
 

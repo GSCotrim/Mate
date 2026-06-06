@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/mate_colors.dart';
 import '../../../shared/widgets/ambient_green.dart';
+import 'preferences_controller.dart';
 import 'widgets/profile_scaffold.dart';
 
-class PreferencesScreen extends StatefulWidget {
+class PreferencesScreen extends ConsumerWidget {
   const PreferencesScreen({super.key});
 
   @override
-  State<PreferencesScreen> createState() => _PreferencesScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UserPreferences preferences =
+        ref.watch(preferencesControllerProvider);
+    final PreferencesController controller =
+        ref.read(preferencesControllerProvider.notifier);
 
-class _PreferencesScreenState extends State<PreferencesScreen> {
-  bool _dailyReminder = true;
-  bool _streakAlerts = true;
-  bool _soundEffects = false;
-
-  @override
-  Widget build(BuildContext context) {
     return ProfileScaffold(
       title: 'Preferências',
       ambient: const AmbientGreen(),
@@ -29,19 +27,18 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             children: <Widget>[
               _PreferenceToggle(
                 label: 'Lembrete diário de estudo',
-                value: _dailyReminder,
-                onChanged: (bool next) =>
-                    setState(() => _dailyReminder = next),
+                value: preferences.dailyReminder,
+                onChanged: controller.setDailyReminder,
               ),
               _PreferenceToggle(
                 label: 'Avisos de ofensiva',
-                value: _streakAlerts,
-                onChanged: (bool next) => setState(() => _streakAlerts = next),
+                value: preferences.streakAlerts,
+                onChanged: controller.setStreakAlerts,
               ),
               _PreferenceToggle(
                 label: 'Efeitos sonoros',
-                value: _soundEffects,
-                onChanged: (bool next) => setState(() => _soundEffects = next),
+                value: preferences.soundEffects,
+                onChanged: controller.setSoundEffects,
               ),
             ],
           ),

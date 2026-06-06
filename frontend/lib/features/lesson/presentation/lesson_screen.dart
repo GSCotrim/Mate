@@ -28,11 +28,30 @@ class LessonScreen extends ConsumerWidget {
       body: SafeArea(
         left: false,
         right: false,
-        child: AsyncValueView<FullLesson>(
-          value: lesson,
-          onRetry: () => ref.invalidate(lessonProvider(lessonId)),
-          data: (FullLesson data) =>
-              _LessonBody(lessonId: lessonId, lesson: data),
+        child: Stack(
+          children: <Widget>[
+            AsyncValueView<FullLesson>(
+              value: lesson,
+              onRetry: () => ref.invalidate(lessonProvider(lessonId)),
+              data: (FullLesson data) =>
+                  _LessonBody(lessonId: lessonId, lesson: data),
+            ),
+            if (!lesson.hasValue)
+              Positioned(
+                top: 4,
+                left: 4,
+                child: IconButton(
+                  key: const Key('lesson-error-back'),
+                  icon: const Icon(Icons.arrow_back),
+                  color: MateColors.inkSecondary,
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    }
+                  },
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -208,7 +227,97 @@ class _LessonCard extends StatelessWidget {
             onContinue: onExerciseContinue,
           ),
         ),
+      ExercisePlaceholderBlock() => _ExercisePlaceholderCard(
+          isLast: isLast,
+          completing: completing,
+          onContinue: onExerciseContinue,
+        ),
     };
+  }
+}
+
+class _ExercisePlaceholderCard extends StatelessWidget {
+  const _ExercisePlaceholderCard({
+    required this.isLast,
+    required this.completing,
+    required this.onContinue,
+  });
+
+  final bool isLast;
+  final bool completing;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    height: 76,
+                    width: 76,
+                    decoration: const BoxDecoration(
+                      color: MateColors.brandGreenLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.edit_note,
+                      color: MateColors.brandGreen,
+                      size: 36,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Exercício a caminho',
+                    style: textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Este exercício está sendo preparado. '
+                    'Continue para seguir na aula.',
+                    style: textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('lesson-placeholder-continue'),
+              onPressed: completing && isLast ? null : onContinue,
+              icon: completing && isLast
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: MateColors.white,
+                      ),
+                    )
+                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
+              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
+              style: FilledButton.styleFrom(
+                backgroundColor: MateColors.brandGreen,
+                foregroundColor: MateColors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

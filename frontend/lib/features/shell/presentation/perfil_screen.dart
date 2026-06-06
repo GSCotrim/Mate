@@ -212,13 +212,10 @@ class _GoogleConnectedChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              'G',
-              style: textTheme.labelSmall?.copyWith(
-                color: const Color(0xFF4285F4),
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
+            const Icon(
+              Icons.verified_user_outlined,
+              color: MateColors.brandGreen,
+              size: 14,
             ),
             const SizedBox(width: 5),
             Text(

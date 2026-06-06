@@ -59,4 +59,20 @@ void main() {
     verify(() => secureStorage.delete(key: 'mate.accessToken')).called(1);
     verify(() => secureStorage.delete(key: 'mate.refreshToken')).called(1);
   });
+
+  test('readAccess returns the just-written token from memory without reading storage',
+      () async {
+    when(() => secureStorage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        )).thenAnswer((_) async {});
+
+    await tokenStorage.write(access: 'fresh-access', refresh: 'fresh-refresh');
+    final String? access = await tokenStorage.readAccess();
+    final String? refresh = await tokenStorage.readRefresh();
+
+    expect(access, 'fresh-access');
+    expect(refresh, 'fresh-refresh');
+    verifyNever(() => secureStorage.read(key: any(named: 'key')));
+  });
 }

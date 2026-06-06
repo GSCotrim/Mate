@@ -9,7 +9,9 @@ import '../../../shared/widgets/mate_badge.dart';
 import '../../../shared/widgets/mate_progress_bar.dart';
 import '../../../shared/widgets/monogram_chip.dart';
 import '../../../shared/widgets/wave_edge.dart';
+import '../domain/subject.dart';
 import '../domain/track_overview.dart';
+import 'catalog_providers.dart';
 import 'home_providers.dart';
 import 'subject_accent.dart';
 
@@ -19,19 +21,17 @@ class TracksScreen extends ConsumerWidget {
   final String subjectId;
 
   static const Color _notStartedHeader = Color(0xFF5F7D6E);
-
-  String get _subjectName {
-    if (subjectId.isEmpty) {
-      return 'Trilhas';
-    }
-    return subjectId[0].toUpperCase() + subjectId.substring(1);
-  }
+  static const String _fallbackTitle = 'Trilhas';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<TrackOverview>> tracks =
         ref.watch(tracksOverviewProvider(subjectId));
-    final Color accent = SubjectAccent.forSubject(_subjectName, 0);
+    final String subjectName = ref.watch(subjectByIdProvider(subjectId)).maybeWhen(
+          data: (Subject? subject) => subject?.name ?? _fallbackTitle,
+          orElse: () => _fallbackTitle,
+        );
+    final Color accent = SubjectAccent.forSubject(subjectName, 0);
 
     return Scaffold(
       backgroundColor: MateColors.cream,
@@ -41,12 +41,12 @@ class TracksScreen extends ConsumerWidget {
         title: Row(
           children: <Widget>[
             MonogramChip(
-              letter: SubjectAccent.monogram(_subjectName),
+              letter: SubjectAccent.monogram(subjectName),
               color: accent,
             ),
             const SizedBox(width: 10),
             Text(
-              _subjectName,
+              subjectName,
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ],

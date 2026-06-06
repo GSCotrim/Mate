@@ -19,6 +19,7 @@ dependencies:
   gpt_markdown: ^1.0.0
   flutter_svg: ^2.0.10
   flutter_cache_manager: ^3.4.1
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:

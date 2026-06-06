@@ -327,7 +327,7 @@ class _SubjectsGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 150,
+        mainAxisExtent: 168,
       ),
       itemCount: overviews.length,
       itemBuilder: (BuildContext context, int index) {
@@ -384,7 +384,14 @@ class _SubjectCard extends StatelessWidget {
                       total: inProgress ? overview.totalLessons! : 1,
                     ),
                     const SizedBox(height: 13),
-                    Text(name, style: textTheme.titleMedium),
+                    Flexible(
+                      child: Text(
+                        name,
+                        style: textTheme.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Row(
                       children: <Widget>[

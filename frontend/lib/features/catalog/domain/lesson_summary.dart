@@ -6,10 +6,8 @@ class LessonSummary {
     required this.id,
     required this.title,
     this.description,
-    this.exerciseCount,
-    this.estimatedMinutes,
-    this.completedExercises,
-    this.totalExercises,
+    this.exerciseCount = 0,
+    this.estimatedMinutes = 0,
   });
 
   factory LessonSummary.fromJson(Map<String, dynamic> json) {
@@ -17,20 +15,16 @@ class LessonSummary {
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String?,
-      exerciseCount: json['exerciseCount'] as int?,
-      estimatedMinutes: json['estimatedMinutes'] as int?,
-      completedExercises: json['completedExercises'] as int?,
-      totalExercises: json['totalExercises'] as int?,
+      exerciseCount: json['exerciseCount'] as int? ?? 0,
+      estimatedMinutes: json['estimatedMinutes'] as int? ?? 0,
     );
   }
 
   final String id;
   final String title;
   final String? description;
-  final int? exerciseCount;
-  final int? estimatedMinutes;
-  final int? completedExercises;
-  final int? totalExercises;
+  final int exerciseCount;
+  final int estimatedMinutes;
 
   @override
   bool operator ==(Object other) {
@@ -39,9 +33,7 @@ class LessonSummary {
         other.title == title &&
         other.description == description &&
         other.exerciseCount == exerciseCount &&
-        other.estimatedMinutes == estimatedMinutes &&
-        other.completedExercises == completedExercises &&
-        other.totalExercises == totalExercises;
+        other.estimatedMinutes == estimatedMinutes;
   }
 
   @override
@@ -51,7 +43,5 @@ class LessonSummary {
         description,
         exerciseCount,
         estimatedMinutes,
-        completedExercises,
-        totalExercises,
       );
 }

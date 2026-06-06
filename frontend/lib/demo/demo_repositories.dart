@@ -14,6 +14,8 @@ import '../features/lesson/domain/exercise_option.dart';
 import '../features/lesson/domain/full_lesson.dart';
 import '../features/lesson/domain/lesson_block.dart';
 import '../features/lesson/domain/media_ref.dart';
+import '../features/profile/data/profile_repository.dart';
+import '../features/profile/domain/user_profile.dart';
 import '../features/progress/data/progress_repository.dart';
 import '../features/progress/domain/streak.dart';
 
@@ -193,8 +195,6 @@ class FakeCatalogRepository extends CatalogRepository {
               'átomos se unem.',
           exerciseCount: 5,
           estimatedMinutes: 8,
-          completedExercises: 2,
-          totalExercises: 5,
         ),
         LessonSummary(id: 'aula-5', title: 'Aula 5 · Funções inorgânicas'),
         LessonSummary(id: 'aula-6', title: 'Aula 6 · Reações químicas'),
@@ -282,6 +282,25 @@ class FakeProgressRepository extends ProgressRepository {
       longestStreak: 9,
       lastActivityDate: DateTime.now(),
     );
+  }
+}
+
+class FakeProfileRepository extends ProfileRepository {
+  FakeProfileRepository() : super(apiClient: ApiClient());
+
+  static const UserProfile _demoProfile = UserProfile(
+    name: 'Ana',
+    email: 'ana.souza@gmail.com',
+  );
+
+  @override
+  Future<UserProfile> fetchMe() async {
+    return _demoProfile;
+  }
+
+  @override
+  Future<UserProfile> updateName(String name) async {
+    return UserProfile(name: name, email: _demoProfile.email);
   }
 }
 
