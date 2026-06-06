@@ -5,6 +5,7 @@ import com.gscotrim.mate.shared.exceptions.InvalidCredentialsException
 import com.gscotrim.mate.shared.exceptions.InvalidRefreshTokenException
 import com.gscotrim.mate.shared.exceptions.OAuthExchangeFailedException
 import com.gscotrim.mate.shared.exceptions.PasswordChangeNotAvailableException
+import com.gscotrim.mate.shared.exceptions.UserNotFoundException
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.shared.security.JwtToken
 import com.gscotrim.mate.user.model.AuthTokens
@@ -450,6 +451,46 @@ class UserServiceTest {
         }
         verify(refreshTokenService, never()).issue(any())
         verifyNoInteractions(jwtService)
+    }
+
+    @Test
+    fun `getProfile returns the name and email of the user`() {
+        whenever(userRepository.findById(userId)).thenReturn(User(userId, email, "Dev User"))
+
+        val profile = userService.getProfile(userId)
+
+        assertEquals("Dev User", profile.name)
+        assertEquals(email, profile.email)
+    }
+
+    @Test
+    fun `getProfile throws UserNotFoundException when the user is absent`() {
+        whenever(userRepository.findById(userId)).thenReturn(null)
+
+        assertThrows<UserNotFoundException> {
+            userService.getProfile(userId)
+        }
+    }
+
+    @Test
+    fun `updateName persists the trimmed name and returns the updated profile`() {
+        whenever(userRepository.findById(userId)).thenReturn(User(userId, email, "Old Name"))
+
+        val profile = userService.updateName(userId, "  New Name  ")
+
+        verify(userRepository).updateName(userId, "New Name")
+        assertEquals("New Name", profile.name)
+        assertEquals(email, profile.email)
+    }
+
+    @Test
+    fun `updateName throws UserNotFoundException when the user is absent`() {
+        whenever(userRepository.findById(userId)).thenReturn(null)
+
+        assertThrows<UserNotFoundException> {
+            userService.updateName(userId, "New Name")
+        }
+        verify(userRepository, never()).updateName(any(), any())
     }
 
     @Test

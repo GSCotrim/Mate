@@ -27,6 +27,7 @@ app:
     dir: ${CONTENT_DIR:content}
   auth:
     password-enabled: ${AUTH_PASSWORD_ENABLED:false}
+    dev-login-enabled: ${AUTH_DEV_LOGIN_ENABLED:false}
   features:
     streaks-enabled: ${FEATURE_STREAKS_ENABLED:true}
     dev-login-enabled: ${AUTH_DEV_LOGIN_ENABLED:false}

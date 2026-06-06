@@ -11,7 +11,11 @@ interface UserRepository {
 
     fun getUserCredentialsBy(id: UUID): UserCredentials?
 
+    fun findById(id: UUID): User?
+
     fun existsByEmail(email: String): Boolean
+
+    fun updateName(userId: UUID, name: String)
 
     fun updatePassword(userId: UUID, passwordHash: String)
 

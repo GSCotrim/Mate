@@ -7,5 +7,7 @@ data class Lesson(
     val trackId: UUID,
     val title: String,
     val description: String?,
-    val orderIndex: Int
+    val orderIndex: Int,
+    val exerciseCount: Int = 0,
+    val estimatedMinutes: Int = 0
 )

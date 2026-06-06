@@ -29,7 +29,15 @@ class TrackController(
             id = track.id,
             title = track.title,
             description = track.description,
-            lessons = lessons.map { LessonSummaryResponse(it.id, it.title) }
+            lessons = lessons.map {
+                LessonSummaryResponse(
+                    id = it.id,
+                    title = it.title,
+                    description = it.description,
+                    exerciseCount = it.exerciseCount,
+                    estimatedMinutes = it.estimatedMinutes
+                )
+            }
         )
     }
 }

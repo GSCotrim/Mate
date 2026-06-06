@@ -101,8 +101,8 @@ class TrackControllerTest {
         val lessonId2 = UUID.randomUUID()
         val track = Track(id = trackId, subjectId = subjectId, title = "Algebra", description = "Equations", orderIndex = 1)
         val lessons = listOf(
-            Lesson(id = lessonId1, trackId = trackId, title = "Intro", description = "Basics", orderIndex = 1),
-            Lesson(id = lessonId2, trackId = trackId, title = "Advanced", description = null, orderIndex = 2),
+            Lesson(id = lessonId1, trackId = trackId, title = "Intro", description = "Basics", orderIndex = 1, exerciseCount = 5, estimatedMinutes = 8),
+            Lesson(id = lessonId2, trackId = trackId, title = "Advanced", description = null, orderIndex = 2, exerciseCount = 0, estimatedMinutes = 4),
         )
         whenever(trackService.getTrack(trackId)).thenReturn(Pair(track, lessons))
 
@@ -116,8 +116,14 @@ class TrackControllerTest {
             jsonPath("$.lessons.length()") { value(2) }
             jsonPath("$.lessons[0].id") { value(lessonId1.toString()) }
             jsonPath("$.lessons[0].title") { value("Intro") }
+            jsonPath("$.lessons[0].description") { value("Basics") }
+            jsonPath("$.lessons[0].exerciseCount") { value(5) }
+            jsonPath("$.lessons[0].estimatedMinutes") { value(8) }
             jsonPath("$.lessons[1].id") { value(lessonId2.toString()) }
             jsonPath("$.lessons[1].title") { value("Advanced") }
+            jsonPath("$.lessons[1].description") { value(null) }
+            jsonPath("$.lessons[1].exerciseCount") { value(0) }
+            jsonPath("$.lessons[1].estimatedMinutes") { value(4) }
         }
     }
 

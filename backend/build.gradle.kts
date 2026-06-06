@@ -16,6 +16,10 @@ java {
 	}
 }
 
+springBoot {
+	mainClass.set("com.gscotrim.mate.MateApplicationKt")
+}
+
 repositories {
 	mavenCentral()
 }
@@ -93,4 +97,11 @@ tasks.register<Test>("integrationTest") {
 	}
 	outputs.upToDateWhen { false }
 	shouldRunAfter("test")
+}
+
+tasks.register<JavaExec>("ingestMedia") {
+	description = "Runs the media ingestion CLI"
+	group = "application"
+	mainClass.set("com.gscotrim.mate.lesson.media.MediaIngestCliKt")
+	classpath = sourceSets["main"].runtimeClasspath
 }

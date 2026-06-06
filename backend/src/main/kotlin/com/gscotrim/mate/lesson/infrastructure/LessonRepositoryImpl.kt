@@ -14,8 +14,20 @@ class LessonRepositoryImpl(
     private val exerciseOptionJpaRepository: ExerciseOptionJpaRepository
 ) : LessonRepository {
 
-    override fun findSummariesByTrackOrdered(trackId: UUID): List<Lesson> =
-        lessonJpaRepository.findAllByTrackIdOrderByOrderIndexAsc(trackId).map { it.toLesson() }
+    override fun findSummariesByTrackOrdered(trackId: UUID): List<Lesson> {
+        val lessonJpas = lessonJpaRepository.findAllByTrackIdOrderByOrderIndexAsc(trackId)
+        if (lessonJpas.isEmpty()) return emptyList()
+        val blockCountsByLessonId = lessonBlockJpaRepository
+            .countBlocksByTypeForLessons(lessonJpas.map { it.id })
+            .toBlockCountsByLessonId()
+        return lessonJpas.map { lessonJpa ->
+            val blockCounts = blockCountsByLessonId[lessonJpa.id] ?: LessonBlockCounts(0, 0)
+            lessonJpa.toLesson().copy(
+                exerciseCount = blockCounts.exerciseCount,
+                estimatedMinutes = blockCounts.toEstimatedMinutes()
+            )
+        }
+    }
 
     override fun existsById(id: UUID): Boolean =
         lessonJpaRepository.existsById(id)

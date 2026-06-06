@@ -83,6 +83,10 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handleExerciseNotFound(ex: ExerciseNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
 
+    @ExceptionHandler(UserNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleUserNotFound(ex: UserNotFoundException) = ErrorResponse(ex.message ?: "Not found.")
+
     @ExceptionHandler(InvalidAnswerException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleInvalidAnswer(ex: InvalidAnswerException) = ErrorResponse(ex.message ?: "Invalid answer.")

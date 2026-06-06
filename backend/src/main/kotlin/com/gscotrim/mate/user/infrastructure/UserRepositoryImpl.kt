@@ -29,8 +29,26 @@ class UserRepositoryImpl(
         return userJpaRepository.findById(id).orElse(null)?.toUserCredentials()
     }
 
+    override fun findById(id: UUID): User? {
+        return userJpaRepository.findById(id).orElse(null)?.toUser()
+    }
+
     override fun existsByEmail(email: String): Boolean {
         return userJpaRepository.existsByEmail(email)
+    }
+
+    override fun updateName(userId: UUID, name: String) {
+        val existing = userJpaRepository.findById(userId).orElseThrow {
+            IllegalStateException("User not found: $userId")
+        }
+        userJpaRepository.saveAndFlush(
+            UserJpa(
+                id = existing.id,
+                email = existing.email,
+                passwordHash = existing.passwordHash,
+                name = name
+            )
+        )
     }
 
     override fun updatePassword(userId: UUID, passwordHash: String) {
