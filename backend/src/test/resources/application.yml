@@ -2,3 +2,13 @@ app:
   rate-limit:
     auth-capacity: 100000
     auth-period-seconds: 60
+  media:
+    bucket: test-media
+    endpoint: http://localhost:9000
+    region: us-east-1
+    access-key: test-access-key
+    secret-key: test-secret-key
+    force-path-style: true
+    presign-get-ttl-seconds: 3600
+    presign-put-ttl-seconds: 600
+    max-upload-bytes: 8388608

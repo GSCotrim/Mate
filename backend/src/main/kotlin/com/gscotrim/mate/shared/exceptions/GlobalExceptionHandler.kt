@@ -87,6 +87,21 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleInvalidAnswer(ex: InvalidAnswerException) = ErrorResponse(ex.message ?: "Invalid answer.")
 
+    @ExceptionHandler(InvalidMediaRequestException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleInvalidMediaRequest(ex: InvalidMediaRequestException) =
+        ErrorResponse(ex.message ?: "Invalid media request.")
+
+    @ExceptionHandler(MediaAssetNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleMediaAssetNotFound(ex: MediaAssetNotFoundException) =
+        ErrorResponse(ex.message ?: "Media asset not found.")
+
+    @ExceptionHandler(MediaConfirmationFailedException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleMediaConfirmationFailed(ex: MediaConfirmationFailedException) =
+        ErrorResponse(ex.message ?: "Media confirmation failed.")
+
     @ExceptionHandler(DataIntegrityViolationException::class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ErrorResponse {

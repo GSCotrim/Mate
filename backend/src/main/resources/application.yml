@@ -33,6 +33,16 @@ app:
   rate-limit:
     auth-capacity: ${RATE_LIMIT_AUTH_CAPACITY:10}
     auth-period-seconds: ${RATE_LIMIT_AUTH_PERIOD_SECONDS:60}
+  media:
+    bucket: ${MEDIA_BUCKET:mate-media}
+    endpoint: ${MEDIA_ENDPOINT:}
+    region: ${MEDIA_REGION:us-east-1}
+    access-key: ${MEDIA_ACCESS_KEY:}
+    secret-key: ${MEDIA_SECRET_KEY:}
+    force-path-style: ${MEDIA_FORCE_PATH_STYLE:true}
+    presign-get-ttl-seconds: ${MEDIA_PRESIGN_GET_TTL:3600}
+    presign-put-ttl-seconds: ${MEDIA_PRESIGN_PUT_TTL:600}
+    max-upload-bytes: ${MEDIA_MAX_UPLOAD_BYTES:8388608}
   oauth:
     google:
       token-endpoint: ${GOOGLE_TOKEN_ENDPOINT:https://oauth2.googleapis.com/token}

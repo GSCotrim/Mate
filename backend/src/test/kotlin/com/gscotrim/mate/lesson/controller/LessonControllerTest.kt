@@ -1,17 +1,21 @@
 package com.gscotrim.mate.lesson.controller
 
 import com.gscotrim.mate.lesson.business.LessonService
+import com.gscotrim.mate.lesson.business.MediaUrlResolver
 import com.gscotrim.mate.lesson.model.BlockType
 import com.gscotrim.mate.lesson.model.Exercise
 import com.gscotrim.mate.lesson.model.ExerciseOption
 import com.gscotrim.mate.lesson.model.ExerciseType
 import com.gscotrim.mate.lesson.model.FullLesson
 import com.gscotrim.mate.lesson.model.LessonBlock
+import com.gscotrim.mate.lesson.model.dto.MediaRef
 import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.exceptions.LessonNotFoundException
 import com.gscotrim.mate.shared.security.JwtService
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
@@ -21,6 +25,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import java.net.URI
 import java.util.UUID
 
 @WebMvcTest(LessonController::class)
@@ -35,6 +40,14 @@ class LessonControllerTest {
 
     @MockitoBean
     private lateinit var jwtService: JwtService
+
+    @MockitoBean
+    private lateinit var mediaUrlResolver: MediaUrlResolver
+
+    @BeforeEach
+    fun resetMediaResolver() {
+        whenever(mediaUrlResolver.resolve(any())).thenReturn(emptyList())
+    }
 
     private val lessonId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     private val contentBlockId = UUID.fromString("11111111-1111-1111-1111-111111111111")
@@ -84,6 +97,8 @@ class LessonControllerTest {
             id = lessonId,
             title = "Test Lesson",
             description = "A lesson for testing",
+            summary = listOf("Key point one", "Key point two"),
+            tags = listOf("algebra", "intro"),
             blocks = listOf(
                 LessonBlock(
                     id = contentBlockId,
@@ -121,6 +136,12 @@ class LessonControllerTest {
             jsonPath("$.id") { value(lessonId.toString()) }
             jsonPath("$.title") { value("Test Lesson") }
             jsonPath("$.description") { value("A lesson for testing") }
+            jsonPath("$.summary.length()") { value(2) }
+            jsonPath("$.summary[0]") { value("Key point one") }
+            jsonPath("$.summary[1]") { value("Key point two") }
+            jsonPath("$.tags.length()") { value(2) }
+            jsonPath("$.tags[0]") { value("algebra") }
+            jsonPath("$.tags[1]") { value("intro") }
             jsonPath("$.blocks.length()") { value(3) }
             jsonPath("$.blocks[0].type") { value("CONTENT") }
             jsonPath("$.blocks[0].contentMarkdown") { value("# Introduction\nSome content here.") }
@@ -209,5 +230,40 @@ class LessonControllerTest {
         mockMvc.get("/api/v1/lessons/$lessonId").andExpect {
             status { isUnauthorized() }
         }
+    }
+
+    @Test
+    fun `GET lesson returns media manifest with only the resolver-exposed fields`() {
+        whenever(lessonService.getLesson(lessonId)).thenReturn(buildFullLesson())
+        whenever(mediaUrlResolver.resolve(any())).thenReturn(
+            listOf(
+                MediaRef(
+                    key = "media/abc.svg",
+                    url = URI.create("http://fake-bucket/media/abc.svg"),
+                    contentType = "image/svg+xml",
+                    altText = "A diagram",
+                    width = 320,
+                    height = 240
+                )
+            )
+        )
+
+        val result = mockMvc.get("/api/v1/lessons/$lessonId") {
+            with(authentication(UsernamePasswordAuthenticationToken(UUID.randomUUID(), null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.media.length()") { value(1) }
+            jsonPath("$.media[0].key") { value("media/abc.svg") }
+            jsonPath("$.media[0].url") { value("http://fake-bucket/media/abc.svg") }
+            jsonPath("$.media[0].contentType") { value("image/svg+xml") }
+            jsonPath("$.media[0].altText") { value("A diagram") }
+            jsonPath("$.media[0].width") { value(320) }
+            jsonPath("$.media[0].height") { value(240) }
+        }.andReturn()
+
+        val body = result.response.contentAsString
+        assertFalse(body.contains("isCorrect"), "Media manifest must not leak answer data")
+        assertFalse(body.contains("correctAnswer"), "Media manifest must not leak answer data")
+        assertFalse(body.contains(CORRECT_ANSWER_TEXT), "Media manifest must not leak answer data")
     }
 }

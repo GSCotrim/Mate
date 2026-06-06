@@ -21,6 +21,8 @@ repositories {
 }
 
 dependencies {
+	implementation(platform("software.amazon.awssdk:bom:2.31.6"))
+	implementation("software.amazon.awssdk:s3")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -44,6 +46,7 @@ dependencies {
 	testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 	testImplementation("org.testcontainers:junit-jupiter")
 	testImplementation("org.testcontainers:postgresql")
+	testImplementation("org.testcontainers:minio")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

@@ -1,6 +1,7 @@
 package com.gscotrim.mate.lesson.infrastructure
 
 import jakarta.persistence.Column
+import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
@@ -18,5 +19,11 @@ class LessonJpa(
     @Column
     val description: String?,
     @Column(name = "order_index", nullable = false)
-    val orderIndex: Int
+    val orderIndex: Int,
+    @Convert(converter = StringListJsonConverter::class)
+    @Column(nullable = false)
+    val tags: List<String> = emptyList(),
+    @Convert(converter = StringListJsonConverter::class)
+    @Column(nullable = false)
+    val summary: List<String> = emptyList()
 )

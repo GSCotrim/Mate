@@ -6,12 +6,15 @@ import com.gscotrim.mate.lesson.model.ExerciseType
 import com.gscotrim.mate.lesson.model.FullLesson
 import com.gscotrim.mate.lesson.model.LessonBlock
 
-fun FullLesson.toResponse(): LessonResponse =
+fun FullLesson.toResponse(media: List<MediaRef>): LessonResponse =
     LessonResponse(
         id = id,
         title = title,
         description = description,
-        blocks = blocks.map { it.toResponse() }
+        blocks = blocks.map { it.toResponse() },
+        media = media,
+        summary = summary,
+        tags = tags
     )
 
 fun LessonBlock.toResponse(): LessonBlockResponse =
