@@ -4,14 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/content/lesson_content.dart';
 import '../../../../core/theme/mate_colors.dart';
 import '../../domain/exercise.dart';
+import '../../domain/media_ref.dart';
 import '../answer_state.dart';
 import '../lesson_providers.dart';
 import 'verdict_bar.dart';
 
 class WrittenExercise extends ConsumerStatefulWidget {
-  const WrittenExercise({required this.exercise, this.onContinue, super.key});
+  const WrittenExercise({
+    required this.exercise,
+    this.media = const <String, MediaRef>{},
+    this.onContinue,
+    super.key,
+  });
 
   final Exercise exercise;
+  final Map<String, MediaRef> media;
   final VoidCallback? onContinue;
 
   @override
@@ -41,6 +48,7 @@ class _WrittenExerciseState extends ConsumerState<WrittenExercise> {
       children: <Widget>[
         LessonContent(
           markdown: widget.exercise.prompt,
+          media: widget.media,
           style: textTheme.titleLarge?.copyWith(fontSize: 19, height: 1.4),
         ),
         const SizedBox(height: 16),

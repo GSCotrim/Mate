@@ -3,6 +3,7 @@ import 'package:mate/features/lesson/domain/answer_result.dart';
 import 'package:mate/features/lesson/domain/exercise.dart';
 import 'package:mate/features/lesson/domain/full_lesson.dart';
 import 'package:mate/features/lesson/domain/lesson_block.dart';
+import 'package:mate/features/lesson/domain/media_ref.dart';
 
 void main() {
   group('LessonBlock.fromJson', () {
@@ -131,6 +132,74 @@ void main() {
       expect(lesson.blocks, hasLength(2));
       expect(lesson.blocks[0], isA<ContentBlock>());
       expect(lesson.blocks[1], isA<ExerciseBlock>());
+    });
+
+    test('parses the media array into a map keyed by key', () {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'l1',
+        'title': 'Com mídia',
+        'blocks': <dynamic>[],
+        'media': <dynamic>[
+          <String, dynamic>{
+            'key': 'media/a.svg',
+            'url': 'https://bucket/a.svg',
+            'contentType': 'image/svg+xml',
+            'altText': 'A',
+            'width': 100,
+            'height': 50,
+          },
+          <String, dynamic>{
+            'key': 'media/b.png',
+            'url': 'https://bucket/b.png',
+            'contentType': 'image/png',
+            'altText': 'B',
+          },
+        ],
+      };
+
+      final FullLesson lesson = FullLesson.fromJson(json);
+
+      expect(lesson.media, hasLength(2));
+      expect(lesson.media['media/a.svg'], isA<MediaRef>());
+      expect(lesson.media['media/a.svg']!.contentType, 'image/svg+xml');
+      expect(lesson.media['media/b.png']!.width, isNull);
+    });
+
+    test('defaults media to an empty map when the field is absent', () {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'l1',
+        'title': 'Sem mídia',
+        'blocks': <dynamic>[],
+      };
+
+      final FullLesson lesson = FullLesson.fromJson(json);
+
+      expect(lesson.media, isEmpty);
+    });
+
+    test('parses the tags array when present', () {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'l1',
+        'title': 'Com tags',
+        'blocks': <dynamic>[],
+        'tags': <dynamic>['Química geral', 'ENEM'],
+      };
+
+      final FullLesson lesson = FullLesson.fromJson(json);
+
+      expect(lesson.tags, <String>['Química geral', 'ENEM']);
+    });
+
+    test('defaults tags to an empty list when the field is absent', () {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'l1',
+        'title': 'Sem tags',
+        'blocks': <dynamic>[],
+      };
+
+      final FullLesson lesson = FullLesson.fromJson(json);
+
+      expect(lesson.tags, isEmpty);
     });
   });
 }

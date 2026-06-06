@@ -13,6 +13,7 @@ import '../features/lesson/domain/exercise.dart';
 import '../features/lesson/domain/exercise_option.dart';
 import '../features/lesson/domain/full_lesson.dart';
 import '../features/lesson/domain/lesson_block.dart';
+import '../features/lesson/domain/media_ref.dart';
 import '../features/progress/data/progress_repository.dart';
 import '../features/progress/domain/streak.dart';
 
@@ -39,6 +40,30 @@ const String _exEnem2019Id = 'ex-enem-2019';
 const String _exVunespId = 'ex-vunesp';
 const String _exFuvestId = 'ex-fuvest';
 const String _exUnitinsId = 'ex-unitins';
+
+const String _estadosMediaKey = 'media/demo-estados-fisicos.svg';
+const String _atomoMediaKey = 'media/demo-estrutura-atomo.svg';
+
+final Map<String, MediaRef> _aula1Media = <String, MediaRef>{
+  _estadosMediaKey: const MediaRef(
+    key: _estadosMediaKey,
+    url:
+        'https://upload.wikimedia.org/wikipedia/commons/0/04/States_of_matter_EN.svg',
+    contentType: 'image/svg+xml',
+    altText: 'Os três estados físicos da matéria: sólido, líquido e gasoso.',
+    width: 480,
+    height: 320,
+  ),
+  _atomoMediaKey: const MediaRef(
+    key: _atomoMediaKey,
+    url:
+        'https://upload.wikimedia.org/wikipedia/commons/2/2b/Stylised_atom_with_three_Bohr_model_orbits_and_stylised_nucleus.svg',
+    contentType: 'image/svg+xml',
+    altText: 'Estrutura do átomo: núcleo com prótons e nêutrons e eletrosfera.',
+    width: 400,
+    height: 400,
+  ),
+};
 
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({required this.tokenStorage})
@@ -519,6 +544,13 @@ final FullLesson _aula1Lesson = FullLesson(
   id: _aula1LessonId,
   title: 'Aula 1 — Fundamentos da Química',
   description: 'Matéria, substâncias, misturas, separação e átomos.',
+  tags: const <String>[
+    'Química geral',
+    'Substâncias e misturas',
+    'Estrutura atômica',
+    'ENEM',
+  ],
+  media: _aula1Media,
   summary: const <String>[
     'Matéria tem massa e ocupa espaço, e existe em três estados físicos.',
     'Substâncias puras (simples e compostas) se distinguem das misturas '
@@ -548,9 +580,7 @@ Os três estados físicos:
 - **Líquido** — volume fixo, mas assume a forma do recipiente; partículas próximas, com liberdade de movimento. *Ex.: água, óleo, álcool.*
 - **Gasoso** — nem forma nem volume fixos; partículas separadas e em movimento rápido. *Ex.: vapor d'água, CO₂, ar.*
 
-```diagram
-diagrama · os três estados físicos da matéria
-```
+![Os três estados físicos da matéria](mate-media:media/demo-estados-fisicos.svg)
 
 A água é o único exemplo cotidiano que existe nos três estados — por isso aparece muito no ENEM.
 '''),
@@ -605,7 +635,7 @@ As substâncias são feitas de **átomos**. Cada elemento tem um tipo único de 
 | Elétron (e⁻) | − | eletrosfera |
 
 ```diagram
-diagrama · estrutura do átomo (núcleo + eletrosfera)
+mate-media:media/demo-estrutura-atomo.svg
 ```
 
 - **Número atômico (Z)** = nº de prótons — é a *identidade* do elemento.

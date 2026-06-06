@@ -355,4 +355,22 @@ void main() {
 
     verify(() => repository.completeLesson(_lessonId)).called(1);
   });
+
+  testWidgets('renders lesson tags as chips on the first card',
+      (WidgetTester tester) async {
+    const FullLesson lesson = FullLesson(
+      id: _lessonId,
+      title: 'Ligações químicas',
+      tags: <String>['Química geral', 'ENEM'],
+      blocks: <LessonBlock>[
+        ContentBlock(contentMarkdown: 'Introdução às ligações.'),
+      ],
+    );
+
+    await tester.pumpWidget(_pump(repository, lesson));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Química geral'), findsOneWidget);
+    expect(find.text('ENEM'), findsOneWidget);
+  });
 }

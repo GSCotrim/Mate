@@ -8,6 +8,10 @@ import '../../features/catalog/presentation/tracks_screen.dart';
 import '../../features/catalog/presentation/trilha/trilha_screen.dart';
 import '../../features/lesson/presentation/celebration_screen.dart';
 import '../../features/lesson/presentation/lesson_screen.dart';
+import '../../features/profile/presentation/about_screen.dart';
+import '../../features/profile/presentation/account_screen.dart';
+import '../../features/profile/presentation/help_screen.dart';
+import '../../features/profile/presentation/preferences_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/shell/presentation/ofensiva_screen.dart';
 import '../../features/shell/presentation/perfil_screen.dart';
@@ -20,6 +24,10 @@ const String aprenderLocation = '/aprender';
 const String vestibularLocation = '/vestibular';
 const String ofensivaLocation = '/ofensiva';
 const String perfilLocation = '/perfil';
+const String accountLocation = '/perfil/conta';
+const String preferencesLocation = '/perfil/preferencias';
+const String helpLocation = '/perfil/ajuda';
+const String aboutLocation = '/perfil/sobre';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -135,6 +143,30 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: perfilLocation,
                 builder: (BuildContext context, GoRouterState state) {
                   return const PerfilScreen();
+                },
+              ),
+              GoRoute(
+                path: accountLocation,
+                builder: (BuildContext context, GoRouterState state) {
+                  return const AccountScreen();
+                },
+              ),
+              GoRoute(
+                path: preferencesLocation,
+                builder: (BuildContext context, GoRouterState state) {
+                  return const PreferencesScreen();
+                },
+              ),
+              GoRoute(
+                path: helpLocation,
+                builder: (BuildContext context, GoRouterState state) {
+                  return const HelpScreen();
+                },
+              ),
+              GoRoute(
+                path: aboutLocation,
+                builder: (BuildContext context, GoRouterState state) {
+                  return const AboutScreen();
                 },
               ),
             ],

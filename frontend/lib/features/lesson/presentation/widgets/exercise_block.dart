@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/mate_colors.dart';
 import '../../domain/exercise.dart';
+import '../../domain/media_ref.dart';
 import 'mc_exercise.dart';
 import 'written_exercise.dart';
 
 class ExerciseBlockView extends StatelessWidget {
-  const ExerciseBlockView({required this.exercise, this.onContinue, super.key});
+  const ExerciseBlockView({
+    required this.exercise,
+    this.media = const <String, MediaRef>{},
+    this.onContinue,
+    super.key,
+  });
 
   final Exercise exercise;
+  final Map<String, MediaRef> media;
   final VoidCallback? onContinue;
 
   @override
@@ -20,9 +27,12 @@ class ExerciseBlockView extends StatelessWidget {
         const SizedBox(height: 12),
         switch (exercise.type) {
           ExerciseType.multipleChoice =>
-            McExercise(exercise: exercise, onContinue: onContinue),
-          ExerciseType.written =>
-            WrittenExercise(exercise: exercise, onContinue: onContinue),
+            McExercise(exercise: exercise, media: media, onContinue: onContinue),
+          ExerciseType.written => WrittenExercise(
+              exercise: exercise,
+              media: media,
+              onContinue: onContinue,
+            ),
         },
       ],
     );
