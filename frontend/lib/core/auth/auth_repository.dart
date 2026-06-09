@@ -1,22 +1,31 @@
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
+import 'google_sign_in_service.dart';
+import 'platform_target.dart';
 import 'token_storage.dart';
 
 class AuthRepository {
   AuthRepository({
     required ApiClient apiClient,
     required TokenStorage tokenStorage,
+    required GoogleSignInService googleSignInService,
+    String? platformName,
   })  : _apiClient = apiClient,
-        _tokenStorage = tokenStorage;
+        _tokenStorage = tokenStorage,
+        _googleSignInService = googleSignInService,
+        _platformName = platformName ?? currentPlatformName();
 
   static const String _devLoginPath = 'dev/login';
   static const String _refreshPath = 'users/refresh';
   static const String _logoutPath = 'users/logout';
+  static const String _googleExchangePath = 'users/oauth/google/exchange';
   static const String _accessTokenKey = 'accessToken';
   static const String _refreshTokenKey = 'refreshToken';
 
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+  final GoogleSignInService _googleSignInService;
+  final String _platformName;
 
   Future<void> devSignIn() async {
     final dynamic body = await _apiClient.post(_devLoginPath);
@@ -49,6 +58,23 @@ class AuthRepository {
       }
     }
     await _tokenStorage.clear();
+  }
+
+  Future<bool> signInWithGoogle() async {
+    final GoogleAuthorization? auth = await _googleSignInService.authorize();
+    if (auth == null) {
+      return false;
+    }
+    final dynamic body = await _apiClient.post(
+      _googleExchangePath,
+      body: <String, dynamic>{
+        'code': auth.code,
+        'codeVerifier': auth.codeVerifier,
+        'platform': _platformName,
+      },
+    );
+    await _store(body);
+    return true;
   }
 
   Future<String> _store(dynamic body) async {

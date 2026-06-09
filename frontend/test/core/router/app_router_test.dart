@@ -78,20 +78,20 @@ void main() {
     await tester.pumpWidget(_appUnder(container));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('sign-in-dev-button')), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-google-button')), findsOneWidget);
   });
 
   testWidgets('tapping continue signs in and routes home',
       (WidgetTester tester) async {
     when(() => tokenStorage.readAccess()).thenAnswer((_) async => null);
-    when(() => repository.devSignIn()).thenAnswer((_) async {});
+    when(() => repository.signInWithGoogle()).thenAnswer((_) async => true);
     final ProviderContainer container = makeContainer();
     await container.read(authControllerProvider.notifier).init();
 
     await tester.pumpWidget(_appUnder(container));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('sign-in-dev-button')));
+    await tester.tap(find.byKey(const Key('sign-in-google-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('subjects-list')), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => repository.signOut()).called(1);
-    expect(find.byKey(const Key('sign-in-dev-button')), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-google-button')), findsOneWidget);
     expect(find.byKey(const Key('subjects-list')), findsNothing);
   });
 }

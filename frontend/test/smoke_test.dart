@@ -29,6 +29,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sign-in-wordmark')), findsOneWidget);
-    expect(find.byKey(const Key('sign-in-dev-button')), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-google-button')), findsOneWidget);
   });
 }
