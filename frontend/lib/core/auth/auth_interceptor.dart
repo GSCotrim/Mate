@@ -7,6 +7,7 @@ const Set<String> _unauthenticatedPaths = <String>{
   'dev/login',
   'users/refresh',
   'users/logout',
+  'users/oauth/google/exchange',
 };
 
 const String _authorizationHeader = 'Authorization';

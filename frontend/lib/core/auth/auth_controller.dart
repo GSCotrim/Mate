@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import 'auth_interceptor.dart';
 import 'auth_repository.dart';
+import 'google_sign_in_service.dart';
 import 'token_storage.dart';
 
 enum AuthState { signedOut, signedIn }
@@ -29,11 +30,17 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((Ref ref) {
   return apiClient;
 });
 
+final Provider<GoogleSignInService> googleSignInServiceProvider =
+    Provider<GoogleSignInService>(
+  (Ref ref) => AppAuthGoogleSignInService.fromEnvironment(),
+);
+
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>((Ref ref) {
   return AuthRepository(
     apiClient: ref.watch(apiClientProvider),
     tokenStorage: ref.watch(tokenStorageProvider),
+    googleSignInService: ref.watch(googleSignInServiceProvider),
   );
 });
 
@@ -67,6 +74,15 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signInDev() async {
     await ref.read(authRepositoryProvider).devSignIn();
     _set(AuthState.signedIn);
+  }
+
+  Future<bool> signInWithGoogle() async {
+    final bool signedIn =
+        await ref.read(authRepositoryProvider).signInWithGoogle();
+    if (signedIn) {
+      _set(AuthState.signedIn);
+    }
+    return signedIn;
   }
 
   Future<void> signOut() async {

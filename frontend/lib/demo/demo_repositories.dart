@@ -1,5 +1,6 @@
 import '../core/api/api_client.dart';
 import '../core/auth/auth_repository.dart';
+import '../core/auth/google_sign_in_service.dart';
 import '../core/auth/token_storage.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/domain/lesson_summary.dart';
@@ -67,11 +68,19 @@ final Map<String, MediaRef> _aula1Media = <String, MediaRef>{
   ),
 };
 
+class _NoopGoogleSignInService implements GoogleSignInService {
+  const _NoopGoogleSignInService();
+
+  @override
+  Future<GoogleAuthorization?> authorize() async => null;
+}
+
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository({required this.tokenStorage})
       : super(
           apiClient: ApiClient(),
           tokenStorage: tokenStorage,
+          googleSignInService: const _NoopGoogleSignInService(),
         );
 
   final TokenStorage tokenStorage;
@@ -90,6 +99,15 @@ class FakeAuthRepository extends AuthRepository {
   @override
   Future<void> signOut() async {
     await tokenStorage.clear();
+  }
+
+  @override
+  Future<bool> signInWithGoogle() async {
+    await tokenStorage.write(
+      access: 'demo-access-token',
+      refresh: 'demo-refresh-token',
+    );
+    return true;
   }
 }
 

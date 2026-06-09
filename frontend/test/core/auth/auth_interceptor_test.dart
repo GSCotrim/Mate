@@ -195,4 +195,32 @@ void main() {
     expect(authFailed, isTrue);
     verify(() => tokenStorage.clear()).called(1);
   });
+
+  test('does not refresh on a 401 from the google exchange endpoint',
+      () async {
+    int refreshCalls = 0;
+    bool authFailed = false;
+    final _ScriptedAdapter adapter = _ScriptedAdapter((RequestOptions o) {
+      return _json(401, <String, dynamic>{'error': 'invalid'});
+    });
+    final Dio dio = buildDio(
+      adapter: adapter,
+      onRefresh: () async {
+        refreshCalls++;
+        return 'access-new';
+      },
+      onAuthFailure: () {
+        authFailed = true;
+      },
+    );
+
+    await expectLater(
+      dio.post<dynamic>('users/oauth/google/exchange'),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(refreshCalls, 0);
+    expect(authFailed, isFalse);
+    expect(adapter.countFor('users/oauth/google/exchange'), 1);
+  });
 }

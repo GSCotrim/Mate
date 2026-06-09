@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/theme/mate_colors.dart';
 
+const bool kDevLoginEnabled = bool.fromEnvironment('DEV_LOGIN');
+
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -14,6 +16,28 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _submitting = false;
   String? _error;
+
+  Future<void> _signIn() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = 'Não foi possível entrar. Tente novamente.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+        });
+      }
+    }
+  }
 
   Future<void> _signInDev() async {
     setState(() {
@@ -72,8 +96,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       children: <Widget>[
                         _GoogleSignInButton(
                           submitting: _submitting,
-                          onPressed: _submitting ? null : _signInDev,
+                          onPressed: _submitting ? null : _signIn,
                         ),
+                        if (kDevLoginEnabled) ...<Widget>[
+                          const SizedBox(height: 8),
+                          TextButton(
+                            key: const Key('sign-in-dev-button'),
+                            onPressed: _submitting ? null : _signInDev,
+                            child: const Text('Entrar (dev)'),
+                          ),
+                        ],
                         if (_error != null) ...<Widget>[
                           const SizedBox(height: 16),
                           Text(
@@ -143,7 +175,7 @@ class _GoogleSignInButton extends StatelessWidget {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
-            key: const Key('sign-in-dev-button'),
+            key: const Key('sign-in-google-button'),
             borderRadius: BorderRadius.circular(10),
             onTap: onPressed,
             child: Padding(

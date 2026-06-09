@@ -11,6 +11,16 @@ WITH_MEDIA="${WITH_MEDIA:-true}"
 JWT_SECRET="${JWT_SECRET:-mate-local-dev-jwt-secret-change-me-please}"
 COMPOSE_PROJECT="$(basename "$BACKEND")"
 
+GOOGLE_ANDROID_CLIENT_ID="${GOOGLE_ANDROID_CLIENT_ID:-}"
+GOOGLE_ANDROID_REDIRECT_URI="${GOOGLE_ANDROID_REDIRECT_URI:-}"
+GOOGLE_IOS_CLIENT_ID="${GOOGLE_IOS_CLIENT_ID:-}"
+GOOGLE_IOS_REDIRECT_URI="${GOOGLE_IOS_REDIRECT_URI:-}"
+FLUTTER_DEFINES="--dart-define=DEV_LOGIN=true \
+  --dart-define=GOOGLE_ANDROID_CLIENT_ID=$GOOGLE_ANDROID_CLIENT_ID \
+  --dart-define=GOOGLE_ANDROID_REDIRECT_URI=$GOOGLE_ANDROID_REDIRECT_URI \
+  --dart-define=GOOGLE_IOS_CLIENT_ID=$GOOGLE_IOS_CLIENT_ID \
+  --dart-define=GOOGLE_IOS_REDIRECT_URI=$GOOGLE_IOS_REDIRECT_URI"
+
 if [ "$TARGET" = "android" ]; then
   API_BASE_URL="http://10.0.2.2:8080/api/v1"
 else
@@ -77,6 +87,10 @@ echo "==> Starting backend (logs: $BACKEND_LOG)"
   export CONTENT_SYNC_ON_STARTUP=true
   export CONTENT_DIR=../content
   export AUTH_DEV_LOGIN_ENABLED=true
+  export GOOGLE_ANDROID_CLIENT_ID="$GOOGLE_ANDROID_CLIENT_ID"
+  export GOOGLE_ANDROID_REDIRECT_URI="$GOOGLE_ANDROID_REDIRECT_URI"
+  export GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID"
+  export GOOGLE_IOS_REDIRECT_URI="$GOOGLE_IOS_REDIRECT_URI"
   if [ "$WITH_MEDIA" = "true" ]; then
     export MEDIA_ENDPOINT=http://localhost:9000
     export MEDIA_BUCKET=mate-media
@@ -104,21 +118,21 @@ cd "$FRONTEND"
 flutter pub get
 case "$TARGET" in
   web)
-    flutter run -d chrome --dart-define=API_BASE_URL="$API_BASE_URL"
+    flutter run -d chrome --dart-define=API_BASE_URL="$API_BASE_URL" $FLUTTER_DEFINES
     ;;
   ios)
     open -a Simulator || true
     if [ -n "${DEVICE:-}" ]; then
-      flutter run -d "$DEVICE" --dart-define=API_BASE_URL="$API_BASE_URL"
+      flutter run -d "$DEVICE" --dart-define=API_BASE_URL="$API_BASE_URL" $FLUTTER_DEFINES
     else
-      flutter run --dart-define=API_BASE_URL="$API_BASE_URL"
+      flutter run --dart-define=API_BASE_URL="$API_BASE_URL" $FLUTTER_DEFINES
     fi
     ;;
   *)
     if [ -n "${DEVICE:-}" ]; then
-      flutter run -d "$DEVICE" --dart-define=API_BASE_URL="$API_BASE_URL"
+      flutter run -d "$DEVICE" --dart-define=API_BASE_URL="$API_BASE_URL" $FLUTTER_DEFINES
     else
-      flutter run --dart-define=API_BASE_URL="$API_BASE_URL"
+      flutter run --dart-define=API_BASE_URL="$API_BASE_URL" $FLUTTER_DEFINES
     fi
     ;;
 esac
