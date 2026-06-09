@@ -34,7 +34,7 @@ class ContentSchemaMigrationTest {
     }
 
     @Test fun `legacy content schema is replaced`() {
-        assertEquals(true, tableExists("lesson_progress"), "lesson_progress should exist after V6")
+        assertEquals(true, tableExists("lesson_progress"), "lesson_progress should exist")
         assertEquals(true, columnExists("lesson_progress", "user_id"), "lesson_progress.user_id must exist")
         assertEquals(true, columnExists("lesson_progress", "lesson_id"), "lesson_progress.lesson_id must exist")
         assertEquals(true, columnExists("lesson_progress", "completed_at"), "lesson_progress.completed_at must exist")
