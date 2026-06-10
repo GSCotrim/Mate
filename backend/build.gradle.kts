@@ -105,3 +105,7 @@ tasks.register<JavaExec>("ingestMedia") {
 	mainClass.set("com.gscotrim.mate.lesson.media.MediaIngestCliKt")
 	classpath = sourceSets["main"].runtimeClasspath
 }
+
+tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
+	archiveFileName.set("app.jar")
+}

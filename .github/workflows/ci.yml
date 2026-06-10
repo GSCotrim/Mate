@@ -22,6 +22,14 @@ jobs:
         working-directory: backend
         run: ./gradlew build -x test
 
+  docker_build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t mate-backend:ci .
+
   test:
     runs-on: ubuntu-latest
     needs: build

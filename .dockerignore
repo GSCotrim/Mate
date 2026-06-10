@@ -1,0 +1,10 @@
+**/build
+**/.gradle
+.git
+.github
+frontend
+docs
+k8s
+assets
+**/*.log
+/*.md
