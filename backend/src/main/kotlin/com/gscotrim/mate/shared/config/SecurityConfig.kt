@@ -1,5 +1,6 @@
 package com.gscotrim.mate.shared.config
 
+import com.gscotrim.mate.shared.health.HealthController
 import com.gscotrim.mate.shared.security.JwtAuthFilter
 import com.gscotrim.mate.shared.security.RateLimitFilter
 import com.gscotrim.mate.user.controller.UserController
@@ -36,6 +37,7 @@ class SecurityConfig(
             it.requestMatchers(UserController.LOGOUT_PATH).permitAll()
             it.requestMatchers(UserController.OAUTH_GOOGLE_EXCHANGE_PATH).permitAll()
             it.requestMatchers(OPENAPI_DOCS_BASE_PATH, SWAGGER_UI_BASE_PATH, SWAGGER_UI_HTML_PATH).permitAll()
+            it.requestMatchers(HealthController.HEALTH_PATH).permitAll()
             it.anyRequest().authenticated()
         }
         .exceptionHandling {

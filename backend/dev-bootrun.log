@@ -1,0 +1,105 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :resolveMainClassName UP-TO-DATE
+
+> Task :bootRun
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.13)
+
+2026-06-08T22:11:55.196-03:00  INFO 39077 --- [mate] [           main] com.gscotrim.mate.MateApplicationKt      : Starting MateApplicationKt using Java 21.0.2 with PID 39077 (/Users/swarmio/developer/personal/Mate/backend/build/classes/kotlin/main started by swarmio in /Users/swarmio/developer/personal/Mate/backend)
+2026-06-08T22:11:55.197-03:00  INFO 39077 --- [mate] [           main] com.gscotrim.mate.MateApplicationKt      : The following 1 profile is active: "dev"
+2026-06-08T22:11:55.537-03:00  INFO 39077 --- [mate] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-06-08T22:11:55.579-03:00  INFO 39077 --- [mate] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 37 ms. Found 12 JPA repository interfaces.
+2026-06-08T22:11:55.735-03:00  INFO 39077 --- [mate] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-06-08T22:11:55.740-03:00  INFO 39077 --- [mate] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-06-08T22:11:55.740-03:00  INFO 39077 --- [mate] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.53]
+2026-06-08T22:11:55.757-03:00  INFO 39077 --- [mate] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-06-08T22:11:55.758-03:00  INFO 39077 --- [mate] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 547 ms
+2026-06-08T22:11:55.784-03:00  INFO 39077 --- [mate] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter jwtAuthFilterRegistration was not registered (disabled)
+2026-06-08T22:11:55.784-03:00  INFO 39077 --- [mate] [           main] o.s.boot.web.servlet.RegistrationBean    : Filter rateLimitFilterRegistration was not registered (disabled)
+2026-06-08T22:11:55.848-03:00  INFO 39077 --- [mate] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-06-08T22:11:55.905-03:00  INFO 39077 --- [mate] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@55638165
+2026-06-08T22:11:55.906-03:00  INFO 39077 --- [mate] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-06-08T22:11:55.915-03:00  INFO 39077 --- [mate] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/mate (PostgreSQL 18.3)
+2026-06-08T22:11:55.927-03:00  WARN 39077 --- [mate] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: PostgreSQL 18.3 is newer than this version of Flyway and support has not been tested. The latest supported version of PostgreSQL is 17.
+2026-06-08T22:11:55.942-03:00  INFO 39077 --- [mate] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 9 migrations (execution time 00:00.012s)
+2026-06-08T22:11:55.959-03:00  INFO 39077 --- [mate] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 9
+2026-06-08T22:11:55.960-03:00  INFO 39077 --- [mate] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-06-08T22:11:55.991-03:00  INFO 39077 --- [mate] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-06-08T22:11:56.005-03:00  INFO 39077 --- [mate] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.45.Final
+2026-06-08T22:11:56.014-03:00  INFO 39077 --- [mate] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-06-08T22:11:56.105-03:00  INFO 39077 --- [mate] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-06-08T22:11:56.132-03:00  INFO 39077 --- [mate] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 18.3
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-06-08T22:11:56.463-03:00  INFO 39077 --- [mate] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-06-08T22:11:56.486-03:00  INFO 39077 --- [mate] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-06-08T22:11:56.683-03:00  INFO 39077 --- [mate] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-06-08T22:11:57.223-03:00  WARN 39077 --- [mate] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-06-08T22:11:57.232-03:00  WARN 39077 --- [mate] [           main] .s.s.UserDetailsServiceAutoConfiguration : 
+
+Using generated security password: 039a6b2c-2b19-4c3a-9ac7-70f2b55bd034
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+2026-06-08T22:11:57.234-03:00  INFO 39077 --- [mate] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+2026-06-08T22:11:57.398-03:00  INFO 39077 --- [mate] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-06-08T22:11:57.402-03:00  INFO 39077 --- [mate] [           main] com.gscotrim.mate.MateApplicationKt      : Started MateApplicationKt in 2.337 seconds (process running for 2.444)
+2026-06-08T22:11:57.405-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'biologia.yml'
+2026-06-08T22:11:57.693-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'biologia.yml' synced successfully
+2026-06-08T22:11:57.693-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'filosofia.yml'
+2026-06-08T22:11:57.878-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'filosofia.yml' synced successfully
+2026-06-08T22:11:57.878-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'fisica.yml'
+2026-06-08T22:11:58.012-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'fisica.yml' synced successfully
+2026-06-08T22:11:58.012-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'geografia-brasil.yml'
+2026-06-08T22:11:58.131-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'geografia-brasil.yml' synced successfully
+2026-06-08T22:11:58.131-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'geografia-geral.yml'
+2026-06-08T22:11:58.240-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'geografia-geral.yml' synced successfully
+2026-06-08T22:11:58.240-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'historia-brasil.yml'
+2026-06-08T22:11:58.289-03:00  INFO 39077 --- [mate] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-06-08T22:11:58.289-03:00  INFO 39077 --- [mate] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-06-08T22:11:58.290-03:00  INFO 39077 --- [mate] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-06-08T22:11:58.360-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'historia-brasil.yml' synced successfully
+2026-06-08T22:11:58.360-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'historia-geral.yml'
+2026-06-08T22:11:58.500-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'historia-geral.yml' synced successfully
+2026-06-08T22:11:58.500-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'matematica.yml'
+2026-06-08T22:11:58.623-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'matematica.yml' synced successfully
+2026-06-08T22:11:58.623-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'portugues.yml'
+2026-06-08T22:11:58.732-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'portugues.yml' synced successfully
+2026-06-08T22:11:58.732-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'quimica.yml'
+2026-06-08T22:11:58.901-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'quimica.yml' synced successfully
+2026-06-08T22:11:58.901-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: processing 'sociologia.yml'
+2026-06-08T22:11:59.043-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: 'sociologia.yml' synced successfully
+2026-06-08T22:11:59.043-03:00  INFO 39077 --- [mate] [           main] c.g.m.c.business.ContentSyncService      : Content sync: completed — 11 file(s) synced
+
+> Task :bootRun FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':bootRun'.
+> Process 'command '/Users/swarmio/.sdkman/candidates/java/21.0.2-open/bin/java'' finished with non-zero exit value 137
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to generate a Build Scan (Powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 9m 33s
+4 actionable tasks: 1 executed, 3 up-to-date
