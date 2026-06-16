@@ -12,4 +12,6 @@ interface LessonRepository {
     fun existsById(id: UUID): Boolean
 
     fun countByTrackId(trackId: UUID): Int
+
+    fun totalLessonsByTrackIds(trackIds: Collection<UUID>): Map<UUID, Int>
 }

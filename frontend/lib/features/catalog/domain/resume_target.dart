@@ -11,6 +11,17 @@ class ResumeTarget {
     required this.totalLessons,
   });
 
+  factory ResumeTarget.fromJson(Map<String, dynamic> json) {
+    return ResumeTarget(
+      subjectName: json['subjectName'] as String,
+      trackTitle: json['trackTitle'] as String,
+      lessonId: json['lessonId'] as String,
+      lessonTitle: json['lessonTitle'] as String,
+      completedLessons: json['completedLessons'] as int,
+      totalLessons: json['totalLessons'] as int,
+    );
+  }
+
   final String subjectName;
   final String trackTitle;
   final String lessonId;

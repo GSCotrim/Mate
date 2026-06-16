@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/api/api_exception.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/resume_target.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/subject_overview.dart';
@@ -18,7 +19,6 @@ Widget _pump(List<Override> overrides) {
   return ProviderScope(
     overrides: <Override>[
       streakProvider.overrideWith((Ref ref) async => null),
-      resumeTargetProvider.overrideWith((Ref ref) async => null),
       ...overrides,
     ],
     child: MaterialApp(
@@ -33,8 +33,8 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _pump(<Override>[
-        subjectOverviewsProvider.overrideWith(
-          (Ref ref) => Completer<List<SubjectOverview>>().future,
+        homeOverviewProvider.overrideWith(
+          (Ref ref) => Completer<HomeOverview>().future,
         ),
       ]),
     );
@@ -46,19 +46,21 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _pump(<Override>[
-        subjectOverviewsProvider.overrideWith(
-          (Ref ref) async => <SubjectOverview>[
-            SubjectOverview(
-              subject: _subject('s1', 'Química'),
-              trackCount: 2,
-              completedLessons: 3,
-              totalLessons: 8,
-            ),
-            SubjectOverview(
-              subject: _subject('s2', 'Física'),
-              trackCount: 1,
-            ),
-          ],
+        homeOverviewProvider.overrideWith(
+          (Ref ref) async => HomeOverview(
+            subjects: <SubjectOverview>[
+              SubjectOverview(
+                subject: _subject('s1', 'Química'),
+                trackCount: 2,
+                completedLessons: 3,
+                totalLessons: 8,
+              ),
+              SubjectOverview(
+                subject: _subject('s2', 'Física'),
+                trackCount: 1,
+              ),
+            ],
+          ),
         ),
       ]),
     );
@@ -74,25 +76,25 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _pump(<Override>[
-        resumeTargetProvider.overrideWith(
-          (Ref ref) async => const ResumeTarget(
-            subjectName: 'Química',
-            trackTitle: 'Química — base',
-            lessonId: 'aula-4',
-            lessonTitle: 'Aula 4 · Ligações químicas',
-            completedLessons: 3,
-            totalLessons: 8,
-          ),
-        ),
-        subjectOverviewsProvider.overrideWith(
-          (Ref ref) async => <SubjectOverview>[
-            SubjectOverview(
-              subject: _subject('s1', 'Química'),
-              trackCount: 2,
+        homeOverviewProvider.overrideWith(
+          (Ref ref) async => HomeOverview(
+            subjects: <SubjectOverview>[
+              SubjectOverview(
+                subject: _subject('s1', 'Química'),
+                trackCount: 2,
+                completedLessons: 3,
+                totalLessons: 8,
+              ),
+            ],
+            resumeTarget: const ResumeTarget(
+              subjectName: 'Química',
+              trackTitle: 'Química — base',
+              lessonId: 'aula-4',
+              lessonTitle: 'Aula 4 · Ligações químicas',
               completedLessons: 3,
               totalLessons: 8,
             ),
-          ],
+          ),
         ),
       ]),
     );
@@ -110,13 +112,15 @@ void main() {
         streakProvider.overrideWith(
           (Ref ref) async => null,
         ),
-        subjectOverviewsProvider.overrideWith(
-          (Ref ref) async => <SubjectOverview>[
-            SubjectOverview(
-              subject: _subject('s1', 'Química'),
-              trackCount: 1,
-            ),
-          ],
+        homeOverviewProvider.overrideWith(
+          (Ref ref) async => HomeOverview(
+            subjects: <SubjectOverview>[
+              SubjectOverview(
+                subject: _subject('s1', 'Química'),
+                trackCount: 1,
+              ),
+            ],
+          ),
         ),
       ]),
     );
@@ -129,8 +133,10 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _pump(<Override>[
-        subjectOverviewsProvider
-            .overrideWith((Ref ref) async => const <SubjectOverview>[]),
+        homeOverviewProvider.overrideWith(
+          (Ref ref) async =>
+              const HomeOverview(subjects: <SubjectOverview>[]),
+        ),
       ]),
     );
     await tester.pumpAndSettle();
@@ -141,7 +147,7 @@ void main() {
   testWidgets('shows error + retry on failure', (WidgetTester tester) async {
     await tester.pumpWidget(
       _pump(<Override>[
-        subjectOverviewsProvider.overrideWith(
+        homeOverviewProvider.overrideWith(
           (Ref ref) async => throw const NetworkException(),
         ),
       ]),

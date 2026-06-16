@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/api/api_client.dart';
 import 'package:mate/features/catalog/data/catalog_repository.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/track.dart';
 import 'package:mate/features/catalog/domain/track_detail.dart';
@@ -93,6 +94,57 @@ void main() {
       verify(() => apiClient.get('tracks/t1/progress')).called(1);
       expect(progress.completedLessons, 3);
       expect(progress.totalLessons, 8);
+    });
+  });
+
+  group('fetchHomeOverview', () {
+    test('calls GET home/overview and maps one subject and a resumeTarget', () async {
+      when(() => apiClient.get('home/overview')).thenAnswer(
+        (_) async => <String, dynamic>{
+          'subjects': <dynamic>[
+            <String, dynamic>{
+              'id': 's1',
+              'name': 'Química',
+              'description': null,
+              'trackCount': 2,
+              'completedLessons': 3,
+              'totalLessons': 8,
+            },
+          ],
+          'resumeTarget': <String, dynamic>{
+            'subjectName': 'Química',
+            'trackTitle': 'Base',
+            'lessonId': 'l4',
+            'lessonTitle': 'Aula 4',
+            'completedLessons': 3,
+            'totalLessons': 8,
+          },
+        },
+      );
+
+      final HomeOverview overview = await repository.fetchHomeOverview();
+
+      verify(() => apiClient.get('home/overview')).called(1);
+      expect(overview.subjects, hasLength(1));
+      expect(overview.subjects.first.subject.name, 'Química');
+      expect(overview.subjects.first.trackCount, 2);
+      expect(overview.subjects.first.completedLessons, 3);
+      expect(overview.resumeTarget, isNotNull);
+      expect(overview.resumeTarget!.lessonId, 'l4');
+    });
+
+    test('maps null resumeTarget to null', () async {
+      when(() => apiClient.get('home/overview')).thenAnswer(
+        (_) async => <String, dynamic>{
+          'subjects': <dynamic>[],
+          'resumeTarget': null,
+        },
+      );
+
+      final HomeOverview overview = await repository.fetchHomeOverview();
+
+      expect(overview.subjects, isEmpty);
+      expect(overview.resumeTarget, isNull);
     });
   });
 }

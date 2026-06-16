@@ -7,11 +7,12 @@ import 'package:mate/core/auth/auth_repository.dart';
 import 'package:mate/core/auth/token_storage.dart';
 import 'package:mate/core/router/app_router.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/lesson_summary.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
+import 'package:mate/features/catalog/domain/subject_overview.dart';
 import 'package:mate/features/catalog/domain/track.dart';
 import 'package:mate/features/catalog/domain/track_detail.dart';
-import 'package:mate/features/catalog/domain/subject_overview.dart';
 import 'package:mate/features/catalog/domain/track_progress.dart';
 import 'package:mate/features/catalog/presentation/catalog_providers.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
@@ -80,14 +81,15 @@ void main() {
         tokenStorageProvider.overrideWithValue(tokenStorage),
         lessonRepositoryProvider.overrideWithValue(lessonRepository),
         streakProvider.overrideWith((Ref ref) async => null),
-        resumeTargetProvider.overrideWith((Ref ref) async => null),
-        subjectOverviewsProvider.overrideWith(
-          (Ref ref) async => const <SubjectOverview>[
-            SubjectOverview(
-              subject: Subject(id: _subjectId, name: 'Química'),
-              trackCount: 1,
-            ),
-          ],
+        homeOverviewProvider.overrideWith(
+          (Ref ref) async => const HomeOverview(
+            subjects: <SubjectOverview>[
+              SubjectOverview(
+                subject: Subject(id: _subjectId, name: 'Química'),
+                trackCount: 1,
+              ),
+            ],
+          ),
         ),
         subjectsProvider.overrideWith(
           (Ref ref) async => const <Subject>[

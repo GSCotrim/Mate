@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../domain/home_overview.dart';
 import '../domain/subject.dart';
 import '../domain/track.dart';
 import '../domain/track_detail.dart';
@@ -12,6 +13,7 @@ class CatalogRepository {
 
   static const String _subjectsPath = 'subjects';
   static const String _tracksPath = 'tracks';
+  static const String _homeOverviewPath = 'home/overview';
 
   final ApiClient _apiClient;
 
@@ -35,6 +37,11 @@ class CatalogRepository {
     final dynamic body =
         await _apiClient.get('$_tracksPath/$trackId/progress');
     return TrackProgress.fromJson(body as Map<String, dynamic>);
+  }
+
+  Future<HomeOverview> fetchHomeOverview() async {
+    final dynamic body = await _apiClient.get(_homeOverviewPath);
+    return HomeOverview.fromJson(body as Map<String, dynamic>);
   }
 
   List<T> _mapList<T>(

@@ -140,6 +140,13 @@ void main() {
     });
   });
 
+  group('ApiClient timeouts', () {
+    test('sendTimeout equals the 15-second timeout constant', () {
+      final ApiClient client = ApiClient(dio: Dio());
+      expect(client.dio.options.sendTimeout, const Duration(seconds: 15));
+    });
+  });
+
   group('ApiClient base URL resolution', () {
     test('relative path resolves under the /api/v1 base for get', () async {
       late RequestOptions captured;

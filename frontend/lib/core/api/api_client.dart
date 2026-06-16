@@ -29,6 +29,7 @@ class ApiClient {
       baseUrl: _normalizedBaseUrl,
       connectTimeout: _timeout,
       receiveTimeout: _timeout,
+      sendTimeout: _timeout,
       contentType: Headers.jsonContentType,
       responseType: ResponseType.json,
     );
