@@ -35,7 +35,7 @@ class SecurityConfig(
             it.requestMatchers(UserController.REGISTER_PATH).permitAll()
             it.requestMatchers(UserController.REFRESH_PATH).permitAll()
             it.requestMatchers(UserController.LOGOUT_PATH).permitAll()
-            it.requestMatchers(UserController.OAUTH_GOOGLE_EXCHANGE_PATH).permitAll()
+            it.requestMatchers(UserController.OAUTH_GOOGLE_PATH).permitAll()
             it.requestMatchers(OPENAPI_DOCS_BASE_PATH, SWAGGER_UI_BASE_PATH, SWAGGER_UI_HTML_PATH).permitAll()
             it.requestMatchers(HealthController.HEALTH_PATH).permitAll()
             it.anyRequest().authenticated()

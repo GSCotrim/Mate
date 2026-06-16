@@ -1,18 +1,17 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_appauth/flutter_appauth.dart';
+import 'package:google_sign_in/google_sign_in.dart' as gsi
+    show
+        GoogleSignIn,
+        GoogleSignInAccount,
+        GoogleSignInException,
+        GoogleSignInExceptionCode;
 
-import 'platform_target.dart';
-
-class GoogleAuthorization {
-  const GoogleAuthorization({required this.code, required this.codeVerifier});
-
-  final String code;
-  final String codeVerifier;
+class GoogleIdentity {
+  const GoogleIdentity({required this.idToken});
+  final String idToken;
 }
 
 class GoogleSignInException implements Exception {
   const GoogleSignInException(this.message);
-
   final String message;
 
   @override
@@ -20,63 +19,59 @@ class GoogleSignInException implements Exception {
 }
 
 abstract interface class GoogleSignInService {
-  Future<GoogleAuthorization?> authorize();
+  Future<GoogleIdentity?> signIn();
 }
 
-class AppAuthGoogleSignInService implements GoogleSignInService {
-  AppAuthGoogleSignInService({
-    required String clientId,
-    required String redirectUri,
-    FlutterAppAuth? appAuth,
-    String issuer = 'https://accounts.google.com',
-    List<String> scopes = const <String>['openid', 'email', 'profile'],
-  })  : _clientId = clientId,
-        _redirectUri = redirectUri,
-        _issuer = issuer,
-        _scopes = scopes,
-        _appAuth = appAuth ?? const FlutterAppAuth();
+class NativeGoogleSignInService implements GoogleSignInService {
+  NativeGoogleSignInService({
+    Future<void> Function()? ensureInitialized,
+    Future<String?> Function()? authenticate,
+  }) : _ensureInitialized = ensureInitialized ?? _defaultEnsureInitialized,
+       _authenticate = authenticate ?? _defaultAuthenticate;
 
-  factory AppAuthGoogleSignInService.fromEnvironment() {
-    final bool isIos = currentPlatformName() == 'IOS';
-    final String clientId = isIos
-        ? const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID')
-        : const String.fromEnvironment('GOOGLE_ANDROID_CLIENT_ID');
-    final String redirectUri = isIos
-        ? const String.fromEnvironment('GOOGLE_IOS_REDIRECT_URI')
-        : const String.fromEnvironment('GOOGLE_ANDROID_REDIRECT_URI');
-    return AppAuthGoogleSignInService(
-      clientId: clientId,
-      redirectUri: redirectUri,
-    );
+  factory NativeGoogleSignInService.fromEnvironment() {
+    return NativeGoogleSignInService();
   }
 
-  final String _clientId;
-  final String _redirectUri;
-  final String _issuer;
-  final List<String> _scopes;
-  final FlutterAppAuth _appAuth;
+  final Future<void> Function() _ensureInitialized;
+  final Future<String?> Function() _authenticate;
+
+  static bool _initialized = false;
+
+  static Future<void> _defaultEnsureInitialized() async {
+    if (_initialized) {
+      return;
+    }
+    await gsi.GoogleSignIn.instance.initialize(
+      serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
+    );
+    _initialized = true;
+  }
+
+  static Future<String?> _defaultAuthenticate() async {
+    final gsi.GoogleSignInAccount account =
+        await gsi.GoogleSignIn.instance.authenticate();
+    return account.authentication.idToken;
+  }
 
   @override
-  Future<GoogleAuthorization?> authorize() async {
+  Future<GoogleIdentity?> signIn() async {
     try {
-      final AuthorizationResponse response = await _appAuth.authorize(
-        AuthorizationRequest(
-          _clientId,
-          _redirectUri,
-          issuer: _issuer,
-          scopes: _scopes,
-        ),
-      );
-      final String? code = response.authorizationCode;
-      final String? codeVerifier = response.codeVerifier;
-      if (code == null || codeVerifier == null) {
+      await _ensureInitialized();
+      final String? idToken = await _authenticate();
+      if (idToken == null) {
+        throw const GoogleSignInException(
+          'Google returned no ID token; verify GOOGLE_SERVER_CLIENT_ID is set to the Web client ID',
+        );
+      }
+      return GoogleIdentity(idToken: idToken);
+    } on gsi.GoogleSignInException catch (e) {
+      if (e.code == gsi.GoogleSignInExceptionCode.canceled) {
         return null;
       }
-      return GoogleAuthorization(code: code, codeVerifier: codeVerifier);
-    } on FlutterAppAuthUserCancelledException {
-      return null;
-    } on PlatformException catch (error) {
-      throw GoogleSignInException(error.message ?? error.code);
+      throw GoogleSignInException(e.description ?? e.code.toString());
+    } catch (e) {
+      throw GoogleSignInException(e.toString());
     }
   }
 }

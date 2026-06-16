@@ -12,8 +12,6 @@ import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
 import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
 import com.gscotrim.mate.user.model.dto.LoginRequest
-import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
-import com.gscotrim.mate.user.model.Platform
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.dto.UserMeResponse
 import com.gscotrim.mate.user.model.dto.UserValidationLimits.NAME_MAX_LENGTH
@@ -48,7 +46,7 @@ class UserControllerTest {
     @MockitoBean
     private lateinit var userService: UserService
 
-    @MockitoBean // required by JwtAuthFilter, which SecurityConfig pulls in
+    @MockitoBean
     private lateinit var jwtService: JwtService
 
     @Test
@@ -572,29 +570,29 @@ class UserControllerTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 200 with token pair on success`() {
-        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID)))
+    fun `signInWithGoogle returns 200 with token pair on success`() {
+        whenever(userService.signInWithGoogle("token123"))
             .thenReturn(AuthTokens("issued.access.token", "issued.refresh.token"))
 
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "auth-code", "codeVerifier": "verifier", "platform": "ANDROID"}"""
+            content = """{"idToken": "token123"}"""
         }.andExpect {
             status { isOk() }
             jsonPath("$.accessToken") { value("issued.access.token") }
             jsonPath("$.refreshToken") { value("issued.refresh.token") }
         }
-        verify(userService).exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+        verify(userService).signInWithGoogle("token123")
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 401 when the service rejects the code`() {
-        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("bad", "v", Platform.ANDROID)))
+    fun `signInWithGoogle returns 401 when the service rejects the token`() {
+        whenever(userService.signInWithGoogle("bad-token"))
             .thenThrow(OAuthExchangeFailedException())
 
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "bad", "codeVerifier": "v", "platform": "ANDROID"}"""
+            content = """{"idToken": "bad-token"}"""
         }.andExpect {
             status { isUnauthorized() }
             jsonPath("$.message") { value("Authentication failed.") }
@@ -602,13 +600,13 @@ class UserControllerTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 409 when email already belongs to a password account`() {
-        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "v", Platform.ANDROID)))
+    fun `signInWithGoogle returns 409 when email already belongs to a password account`() {
+        whenever(userService.signInWithGoogle("token123"))
             .thenThrow(EmailAlreadyRegisteredException())
 
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "auth-code", "codeVerifier": "v", "platform": "ANDROID"}"""
+            content = """{"idToken": "token123"}"""
         }.andExpect {
             status { isConflict() }
             jsonPath("$.message") { value("Email already in use.") }
@@ -616,35 +614,36 @@ class UserControllerTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 400 when code is blank`() {
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+    fun `signInWithGoogle returns 400 when idToken is blank`() {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "", "codeVerifier": "v", "platform": "ANDROID"}"""
+            content = """{"idToken": ""}"""
         }.andExpect {
             status { isBadRequest() }
-            jsonPath("$.message") { value(Matchers.containsString("code")) }
+            jsonPath("$.message") { value(Matchers.containsString("idToken")) }
         }
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 400 when codeVerifier is blank`() {
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+    fun `signInWithGoogle returns 400 when idToken field is missing`() {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "auth-code", "codeVerifier": "", "platform": "ANDROID"}"""
+            content = """{}"""
         }.andExpect {
             status { isBadRequest() }
-            jsonPath("$.message") { value(Matchers.containsString("codeVerifier")) }
         }
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode returns 400 when a required field is missing`() {
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+    fun `signInWithGoogle path is reachable without authentication`() {
+        whenever(userService.signInWithGoogle("token123"))
+            .thenReturn(AuthTokens("issued.access.token", "issued.refresh.token"))
+
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "auth-code", "platform": "ANDROID"}"""
+            content = """{"idToken": "token123"}"""
         }.andExpect {
-            status { isBadRequest() }
-            jsonPath("$.message") { value("codeVerifier: must not be missing") }
+            status { isOk() }
         }
     }
 }
