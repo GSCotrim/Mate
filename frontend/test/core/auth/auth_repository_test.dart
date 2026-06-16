@@ -26,7 +26,6 @@ void main() {
       apiClient: apiClient,
       tokenStorage: tokenStorage,
       googleSignInService: googleSignInService,
-      platformName: 'ANDROID',
     );
     when(() => tokenStorage.write(
           access: any(named: 'access'),
@@ -82,8 +81,7 @@ void main() {
 
     test('propagates failure when the refresh call fails', () async {
       when(() => tokenStorage.readRefresh()).thenAnswer((_) async => 'r1');
-      when(() => apiClient.post('users/refresh',
-              body: any(named: 'body')))
+      when(() => apiClient.post('users/refresh', body: any(named: 'body')))
           .thenThrow(const UnauthorizedException());
 
       await expectLater(
@@ -130,16 +128,15 @@ void main() {
   });
 
   group('signInWithGoogle', () {
-    test('exchanges the authorization and stores the returned pair', () async {
-      when(() => googleSignInService.authorize()).thenAnswer(
-        (_) async => const GoogleAuthorization(code: 'c1', codeVerifier: 'v1'),
+    test('posts idToken to users/oauth/google and stores the returned pair',
+        () async {
+      when(() => googleSignInService.signIn()).thenAnswer(
+        (_) async => const GoogleIdentity(idToken: 'tok-abc'),
       );
-      when(() => apiClient.post('users/oauth/google/exchange',
-          body: <String, dynamic>{
-            'code': 'c1',
-            'codeVerifier': 'v1',
-            'platform': 'ANDROID',
-          })).thenAnswer(
+      when(() => apiClient.post(
+            'users/oauth/google',
+            body: <String, dynamic>{'idToken': 'tok-abc'},
+          )).thenAnswer(
         (_) async => <String, dynamic>{
           'accessToken': 'a1',
           'refreshToken': 'r1',
@@ -152,35 +149,8 @@ void main() {
       verify(() => tokenStorage.write(access: 'a1', refresh: 'r1')).called(1);
     });
 
-    test('uses the host platform name when none is provided', () async {
-      final AuthRepository defaultRepository = AuthRepository(
-        apiClient: apiClient,
-        tokenStorage: tokenStorage,
-        googleSignInService: googleSignInService,
-      );
-      when(() => googleSignInService.authorize()).thenAnswer(
-        (_) async => const GoogleAuthorization(code: 'c', codeVerifier: 'v'),
-      );
-      when(() => apiClient.post('users/oauth/google/exchange',
-          body: any(named: 'body'))).thenAnswer(
-        (_) async => <String, dynamic>{
-          'accessToken': 'a',
-          'refreshToken': 'r',
-        },
-      );
-
-      final bool result = await defaultRepository.signInWithGoogle();
-
-      expect(result, isTrue);
-      final Map<String, dynamic> body = verify(() => apiClient.post(
-            'users/oauth/google/exchange',
-            body: captureAny(named: 'body'),
-          )).captured.single as Map<String, dynamic>;
-      expect(<String>['ANDROID', 'IOS'], contains(body['platform']));
-    });
-
     test('returns false and does nothing when the user cancels', () async {
-      when(() => googleSignInService.authorize()).thenAnswer((_) async => null);
+      when(() => googleSignInService.signIn()).thenAnswer((_) async => null);
 
       final bool result = await repository.signInWithGoogle();
 
@@ -193,7 +163,7 @@ void main() {
     });
 
     test('propagates GoogleSignInException without writing tokens', () async {
-      when(() => googleSignInService.authorize())
+      when(() => googleSignInService.signIn())
           .thenThrow(const GoogleSignInException('boom'));
 
       await expectLater(
@@ -207,11 +177,10 @@ void main() {
     });
 
     test('propagates an exchange failure without writing tokens', () async {
-      when(() => googleSignInService.authorize()).thenAnswer(
-        (_) async => const GoogleAuthorization(code: 'c1', codeVerifier: 'v1'),
+      when(() => googleSignInService.signIn()).thenAnswer(
+        (_) async => const GoogleIdentity(idToken: 'tok-abc'),
       );
-      when(() => apiClient.post('users/oauth/google/exchange',
-              body: any(named: 'body')))
+      when(() => apiClient.post('users/oauth/google', body: any(named: 'body')))
           .thenThrow(const UnauthorizedException());
 
       await expectLater(

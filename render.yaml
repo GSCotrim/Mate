@@ -31,5 +31,7 @@ services:
         value: unused
       - key: GOOGLE_ANDROID_CLIENT_ID
         sync: false
-      - key: GOOGLE_ANDROID_REDIRECT_URI
+      - key: GOOGLE_SERVER_CLIENT_ID
+        sync: false
+      - key: GOOGLE_ALLOWED_AZP_CLIENT_IDS
         sync: false

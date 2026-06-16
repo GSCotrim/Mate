@@ -1,107 +1,91 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart' as gsi
+    show GoogleSignInException, GoogleSignInExceptionCode;
 import 'package:mate/core/auth/google_sign_in_service.dart';
-import 'package:mocktail/mocktail.dart';
-
-class _MockFlutterAppAuth extends Mock implements FlutterAppAuth {}
-
-class _FakeAuthorizationRequest extends Fake implements AuthorizationRequest {}
-
-FlutterAppAuthUserCancelledException _cancelled() {
-  return FlutterAppAuthUserCancelledException(
-    code: 'user_cancelled',
-    platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
-  );
-}
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(_FakeAuthorizationRequest());
-  });
-
-  group('GoogleAuthorization', () {
-    test('holds code and codeVerifier', () {
-      const GoogleAuthorization authorization = GoogleAuthorization(
-        code: 'the-code',
-        codeVerifier: 'the-verifier',
-      );
-
-      expect(authorization.code, 'the-code');
-      expect(authorization.codeVerifier, 'the-verifier');
+  group('GoogleIdentity', () {
+    test('holds the idToken', () {
+      const GoogleIdentity identity = GoogleIdentity(idToken: 'tok-123');
+      expect(identity.idToken, 'tok-123');
     });
   });
 
   group('GoogleSignInException', () {
     test('carries the message and exposes it via toString', () {
-      const GoogleSignInException exception =
-          GoogleSignInException('boom');
-
+      const GoogleSignInException exception = GoogleSignInException('boom');
       expect(exception.message, 'boom');
       expect(exception.toString(), contains('boom'));
     });
   });
 
-  group('AppAuthGoogleSignInService.authorize', () {
-    late _MockFlutterAppAuth appAuth;
-    late AppAuthGoogleSignInService service;
-
-    setUp(() {
-      appAuth = _MockFlutterAppAuth();
-      service = AppAuthGoogleSignInService(
-        clientId: 'client-id',
-        redirectUri: 'app://redirect',
-        appAuth: appAuth,
-      );
-    });
-
-    test('returns GoogleAuthorization on success', () async {
-      when(() => appAuth.authorize(any())).thenAnswer(
-        (_) async => const AuthorizationResponse(
-          authorizationCode: 'auth-code',
-          codeVerifier: 'verifier',
-        ),
+  group('NativeGoogleSignInService', () {
+    test('returns GoogleIdentity with the id token on success', () async {
+      final NativeGoogleSignInService service = NativeGoogleSignInService(
+        ensureInitialized: () async {},
+        authenticate: () async => 'test-id-token',
       );
 
-      final GoogleAuthorization? result = await service.authorize();
+      final GoogleIdentity? result = await service.signIn();
 
       expect(result, isNotNull);
-      expect(result!.code, 'auth-code');
-      expect(result.codeVerifier, 'verifier');
+      expect(result!.idToken, 'test-id-token');
     });
 
     test('returns null when the user cancels', () async {
-      when(() => appAuth.authorize(any())).thenThrow(_cancelled());
+      final NativeGoogleSignInService service = NativeGoogleSignInService(
+        ensureInitialized: () async {},
+        authenticate: () async => throw const gsi.GoogleSignInException(
+          code: gsi.GoogleSignInExceptionCode.canceled,
+        ),
+      );
 
-      final GoogleAuthorization? result = await service.authorize();
-
-      expect(result, isNull);
-    });
-
-    test('returns null when code or verifier is missing', () async {
-      when(() => appAuth.authorize(any()))
-          .thenAnswer((_) async => const AuthorizationResponse());
-
-      final GoogleAuthorization? result = await service.authorize();
+      final GoogleIdentity? result = await service.signIn();
 
       expect(result, isNull);
     });
 
-    test('throws GoogleSignInException on other PlatformException', () async {
-      when(() => appAuth.authorize(any())).thenThrow(
-        PlatformException(code: 'oops', message: 'something failed'),
+    test('rethrows other GoogleSignInException as our exception', () async {
+      final NativeGoogleSignInService service = NativeGoogleSignInService(
+        ensureInitialized: () async {},
+        authenticate: () async => throw const gsi.GoogleSignInException(
+          code: gsi.GoogleSignInExceptionCode.unknownError,
+          description: 'network failure',
+        ),
       );
 
       await expectLater(
-        service.authorize(),
+        service.signIn(),
         throwsA(
           isA<GoogleSignInException>().having(
             (GoogleSignInException e) => e.message,
             'message',
-            'something failed',
+            contains('network failure'),
           ),
         ),
       );
+    });
+
+    test('rethrows unexpected errors as our exception', () async {
+      final NativeGoogleSignInService service = NativeGoogleSignInService(
+        ensureInitialized: () async {},
+        authenticate: () async => throw Exception('unexpected'),
+      );
+
+      await expectLater(
+        service.signIn(),
+        throwsA(isA<GoogleSignInException>()),
+      );
+    });
+
+    test('throws when authenticate succeeds but returns a null idToken',
+        () async {
+      final NativeGoogleSignInService service = NativeGoogleSignInService(
+        ensureInitialized: () async {},
+        authenticate: () async => null,
+      );
+
+      expect(service.signIn(), throwsA(isA<GoogleSignInException>()));
     });
   });
 }

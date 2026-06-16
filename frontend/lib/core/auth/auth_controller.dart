@@ -32,7 +32,7 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((Ref ref) {
 
 final Provider<GoogleSignInService> googleSignInServiceProvider =
     Provider<GoogleSignInService>(
-  (Ref ref) => AppAuthGoogleSignInService.fromEnvironment(),
+  (Ref ref) => NativeGoogleSignInService.fromEnvironment(),
 );
 
 final Provider<AuthRepository> authRepositoryProvider =

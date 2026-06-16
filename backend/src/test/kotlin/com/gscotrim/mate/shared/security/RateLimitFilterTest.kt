@@ -139,10 +139,10 @@ class RateLimitFilterTest {
     }
 
     @Test
-    fun `rate limits the Google OAuth exchange path against the same per-IP bucket`() {
+    fun `rate limits the Google OAuth path against the same per-IP bucket`() {
         val ip = "1.2.3.4"
         val loginRequest = mockRequest(path = UserController.LOGIN_PATH, ip = ip)
-        val exchangeRequest = mockRequest(path = UserController.OAUTH_GOOGLE_EXCHANGE_PATH, ip = ip)
+        val exchangeRequest = mockRequest(path = UserController.OAUTH_GOOGLE_PATH, ip = ip)
         val chain = mock<FilterChain>()
 
         repeat(capacity.toInt()) {

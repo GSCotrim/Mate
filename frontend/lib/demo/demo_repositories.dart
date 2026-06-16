@@ -72,7 +72,7 @@ class _NoopGoogleSignInService implements GoogleSignInService {
   const _NoopGoogleSignInService();
 
   @override
-  Future<GoogleAuthorization?> authorize() async => null;
+  Future<GoogleIdentity?> signIn() async => null;
 }
 
 class FakeAuthRepository extends AuthRepository {

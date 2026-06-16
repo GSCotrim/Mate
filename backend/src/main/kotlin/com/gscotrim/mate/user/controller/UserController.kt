@@ -4,9 +4,9 @@ import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.AuthTokens
 import com.gscotrim.mate.user.model.dto.ChangePasswordRequest
 import com.gscotrim.mate.user.model.dto.DeleteAccountRequest
+import com.gscotrim.mate.user.model.dto.GoogleSignInRequest
 import com.gscotrim.mate.user.model.dto.LoginRequest
 import com.gscotrim.mate.user.model.dto.LogoutRequest
-import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RefreshRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.dto.TokenResponse
@@ -40,7 +40,7 @@ class UserController(
         const val LOGOUT_ALL_PATH = "/api/v1/users/logout-all"
         const val ME_PATH = "/api/v1/users/me"
         const val ME_PASSWORD_PATH = "/api/v1/users/me/password"
-        const val OAUTH_GOOGLE_EXCHANGE_PATH = "/api/v1/users/oauth/google/exchange"
+        const val OAUTH_GOOGLE_PATH = "/api/v1/users/oauth/google"
     }
 
     @PostMapping(REGISTER_PATH)
@@ -63,10 +63,10 @@ class UserController(
         return userService.refresh(request.refreshToken).toResponse()
     }
 
-    @PostMapping(OAUTH_GOOGLE_EXCHANGE_PATH)
+    @PostMapping(OAUTH_GOOGLE_PATH)
     @ResponseStatus(HttpStatus.OK)
-    fun exchangeGoogleAuthorizationCode(@Valid @RequestBody request: OAuthExchangeRequest): TokenResponse {
-        return userService.exchangeGoogleAuthorizationCode(request).toResponse()
+    fun signInWithGoogle(@Valid @RequestBody request: GoogleSignInRequest): TokenResponse {
+        return userService.signInWithGoogle(request.idToken).toResponse()
     }
 
     @PostMapping(LOGOUT_PATH)

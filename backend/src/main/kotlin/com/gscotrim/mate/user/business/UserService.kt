@@ -13,13 +13,12 @@ import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.model.ExternalUserInfo
 import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
-import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.dto.UserMeResponse
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
-import com.gscotrim.mate.user.security.ExternalIdentityExchanger
+import com.gscotrim.mate.user.security.ExternalIdentityVerifier
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -34,7 +33,7 @@ class UserService(
     private val refreshTokenService: RefreshTokenService,
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder,
-    private val externalIdentityExchanger: ExternalIdentityExchanger
+    private val externalIdentityVerifier: ExternalIdentityVerifier
 ) {
     private val log = LoggerFactory.getLogger(UserService::class.java)
 
@@ -152,14 +151,8 @@ class UserService(
             }
 
     @Transactional
-    fun exchangeGoogleAuthorizationCode(request: OAuthExchangeRequest): AuthTokens {
-        // Google network call MUST precede any repository access: Hibernate acquires its JDBC connection
-        // lazily on first DB hit, so calling Google first avoids holding a pooled connection during it.
-        val externalUserInfo = externalIdentityExchanger.exchange(
-            platform = request.platform,
-            code = request.code,
-            codeVerifier = request.codeVerifier
-        )
+    fun signInWithGoogle(idToken: String): AuthTokens {
+        val externalUserInfo = externalIdentityVerifier.verify(idToken)
         val userId = authenticateExternalUser(externalUserInfo)
         return issueTokens(userId)
     }
@@ -193,12 +186,12 @@ class UserService(
     private fun save(user: User, passwordHash: String) {
         try {
             userRepository.save(user, passwordHash)
-        } catch (e: DataIntegrityViolationException) {
+        } catch (exception: DataIntegrityViolationException) {
             if (userRepository.existsByEmail(user.email)) {
                 log.debug("Concurrent registration race detected, translating to EmailAlreadyRegisteredException")
                 throw EmailAlreadyRegisteredException()
             }
-            throw e
+            throw exception
         }
     }
 }

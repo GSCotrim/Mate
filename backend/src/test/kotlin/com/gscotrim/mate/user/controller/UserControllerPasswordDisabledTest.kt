@@ -4,8 +4,6 @@ import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.security.JwtService
 import com.gscotrim.mate.user.business.UserService
 import com.gscotrim.mate.user.model.AuthTokens
-import com.gscotrim.mate.user.model.Platform
-import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -73,16 +71,16 @@ class UserControllerPasswordDisabledTest {
     }
 
     @Test
-    fun `google exchange is still reachable when password auth is disabled`() {
-        whenever(userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID)))
+    fun `google sign-in is still reachable when password auth is disabled`() {
+        whenever(userService.signInWithGoogle("token123"))
             .thenReturn(AuthTokens("issued.access.token", "issued.refresh.token"))
 
-        mockMvc.post("/api/v1/users/oauth/google/exchange") {
+        mockMvc.post("/api/v1/users/oauth/google") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"code": "auth-code", "codeVerifier": "verifier", "platform": "ANDROID"}"""
+            content = """{"idToken": "token123"}"""
         }.andExpect {
             status { isOk() }
         }
-        verify(userService).exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+        verify(userService).signInWithGoogle("token123")
     }
 }

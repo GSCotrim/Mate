@@ -15,14 +15,12 @@ import com.gscotrim.mate.user.model.ExternalAccount
 import com.gscotrim.mate.user.model.ExternalUserInfo
 import com.gscotrim.mate.user.model.Provider
 import com.gscotrim.mate.user.model.dto.LoginRequest
-import com.gscotrim.mate.user.model.dto.OAuthExchangeRequest
-import com.gscotrim.mate.user.model.Platform
 import com.gscotrim.mate.user.model.dto.RegistrationRequest
 import com.gscotrim.mate.user.model.User
 import com.gscotrim.mate.user.model.UserCredentials
 import com.gscotrim.mate.user.repository.ExternalAccountRepository
 import com.gscotrim.mate.user.repository.UserRepository
-import com.gscotrim.mate.user.security.ExternalIdentityExchanger
+import com.gscotrim.mate.user.security.ExternalIdentityVerifier
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -49,7 +47,7 @@ class UserServiceTest {
     private val refreshTokenService = mock<RefreshTokenService>()
     private val jwtService = mock<JwtService>()
     private val passwordEncoder = mock<PasswordEncoder>()
-    private val externalIdentityExchanger = mock<ExternalIdentityExchanger>()
+    private val externalIdentityVerifier = mock<ExternalIdentityVerifier>()
     private val userService =
         UserService(
             userRepository,
@@ -57,7 +55,7 @@ class UserServiceTest {
             refreshTokenService,
             jwtService,
             passwordEncoder,
-            externalIdentityExchanger,
+            externalIdentityVerifier,
         )
 
     private val userId = UUID.randomUUID()
@@ -152,7 +150,7 @@ class UserServiceTest {
             refreshTokenService,
             jwtService,
             encoder,
-            externalIdentityExchanger,
+            externalIdentityVerifier,
         )
         whenever(userRepository.getUserCredentialsBy(email)).thenReturn(null)
 
@@ -508,31 +506,31 @@ class UserServiceTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode issues tokens for existing identity without touching users`() {
+    fun `signInWithGoogle issues tokens for existing identity without touching users`() {
+        val idToken = "some.id.token"
         val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
-        whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
-            .thenReturn(externalInfo)
+        whenever(externalIdentityVerifier.verify(idToken)).thenReturn(externalInfo)
         whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(userId)
         whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
         whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
 
-        val tokens = userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+        val tokens = userService.signInWithGoogle(idToken)
 
         assertEquals(expectedTokens, tokens)
         verifyNoInteractions(userRepository)
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode provisions a new user when the identity is new`() {
+    fun `signInWithGoogle provisions a new user when the identity is new`() {
+        val idToken = "some.id.token"
         val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "new@example.com", "Giovanni")
-        whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
-            .thenReturn(externalInfo)
+        whenever(externalIdentityVerifier.verify(idToken)).thenReturn(externalInfo)
         whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("new@example.com")).thenReturn(false)
         whenever(jwtService.generateToken(any())).thenReturn(expectedToken)
         whenever(refreshTokenService.issue(any())).thenReturn(expectedRefreshToken)
 
-        val tokens = userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+        val tokens = userService.signInWithGoogle(idToken)
 
         assertEquals(expectedTokens, tokens)
         val userCaptor = argumentCaptor<User>()
@@ -541,49 +539,32 @@ class UserServiceTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode propagates EmailAlreadyRegisteredException without issuing tokens`() {
+    fun `signInWithGoogle propagates EmailAlreadyRegisteredException without issuing tokens`() {
+        val idToken = "some.id.token"
         val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
-        whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
-            .thenReturn(externalInfo)
+        whenever(externalIdentityVerifier.verify(idToken)).thenReturn(externalInfo)
         whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(null)
         whenever(userRepository.existsByEmail("user@example.com")).thenReturn(true)
 
         assertThrows<EmailAlreadyRegisteredException> {
-            userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
+            userService.signInWithGoogle(idToken)
         }
         verifyNoInteractions(jwtService)
         verify(refreshTokenService, never()).issue(any())
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode propagates OAuthExchangeFailedException from the client`() {
-        whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "bad-code", "verifier"))
-            .thenThrow(OAuthExchangeFailedException())
+    fun `signInWithGoogle propagates OAuthExchangeFailedException from the verifier`() {
+        val idToken = "bad.id.token"
+        whenever(externalIdentityVerifier.verify(idToken)).thenThrow(OAuthExchangeFailedException())
 
         assertThrows<OAuthExchangeFailedException> {
-            userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("bad-code", "verifier", Platform.ANDROID))
+            userService.signInWithGoogle(idToken)
         }
         verifyNoInteractions(userRepository)
         verifyNoInteractions(externalAccountRepository)
         verifyNoInteractions(jwtService)
         verify(refreshTokenService, never()).issue(any())
-    }
-
-    @Test
-    fun `exchangeGoogleAuthorizationCode calls Google before touching any repository`() {
-        val externalInfo = ExternalUserInfo(Provider.GOOGLE, "google-sub-1", "user@example.com", "Giovanni")
-        whenever(externalIdentityExchanger.exchange(Platform.ANDROID, "auth-code", "verifier"))
-            .thenReturn(externalInfo)
-        whenever(externalAccountRepository.findUserIdBy(Provider.GOOGLE, "google-sub-1")).thenReturn(userId)
-        whenever(jwtService.generateToken(userId)).thenReturn(expectedToken)
-        whenever(refreshTokenService.issue(userId)).thenReturn(expectedRefreshToken)
-
-        userService.exchangeGoogleAuthorizationCode(OAuthExchangeRequest("auth-code", "verifier", Platform.ANDROID))
-
-        val ordered = inOrder(externalIdentityExchanger, externalAccountRepository, userRepository, refreshTokenService)
-        ordered.verify(externalIdentityExchanger).exchange(Platform.ANDROID, "auth-code", "verifier")
-        ordered.verify(externalAccountRepository).findUserIdBy(Provider.GOOGLE, "google-sub-1")
-        verifyNoInteractions(userRepository)
     }
 
     @Test
@@ -611,22 +592,21 @@ class UserServiceTest {
     }
 
     @Test
-    fun `exchangeGoogleAuthorizationCode is @Transactional with REQUIRED propagation and read-write semantics`() {
+    fun `signInWithGoogle is @Transactional with REQUIRED propagation and read-write semantics`() {
         val method = UserService::class.java.getMethod(
-            "exchangeGoogleAuthorizationCode",
-            OAuthExchangeRequest::class.java,
+            "signInWithGoogle",
+            String::class.java,
         )
         val annotation = method.getAnnotation(org.springframework.transaction.annotation.Transactional::class.java)
-        assertNotNull(annotation, "exchangeGoogleAuthorizationCode must be @Transactional")
+        assertNotNull(annotation, "signInWithGoogle must be @Transactional")
         assertEquals(
             org.springframework.transaction.annotation.Propagation.REQUIRED,
             annotation.propagation,
-            "exchangeGoogleAuthorizationCode must use REQUIRED propagation so the inner @Transactional joins it",
+            "signInWithGoogle must use REQUIRED propagation so the inner @Transactional joins it",
         )
         assertFalse(
             annotation.readOnly,
-            "exchangeGoogleAuthorizationCode writes (user + refresh-token rows); must not be readOnly",
+            "signInWithGoogle writes (user + refresh-token rows); must not be readOnly",
         )
     }
-
 }

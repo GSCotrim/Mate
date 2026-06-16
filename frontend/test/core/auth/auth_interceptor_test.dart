@@ -196,7 +196,7 @@ void main() {
     verify(() => tokenStorage.clear()).called(1);
   });
 
-  test('does not refresh on a 401 from the google exchange endpoint',
+  test('does not refresh on a 401 from the google sign-in endpoint',
       () async {
     int refreshCalls = 0;
     bool authFailed = false;
@@ -215,12 +215,12 @@ void main() {
     );
 
     await expectLater(
-      dio.post<dynamic>('users/oauth/google/exchange'),
+      dio.post<dynamic>('users/oauth/google'),
       throwsA(isA<DioException>()),
     );
 
     expect(refreshCalls, 0);
     expect(authFailed, isFalse);
-    expect(adapter.countFor('users/oauth/google/exchange'), 1);
+    expect(adapter.countFor('users/oauth/google'), 1);
   });
 }

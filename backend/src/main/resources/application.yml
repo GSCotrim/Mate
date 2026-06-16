@@ -52,13 +52,9 @@ app:
     max-upload-bytes: ${MEDIA_MAX_UPLOAD_BYTES:8388608}
   oauth:
     google:
-      token-endpoint: ${GOOGLE_TOKEN_ENDPOINT:https://oauth2.googleapis.com/token}
-      android:
-        client-id: ${GOOGLE_ANDROID_CLIENT_ID:}
-        redirect-uri: ${GOOGLE_ANDROID_REDIRECT_URI:}
-      ios:
-        client-id: ${GOOGLE_IOS_CLIENT_ID:}
-        redirect-uri: ${GOOGLE_IOS_REDIRECT_URI:}
+      server-client-id: ${GOOGLE_SERVER_CLIENT_ID:}
+      allowed-azp-client-ids: ${GOOGLE_ALLOWED_AZP_CLIENT_IDS:}
+      jwk-set-uri: ${GOOGLE_JWK_SET_URI:https://www.googleapis.com/oauth2/v3/certs}
 
 springdoc:
   api-docs:
