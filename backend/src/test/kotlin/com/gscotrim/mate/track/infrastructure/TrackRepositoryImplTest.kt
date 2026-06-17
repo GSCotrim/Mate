@@ -101,4 +101,31 @@ class TrackRepositoryImplTest {
 
         assertEquals(false, result)
     }
+
+    @Test
+    fun `findAllOrdered delegates to findAllByOrderBySubjectIdAscOrderIndexAsc and maps entities to domain`() {
+        val subjectId1 = UUID.randomUUID()
+        val subjectId2 = UUID.randomUUID()
+        val id1 = UUID.randomUUID()
+        val id2 = UUID.randomUUID()
+        val jpa1 = TrackJpa(id = id1, subjectId = subjectId1, title = "Algebra", description = "Equations", orderIndex = 1)
+        val jpa2 = TrackJpa(id = id2, subjectId = subjectId2, title = "Mechanics", description = null, orderIndex = 1)
+        whenever(trackJpaRepository.findAllByOrderBySubjectIdAscOrderIndexAsc()).thenReturn(listOf(jpa1, jpa2))
+
+        val result = repository.findAllOrdered()
+
+        verify(trackJpaRepository).findAllByOrderBySubjectIdAscOrderIndexAsc()
+        assertEquals(2, result.size)
+        assertEquals(Track(id = id1, subjectId = subjectId1, title = "Algebra", description = "Equations", orderIndex = 1), result[0])
+        assertEquals(Track(id = id2, subjectId = subjectId2, title = "Mechanics", description = null, orderIndex = 1), result[1])
+    }
+
+    @Test
+    fun `findAllOrdered returns empty list when no tracks exist`() {
+        whenever(trackJpaRepository.findAllByOrderBySubjectIdAscOrderIndexAsc()).thenReturn(emptyList())
+
+        val result = repository.findAllOrdered()
+
+        assertEquals(emptyList<Track>(), result)
+    }
 }
