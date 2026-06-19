@@ -1,44 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/catalog_repository.dart';
+import '../domain/home_overview.dart';
 import '../domain/resume_target.dart';
-import '../domain/subject.dart';
 import '../domain/subject_overview.dart';
 import '../domain/track.dart';
-import '../domain/track_detail.dart';
 import '../domain/track_overview.dart';
 import '../domain/track_progress.dart';
 import 'catalog_providers.dart';
 
+final FutureProvider<HomeOverview> homeOverviewProvider =
+    FutureProvider<HomeOverview>((Ref ref) {
+  return ref.watch(catalogRepositoryProvider).fetchHomeOverview();
+});
+
 final FutureProvider<List<SubjectOverview>> subjectOverviewsProvider =
     FutureProvider<List<SubjectOverview>>((Ref ref) async {
-  final List<Subject> subjects = await ref.watch(subjectsProvider.future);
+  final HomeOverview homeOverview =
+      await ref.watch(homeOverviewProvider.future);
+  return homeOverview.subjects;
+});
 
-  final List<SubjectOverview> overviews = <SubjectOverview>[];
-  for (final Subject subject in subjects) {
-    final List<Track> tracks =
-        await ref.watch(tracksProvider(subject.id).future);
-
-    int? completed;
-    int? total;
-    if (tracks.isNotEmpty) {
-      final TrackProgress progress =
-          await ref.watch(trackProgressProvider(tracks.first.id).future);
-      if (progress.completedLessons > 0) {
-        completed = progress.completedLessons;
-        total = progress.totalLessons;
-      }
-    }
-
-    overviews.add(
-      SubjectOverview(
-        subject: subject,
-        trackCount: tracks.length,
-        completedLessons: completed,
-        totalLessons: total,
-      ),
-    );
-  }
-  return overviews;
+final FutureProvider<ResumeTarget?> resumeTargetProvider =
+    FutureProvider<ResumeTarget?>((Ref ref) async {
+  final HomeOverview homeOverview =
+      await ref.watch(homeOverviewProvider.future);
+  return homeOverview.resumeTarget;
 });
 
 final FutureProviderFamily<List<TrackOverview>, String> tracksOverviewProvider =
@@ -60,39 +47,4 @@ final FutureProviderFamily<List<TrackOverview>, String> tracksOverviewProvider =
     );
   }
   return overviews;
-});
-
-final FutureProvider<ResumeTarget?> resumeTargetProvider =
-    FutureProvider<ResumeTarget?>((Ref ref) async {
-  final List<Subject> subjects = await ref.watch(subjectsProvider.future);
-
-  for (final Subject subject in subjects) {
-    final List<Track> tracks =
-        await ref.watch(tracksProvider(subject.id).future);
-    if (tracks.isEmpty) {
-      continue;
-    }
-    final Track track = tracks.first;
-    final TrackProgress progress =
-        await ref.watch(trackProgressProvider(track.id).future);
-    if (progress.completedLessons <= 0 ||
-        progress.completedLessons >= progress.totalLessons) {
-      continue;
-    }
-    final TrackDetail detail =
-        await ref.watch(trackDetailProvider(track.id).future);
-    if (progress.completedLessons >= detail.lessons.length) {
-      continue;
-    }
-    final int currentIndex = progress.completedLessons;
-    return ResumeTarget(
-      subjectName: subject.name,
-      trackTitle: track.title,
-      lessonId: detail.lessons[currentIndex].id,
-      lessonTitle: detail.lessons[currentIndex].title,
-      completedLessons: progress.completedLessons,
-      totalLessons: progress.totalLessons,
-    );
-  }
-  return null;
 });

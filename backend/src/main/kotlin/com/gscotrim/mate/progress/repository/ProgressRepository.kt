@@ -9,4 +9,6 @@ interface ProgressRepository {
     fun countCompletedInTrack(userId: UUID, trackId: UUID): Int
 
     fun completionInstants(userId: UUID): List<Instant>
+
+    fun completedLessonsByTrackIds(userId: UUID, trackIds: Collection<UUID>): Map<UUID, Int>
 }

@@ -35,6 +35,11 @@ class LessonRepositoryImpl(
     override fun countByTrackId(trackId: UUID): Int =
         lessonJpaRepository.countByTrackId(trackId)
 
+    override fun totalLessonsByTrackIds(trackIds: Collection<UUID>): Map<UUID, Int> {
+        if (trackIds.isEmpty()) return emptyMap()
+        return lessonJpaRepository.countLessonsByTrackIds(trackIds).associate { it.trackId to it.count.toInt() }
+    }
+
     override fun findFullLesson(lessonId: UUID): FullLesson? {
         val lesson = lessonJpaRepository.findById(lessonId).orElse(null) ?: return null
         val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)

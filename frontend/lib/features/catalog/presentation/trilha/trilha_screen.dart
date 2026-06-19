@@ -21,6 +21,8 @@ class TrilhaScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<TrackDetail> detail =
         ref.watch(trackDetailProvider(trackId));
+    final AsyncValue<TrackProgress> progress =
+        ref.watch(trackProgressProvider(trackId));
 
     return Scaffold(
       key: const Key('track-trilha'),
@@ -32,8 +34,6 @@ class TrilhaScreen extends ConsumerWidget {
           isEmpty: (TrackDetail data) => data.lessons.isEmpty,
           empty: () => const _TrilhaEmpty(),
           data: (TrackDetail data) {
-            final AsyncValue<TrackProgress> progress =
-                ref.watch(trackProgressProvider(trackId));
             final int completed = progress.maybeWhen(
               data: (TrackProgress value) => value.completedLessons,
               orElse: () => 0,

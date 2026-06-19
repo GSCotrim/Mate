@@ -18,4 +18,7 @@ class TrackRepositoryImpl(
 
     override fun existsById(id: UUID): Boolean =
         trackJpaRepository.existsById(id)
+
+    override fun findAllOrdered(): List<Track> =
+        trackJpaRepository.findAllByOrderBySubjectIdAscOrderIndexAsc().map { it.toTrack() }
 }

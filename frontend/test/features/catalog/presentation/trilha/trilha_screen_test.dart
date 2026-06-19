@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,5 +100,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('track-empty')), findsOneWidget);
+  });
+
+  testWidgets(
+      'subscribes trackProgressProvider on first build — before detail resolves',
+      (WidgetTester tester) async {
+    var progressSubscribed = false;
+    final Completer<TrackDetail> detailCompleter = Completer<TrackDetail>();
+
+    await tester.pumpWidget(
+      _pump(<Override>[
+        trackDetailProvider(_trackId).overrideWith(
+          (Ref ref) => detailCompleter.future,
+        ),
+        trackProgressProvider(_trackId).overrideWith((Ref ref) async {
+          progressSubscribed = true;
+          return const TrackProgress(completedLessons: 1, totalLessons: 3);
+        }),
+      ]),
+    );
+
+    await tester.pump();
+
+    expect(progressSubscribed, isTrue,
+        reason: 'trackProgressProvider must be subscribed on the first build, '
+            'before trackDetailProvider resolves');
   });
 }

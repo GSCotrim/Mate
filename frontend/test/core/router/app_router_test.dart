@@ -8,6 +8,7 @@ import 'package:mate/core/auth/token_storage.dart';
 import 'package:mate/core/router/app_router.dart';
 import 'package:mate/core/theme/app_theme.dart';
 import 'package:mate/features/catalog/data/catalog_repository.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/subject_overview.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
@@ -31,12 +32,14 @@ Widget _appUnder(ProviderContainer container) {
   );
 }
 
-const List<SubjectOverview> _overviews = <SubjectOverview>[
-  SubjectOverview(
-    subject: Subject(id: 's1', name: 'Química'),
-    trackCount: 1,
-  ),
-];
+const HomeOverview _homeOverview = HomeOverview(
+  subjects: <SubjectOverview>[
+    SubjectOverview(
+      subject: Subject(id: 's1', name: 'Química'),
+      trackCount: 1,
+    ),
+  ],
+);
 
 void main() {
   late _MockAuthRepository repository;
@@ -50,8 +53,7 @@ void main() {
         tokenStorageProvider.overrideWithValue(tokenStorage),
         catalogRepositoryProvider.overrideWithValue(catalogRepository),
         streakProvider.overrideWith((Ref ref) async => null),
-        resumeTargetProvider.overrideWith((Ref ref) async => null),
-        subjectOverviewsProvider.overrideWith((Ref ref) async => _overviews),
+        homeOverviewProvider.overrideWith((Ref ref) async => _homeOverview),
       ],
     );
     addTearDown(container.dispose);

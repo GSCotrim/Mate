@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/mate_colors.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../../catalog/presentation/catalog_providers.dart';
+import '../../catalog/presentation/home_providers.dart';
+import '../../progress/presentation/streak_providers.dart';
 import '../data/lesson_repository.dart';
 import '../domain/full_lesson.dart';
 import '../domain/lesson_block.dart';
@@ -178,6 +180,8 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
       await ref.read(lessonRepositoryProvider).completeLesson(widget.lessonId);
       ref.invalidate(trackDetailProvider);
       ref.invalidate(trackProgressProvider);
+      ref.invalidate(streakProvider);
+      ref.invalidate(homeOverviewProvider);
       if (!mounted) {
         return;
       }

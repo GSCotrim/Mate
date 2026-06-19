@@ -6,7 +6,9 @@ import com.gscotrim.mate.lesson.model.Lesson
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
@@ -234,4 +236,32 @@ class LessonRepositoryImplTest {
         verify(lessonJpaRepository).countByTrackId(trackId)
         assertEquals(4, result)
     }
+
+    @Test
+    fun `totalLessonsByTrackIds returns empty map and skips query for empty input`() {
+        val result = repository.totalLessonsByTrackIds(emptyList())
+
+        assertEquals(emptyMap<UUID, Int>(), result)
+        verify(lessonJpaRepository, never()).countLessonsByTrackIds(any())
+    }
+
+    @Test
+    fun `totalLessonsByTrackIds maps projections to counts keyed by trackId`() {
+        val trackId1 = UUID.randomUUID()
+        val trackId2 = UUID.randomUUID()
+        whenever(lessonJpaRepository.countLessonsByTrackIds(listOf(trackId1, trackId2))).thenReturn(
+            listOf(lessonTrackCount(trackId1, 3), lessonTrackCount(trackId2, 1))
+        )
+
+        val result = repository.totalLessonsByTrackIds(listOf(trackId1, trackId2))
+
+        verify(lessonJpaRepository).countLessonsByTrackIds(listOf(trackId1, trackId2))
+        assertEquals(mapOf(trackId1 to 3, trackId2 to 1), result)
+    }
+
+    private fun lessonTrackCount(trackId: UUID, count: Long): LessonTrackCount =
+        object : LessonTrackCount {
+            override val trackId: UUID = trackId
+            override val count: Long = count
+        }
 }

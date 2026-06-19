@@ -2,6 +2,7 @@ package com.gscotrim.mate.progress.infrastructure
 
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface LessonProgressJpaRepository : JpaRepository<LessonProgressJpa, UUID> {
@@ -14,4 +15,15 @@ interface LessonProgressJpaRepository : JpaRepository<LessonProgressJpa, UUID> {
     fun countCompletedInTrack(userId: UUID, trackId: UUID): Int
 
     fun findAllByUserId(userId: UUID): List<LessonProgressJpa>
+
+    @Query("""
+        SELECT l.trackId AS trackId, COUNT(lp) AS count
+        FROM LessonProgressJpa lp JOIN LessonJpa l ON lp.lessonId = l.id
+        WHERE lp.userId = :userId AND l.trackId IN :trackIds
+        GROUP BY l.trackId
+    """)
+    fun countCompletedByTrackIds(
+        @Param("userId") userId: UUID,
+        @Param("trackIds") trackIds: Collection<UUID>
+    ): List<LessonProgressTrackCount>
 }

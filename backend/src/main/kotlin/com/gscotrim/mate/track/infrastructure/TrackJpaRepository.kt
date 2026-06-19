@@ -5,4 +5,6 @@ import java.util.UUID
 
 interface TrackJpaRepository : JpaRepository<TrackJpa, UUID> {
     fun findAllBySubjectIdOrderByOrderIndexAsc(subjectId: UUID): List<TrackJpa>
+
+    fun findAllByOrderBySubjectIdAscOrderIndexAsc(): List<TrackJpa>
 }

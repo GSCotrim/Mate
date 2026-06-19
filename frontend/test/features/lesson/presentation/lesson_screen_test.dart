@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
+import 'package:mate/features/catalog/domain/subject_overview.dart';
+import 'package:mate/features/catalog/presentation/home_providers.dart';
 import 'package:mate/features/lesson/data/lesson_repository.dart';
 import 'package:mate/features/lesson/domain/answer_result.dart';
 import 'package:mate/features/lesson/domain/exercise.dart';
@@ -12,6 +15,8 @@ import 'package:mate/features/lesson/presentation/lesson_providers.dart';
 import 'package:mate/features/lesson/presentation/lesson_screen.dart';
 import 'package:mate/features/lesson/presentation/widgets/mc_exercise.dart';
 import 'package:mate/features/lesson/presentation/widgets/written_exercise.dart';
+import 'package:mate/features/progress/domain/streak.dart';
+import 'package:mate/features/progress/presentation/streak_providers.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockLessonRepository extends Mock implements LessonRepository {}
@@ -372,5 +377,67 @@ void main() {
 
     expect(find.text('Química geral'), findsOneWidget);
     expect(find.text('ENEM'), findsOneWidget);
+  });
+
+  testWidgets('completing a lesson invalidates streakProvider and homeOverviewProvider',
+      (WidgetTester tester) async {
+    final List<String> invalidated = <String>[];
+
+    when(() => repository.completeLesson(_lessonId)).thenAnswer((_) async {});
+
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        lessonRepositoryProvider.overrideWithValue(repository),
+        lessonProvider(_lessonId).overrideWith(
+          (Ref ref) async => _lessonWith(const <LessonBlock>[
+            ContentBlock(contentMarkdown: 'Conteúdo.'),
+          ]),
+        ),
+        streakProvider.overrideWith((Ref ref) async =>
+            Streak(currentStreak: 3, longestStreak: 5)),
+        homeOverviewProvider.overrideWith((Ref ref) async =>
+            const HomeOverview(subjects: <SubjectOverview>[])),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.listen(
+      streakProvider,
+      (AsyncValue<Streak?>? prev, AsyncValue<Streak?> next) {
+        if (next.isLoading) {
+          invalidated.add('streak');
+        }
+      },
+      fireImmediately: false,
+    );
+    container.listen(
+      homeOverviewProvider,
+      (AsyncValue<HomeOverview>? prev, AsyncValue<HomeOverview> next) {
+        if (next.isLoading) {
+          invalidated.add('homeOverview');
+        }
+      },
+      fireImmediately: false,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    verify(() => repository.completeLesson(_lessonId)).called(1);
+    expect(invalidated, contains('streak'),
+        reason: 'streakProvider must be invalidated after completion');
+    expect(invalidated, contains('homeOverview'),
+        reason: 'homeOverviewProvider must be invalidated after completion');
   });
 }

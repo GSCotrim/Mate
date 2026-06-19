@@ -9,4 +9,6 @@ interface TrackRepository {
     fun findById(id: UUID): Track?
 
     fun existsById(id: UUID): Boolean
+
+    fun findAllOrdered(): List<Track>
 }

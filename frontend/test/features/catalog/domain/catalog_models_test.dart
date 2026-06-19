@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/lesson_summary.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/track.dart';
@@ -115,6 +116,72 @@ void main() {
 
       expect(progress.completedLessons, 3);
       expect(progress.totalLessons, 8);
+    });
+  });
+
+  group('HomeOverview.fromJson', () {
+    test('parses subjects with zero progress; completedLessons=0 means not started', () {
+      final HomeOverview overview = HomeOverview.fromJson(_json(<String, dynamic>{
+        'subjects': <dynamic>[
+          <String, dynamic>{
+            'id': 's1',
+            'name': 'Química',
+            'description': 'desc',
+            'trackCount': 3,
+            'completedLessons': 0,
+            'totalLessons': 10,
+          },
+        ],
+        'resumeTarget': null,
+      }));
+
+      expect(overview.subjects, hasLength(1));
+      expect(overview.subjects.first.subject.id, 's1');
+      expect(overview.subjects.first.subject.name, 'Química');
+      expect(overview.subjects.first.trackCount, 3);
+      expect(overview.subjects.first.completedLessons, 0);
+      expect(overview.subjects.first.totalLessons, 10);
+      expect(overview.subjects.first.inProgress, isFalse);
+      expect(overview.resumeTarget, isNull);
+    });
+
+    test('parses subjects with progress and a resumeTarget', () {
+      final HomeOverview overview = HomeOverview.fromJson(_json(<String, dynamic>{
+        'subjects': <dynamic>[
+          <String, dynamic>{
+            'id': 's1',
+            'name': 'Química',
+            'description': null,
+            'trackCount': 2,
+            'completedLessons': 3,
+            'totalLessons': 8,
+          },
+        ],
+        'resumeTarget': <String, dynamic>{
+          'subjectName': 'Química',
+          'trackTitle': 'Base',
+          'lessonId': 'l4',
+          'lessonTitle': 'Aula 4',
+          'completedLessons': 3,
+          'totalLessons': 8,
+        },
+      }));
+
+      expect(overview.subjects.first.completedLessons, 3);
+      expect(overview.subjects.first.totalLessons, 8);
+      expect(overview.resumeTarget, isNotNull);
+      expect(overview.resumeTarget!.lessonId, 'l4');
+      expect(overview.resumeTarget!.trackTitle, 'Base');
+    });
+
+    test('parses an empty subjects list with null resumeTarget', () {
+      final HomeOverview overview = HomeOverview.fromJson(_json(<String, dynamic>{
+        'subjects': <dynamic>[],
+        'resumeTarget': null,
+      }));
+
+      expect(overview.subjects, isEmpty);
+      expect(overview.resumeTarget, isNull);
     });
   });
 }

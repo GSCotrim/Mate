@@ -1,5 +1,6 @@
 package com.gscotrim.mate.progress.infrastructure
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.mockito.kotlin.any
@@ -78,4 +79,35 @@ class ProgressRepositoryImplTest {
         verify(jpaRepository).findAllByUserId(userId)
         assert(result == listOf(instant1, instant2))
     }
+
+    @Test
+    fun `completedLessonsByTrackIds returns empty map and skips query for empty input`() {
+        val userId = UUID.randomUUID()
+
+        val result = repository.completedLessonsByTrackIds(userId, emptyList())
+
+        assertEquals(emptyMap<UUID, Int>(), result)
+        verify(jpaRepository, never()).countCompletedByTrackIds(any(), any())
+    }
+
+    @Test
+    fun `completedLessonsByTrackIds maps projections to counts keyed by trackId`() {
+        val userId = UUID.randomUUID()
+        val trackId1 = UUID.randomUUID()
+        val trackId2 = UUID.randomUUID()
+        whenever(jpaRepository.countCompletedByTrackIds(userId, listOf(trackId1, trackId2))).thenReturn(
+            listOf(lessonProgressTrackCount(trackId1, 2), lessonProgressTrackCount(trackId2, 5))
+        )
+
+        val result = repository.completedLessonsByTrackIds(userId, listOf(trackId1, trackId2))
+
+        verify(jpaRepository).countCompletedByTrackIds(userId, listOf(trackId1, trackId2))
+        assertEquals(mapOf(trackId1 to 2, trackId2 to 5), result)
+    }
+
+    private fun lessonProgressTrackCount(trackId: UUID, count: Long): LessonProgressTrackCount =
+        object : LessonProgressTrackCount {
+            override val trackId: UUID = trackId
+            override val count: Long = count
+        }
 }
