@@ -171,7 +171,7 @@ class _OfensivaContent extends StatelessWidget {
                           text: '${streak.longestStreak} dias',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        const TextSpan(text: '. Falta pouco!'),
+                        const TextSpan(text: '. Continue assim!'),
                       ],
                     ),
                   ),
