@@ -91,6 +91,11 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleInvalidAnswer(ex: InvalidAnswerException) = ErrorResponse(ex.message ?: "Invalid answer.")
 
+    @ExceptionHandler(BlockNotInLessonException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleBlockNotInLesson(ex: BlockNotInLessonException) =
+        ErrorResponse(ex.message ?: "Block does not belong to lesson.")
+
     @ExceptionHandler(InvalidMediaRequestException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun handleInvalidMediaRequest(ex: InvalidMediaRequestException) =

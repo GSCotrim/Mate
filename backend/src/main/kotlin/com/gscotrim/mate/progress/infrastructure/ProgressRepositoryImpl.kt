@@ -24,6 +24,9 @@ class ProgressRepositoryImpl(
         }
     }
 
+    override fun isCompleted(userId: UUID, lessonId: UUID): Boolean =
+        lessonProgressJpaRepository.existsByUserIdAndLessonId(userId, lessonId)
+
     override fun countCompletedInTrack(userId: UUID, trackId: UUID): Int =
         lessonProgressJpaRepository.countCompletedInTrack(userId, trackId)
 
