@@ -17,9 +17,11 @@ object LessonPositionProjector {
         completed: Boolean
     ): LessonPositionResponse {
         val total = orderedBlockIds.size
-        val index = storedBlockId?.let { orderedBlockIds.indexOf(it) } ?: -1
+        val storedIndex = storedBlockId
+            ?.takeIf { it in orderedBlockIds }
+            ?.let { orderedBlockIds.indexOf(it) }
 
-        if (index < 0) {
+        if (storedIndex == null) {
             return LessonPositionResponse(
                 resumeBlockId = null,
                 blocksReached = 0,
@@ -28,7 +30,7 @@ object LessonPositionProjector {
             )
         }
 
-        val blocksReached = index + 1
+        val blocksReached = storedIndex + 1
         val blockPercent = (blocksReached * PERCENT_SCALE / total).roundToInt()
         val percent = if (completed) COMPLETE_PERCENT else min(blockPercent, MAX_INCOMPLETE_PERCENT)
 

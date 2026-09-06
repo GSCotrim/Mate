@@ -21,14 +21,15 @@ class LessonPositionService(
     @Transactional
     fun recordReached(userId: UUID, lessonId: UUID, blockId: UUID) {
         val orderedBlockIds = orderedBlockIds(lessonId)
+        if (blockId !in orderedBlockIds) throw BlockNotInLessonException(blockId, lessonId)
         val incomingIndex = orderedBlockIds.indexOf(blockId)
-        if (incomingIndex < 0) throw BlockNotInLessonException(blockId, lessonId)
 
         val storedIndex = lessonPositionRepository.find(userId, lessonId)
-            ?.let { orderedBlockIds.indexOf(it.blockId) }
-            ?: -1
+            ?.blockId
+            ?.takeIf { it in orderedBlockIds }
+            ?.let { orderedBlockIds.indexOf(it) }
 
-        if (incomingIndex > storedIndex) {
+        if (storedIndex == null || incomingIndex > storedIndex) {
             lessonPositionRepository.upsert(userId, lessonId, blockId)
         }
     }
