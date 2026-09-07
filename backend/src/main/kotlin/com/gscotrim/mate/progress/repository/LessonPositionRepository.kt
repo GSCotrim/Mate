@@ -1,0 +1,10 @@
+package com.gscotrim.mate.progress.repository
+
+import com.gscotrim.mate.progress.model.StoredLessonPosition
+import java.util.UUID
+
+interface LessonPositionRepository {
+    fun find(userId: UUID, lessonId: UUID): StoredLessonPosition?
+
+    fun upsert(userId: UUID, lessonId: UUID, blockId: UUID)
+}

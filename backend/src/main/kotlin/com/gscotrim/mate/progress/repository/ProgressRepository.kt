@@ -6,6 +6,8 @@ import java.util.UUID
 interface ProgressRepository {
     fun recordCompletion(userId: UUID, lessonId: UUID)
 
+    fun isCompleted(userId: UUID, lessonId: UUID): Boolean
+
     fun countCompletedInTrack(userId: UUID, trackId: UUID): Int
 
     fun completionInstants(userId: UUID): List<Instant>

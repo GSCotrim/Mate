@@ -19,9 +19,9 @@ fun FullLesson.toResponse(media: List<MediaRef>): LessonResponse =
 
 fun LessonBlock.toResponse(): LessonBlockResponse =
     when (type) {
-        BlockType.CONTENT -> ContentBlockResponse(contentMarkdown!!)
-        BlockType.EXERCISE -> ExerciseBlockResponse(exercise!!.toResponse())
-        BlockType.EXERCISE_PLACEHOLDER -> ExercisePlaceholderBlockResponse()
+        BlockType.CONTENT -> ContentBlockResponse(id, contentMarkdown!!)
+        BlockType.EXERCISE -> ExerciseBlockResponse(id, exercise!!.toResponse())
+        BlockType.EXERCISE_PLACEHOLDER -> ExercisePlaceholderBlockResponse(id)
     }
 
 fun Exercise.toResponse(): ExerciseResponse =

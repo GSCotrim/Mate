@@ -47,6 +47,7 @@ class LessonReadIntegrationTest {
             jsonPath("$.title") { value("Introduction to Algebra") }
             jsonPath("$.blocks.length()") { value(3) }
             jsonPath("$.blocks[0].type") { value("CONTENT") }
+            jsonPath("$.blocks[0].id") { value("f6f6f6f6-f6f6-f6f6-f6f6-f6f6f6f6f6f6") }
             jsonPath("$.blocks[0].contentMarkdown") { value("# Welcome to Algebra") }
             jsonPath("$.blocks[1].type") { value("EXERCISE") }
             jsonPath("$.blocks[1].exercise.type") { value("MULTIPLE_CHOICE") }
