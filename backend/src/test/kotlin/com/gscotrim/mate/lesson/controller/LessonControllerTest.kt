@@ -144,9 +144,12 @@ class LessonControllerTest {
             jsonPath("$.tags[1]") { value("intro") }
             jsonPath("$.blocks.length()") { value(3) }
             jsonPath("$.blocks[0].type") { value("CONTENT") }
+            jsonPath("$.blocks[0].id") { value(contentBlockId.toString()) }
             jsonPath("$.blocks[0].contentMarkdown") { value("# Introduction\nSome content here.") }
             jsonPath("$.blocks[1].type") { value("EXERCISE") }
+            jsonPath("$.blocks[1].id") { value(mcBlockId.toString()) }
             jsonPath("$.blocks[2].type") { value("EXERCISE") }
+            jsonPath("$.blocks[2].id") { value(writtenBlockId.toString()) }
         }
     }
 
