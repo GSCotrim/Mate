@@ -25,8 +25,13 @@ void main() {
           'id': 'l1',
           'title': 'Ligações',
           'blocks': <dynamic>[
-            <String, dynamic>{'type': 'CONTENT', 'contentMarkdown': 'Hi'},
             <String, dynamic>{
+              'id': 'blk-0',
+              'type': 'CONTENT',
+              'contentMarkdown': 'Hi',
+            },
+            <String, dynamic>{
+              'id': 'blk-1',
               'type': 'EXERCISE',
               'exercise': <String, dynamic>{
                 'id': 'e1',

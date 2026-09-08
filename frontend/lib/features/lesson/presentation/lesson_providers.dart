@@ -1,14 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/lesson_position_repository.dart';
 import '../data/lesson_repository.dart';
 import '../domain/answer_result.dart';
 import '../domain/full_lesson.dart';
+import '../domain/lesson_position.dart';
 import 'answer_state.dart';
 import 'lesson_step_state.dart';
 
 final FutureProviderFamily<FullLesson, String> lessonProvider =
     FutureProvider.family<FullLesson, String>((Ref ref, String id) {
   return ref.watch(lessonRepositoryProvider).fetchLesson(id);
+});
+
+final FutureProviderFamily<LessonPosition, String> lessonPositionProvider =
+    FutureProvider.family<LessonPosition, String>((Ref ref, String id) {
+  return ref.watch(lessonPositionRepositoryProvider).fetchPosition(id);
 });
 
 class AnswerController extends FamilyNotifier<AnswerState, String> {
@@ -80,6 +87,17 @@ class LessonStepController extends FamilyNotifier<LessonStepState, String> {
       currentIndex: next,
       furthestUnlocked:
           next > state.furthestUnlocked ? next : state.furthestUnlocked,
+    );
+  }
+
+  void resumeTo(int index) {
+    if (index <= state.currentIndex) {
+      return;
+    }
+    state = state.copyWith(
+      currentIndex: index,
+      furthestUnlocked:
+          index > state.furthestUnlocked ? index : state.furthestUnlocked,
     );
   }
 }

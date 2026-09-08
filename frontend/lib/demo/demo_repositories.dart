@@ -8,12 +8,14 @@ import '../features/catalog/domain/subject.dart';
 import '../features/catalog/domain/track.dart';
 import '../features/catalog/domain/track_detail.dart';
 import '../features/catalog/domain/track_progress.dart';
+import '../features/lesson/data/lesson_position_repository.dart';
 import '../features/lesson/data/lesson_repository.dart';
 import '../features/lesson/domain/answer_result.dart';
 import '../features/lesson/domain/exercise.dart';
 import '../features/lesson/domain/exercise_option.dart';
 import '../features/lesson/domain/full_lesson.dart';
 import '../features/lesson/domain/lesson_block.dart';
+import '../features/lesson/domain/lesson_position.dart';
 import '../features/lesson/domain/media_ref.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/profile/domain/user_profile.dart';
@@ -256,7 +258,7 @@ class FakeLessonRepository extends LessonRepository {
       id: id,
       title: 'Em breve',
       blocks: const <LessonBlock>[
-        ContentBlock(contentMarkdown: 'Conteúdo em breve.'),
+        ContentBlock(id: 'em-breve-0', contentMarkdown: 'Conteúdo em breve.'),
       ],
     );
   }
@@ -288,6 +290,18 @@ class FakeLessonRepository extends LessonRepository {
 
   @override
   Future<void> completeLesson(String id) async {}
+}
+
+class FakeLessonPositionRepository extends LessonPositionRepository {
+  FakeLessonPositionRepository() : super(apiClient: ApiClient());
+
+  @override
+  Future<LessonPosition> fetchPosition(String lessonId) async {
+    return const LessonPosition.notStarted();
+  }
+
+  @override
+  Future<void> reportReached(String lessonId, String blockId) async {}
 }
 
 class FakeProgressRepository extends ProgressRepository {
@@ -356,6 +370,7 @@ class _DemoExercise {
 
   ExerciseBlock toExerciseBlock() {
     return ExerciseBlock(
+      id: id,
       exercise: Exercise(
         id: id,
         type: ExerciseType.multipleChoice,
@@ -597,7 +612,7 @@ final FullLesson _aula1Lesson = FullLesson(
     'O átomo tem prótons, nêutrons e elétrons — e Z e A vêm dessas contagens.',
   ],
   blocks: <LessonBlock>[
-    ContentBlock(contentMarkdown: r'''## Para começar
+    ContentBlock(id: 'aula1-c0', contentMarkdown: r'''## Para começar
 
 **Água pura e água potável são a mesma coisa?**
 
@@ -607,7 +622,7 @@ final FullLesson _aula1Lesson = FullLesson(
 
 Essa distinção — **substância pura** versus **mistura** — é o tema central desta aula.
 '''),
-    ContentBlock(contentMarkdown: r'''## Matéria
+    ContentBlock(id: 'aula1-c1', contentMarkdown: r'''## Matéria
 
 **Matéria é tudo que tem massa e ocupa espaço.** Qualquer coisa que você possa tocar, pesar ou medir. Luz e calor não são matéria — não têm massa.
 
@@ -621,7 +636,7 @@ Os três estados físicos:
 
 A água é o único exemplo cotidiano que existe nos três estados — por isso aparece muito no ENEM.
 '''),
-    ContentBlock(contentMarkdown: r'''## Substâncias e misturas
+    ContentBlock(id: 'aula1-c2', contentMarkdown: r'''## Substâncias e misturas
 
 Toda matéria é feita de substâncias. A questão é: **quantas, e como estão combinadas?**
 
@@ -639,7 +654,7 @@ Toda matéria é feita de substâncias. A questão é: **quantas, e como estão 
 '''),
     _exUfmg.toExerciseBlock(),
     _exUel.toExerciseBlock(),
-    ContentBlock(contentMarkdown: r'''## Separação de misturas
+    ContentBlock(id: 'aula1-c3', contentMarkdown: r'''## Separação de misturas
 
 Se uma mistura pode ser separada, cada técnica explora uma **propriedade diferente** dos componentes.
 
@@ -648,7 +663,7 @@ Se uma mistura pode ser separada, cada técnica explora uma **propriedade difere
 - **Destilação** — aquece até o componente mais **volátil** virar vapor, depois condensa. *Ex.: água pura a partir do mar, refino do petróleo.*
 - **Evaporação** — elimina o solvente líquido por aquecimento, recuperando o soluto sólido. *Ex.: sal extraído da água do mar nas salinas.*
 '''),
-    ContentBlock(contentMarkdown: r'''## Outros métodos de separação
+    ContentBlock(id: 'aula1-c4', contentMarkdown: r'''## Outros métodos de separação
 
 Aparecem em contextos específicos — sobretudo em questões ambientais e de saúde.
 
@@ -659,7 +674,7 @@ Aparecem em contextos específicos — sobretudo em questões ambientais e de sa
     _exEnem2020.toExerciseBlock(),
     _exEnem2019.toExerciseBlock(),
     _exVunesp.toExerciseBlock(),
-    ContentBlock(contentMarkdown: r'''## Átomos e tabela periódica
+    ContentBlock(id: 'aula1-c5', contentMarkdown: r'''## Átomos e tabela periódica
 
 As substâncias são feitas de **átomos**. Cada elemento tem um tipo único de átomo — e a tabela periódica é o mapa desses elementos.
 
@@ -693,7 +708,7 @@ A = Z + N        N = A − Z
 '''),
     _exFuvest.toExerciseBlock(),
     _exUnitins.toExerciseBlock(),
-    ContentBlock(contentMarkdown: r'''## O que vimos
+    ContentBlock(id: 'aula1-c6', contentMarkdown: r'''## O que vimos
 
 - **Matéria:** tem massa e ocupa espaço, em três estados físicos.
 - **Substâncias puras** (simples e compostas) × **misturas** (homogêneas e heterogêneas).

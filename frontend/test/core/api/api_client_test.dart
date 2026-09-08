@@ -185,6 +185,26 @@ void main() {
       expect(captured.method, 'POST');
     });
 
+    test('relative path resolves under the /api/v1 base for put', () async {
+      late RequestOptions captured;
+      final Dio dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((RequestOptions options) {
+        captured = options;
+        return _jsonResponse(204, <String, dynamic>{});
+      });
+      final ApiClient client = ApiClient(dio: dio);
+
+      await client.put('lessons/abc/position', body: <String, dynamic>{
+        'blockId': 'b1',
+      });
+
+      expect(
+        captured.uri.toString(),
+        'http://10.0.2.2:8080/api/v1/lessons/abc/position',
+      );
+      expect(captured.method, 'PUT');
+    });
+
     test('nested relative path with query resolves correctly', () async {
       late RequestOptions captured;
       final Dio dio = Dio();

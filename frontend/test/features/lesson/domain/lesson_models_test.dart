@@ -3,12 +3,14 @@ import 'package:mate/features/lesson/domain/answer_result.dart';
 import 'package:mate/features/lesson/domain/exercise.dart';
 import 'package:mate/features/lesson/domain/full_lesson.dart';
 import 'package:mate/features/lesson/domain/lesson_block.dart';
+import 'package:mate/features/lesson/domain/lesson_position.dart';
 import 'package:mate/features/lesson/domain/media_ref.dart';
 
 void main() {
   group('LessonBlock.fromJson', () {
     test('parses a CONTENT block', () {
       final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'blk-0',
         'type': 'CONTENT',
         'contentMarkdown': r'Water is $H_2O$.',
       };
@@ -21,6 +23,7 @@ void main() {
 
     test('parses an EXERCISE block with a MULTIPLE_CHOICE exercise', () {
       final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'blk-0',
         'type': 'EXERCISE',
         'exercise': <String, dynamic>{
           'id': 'e1',
@@ -44,6 +47,7 @@ void main() {
 
     test('parses an EXERCISE_PLACEHOLDER block', () {
       final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'blk-0',
         'type': 'EXERCISE_PLACEHOLDER',
       };
 
@@ -53,9 +57,31 @@ void main() {
     });
 
     test('throws on an unknown block type', () {
-      final Map<String, dynamic> json = <String, dynamic>{'type': 'WAT'};
+      final Map<String, dynamic> json = <String, dynamic>{
+        'id': 'blk-0',
+        'type': 'WAT',
+      };
 
       expect(() => LessonBlock.fromJson(json), throwsArgumentError);
+    });
+
+    test('LessonBlock.fromJson parses the block id', () {
+      final LessonBlock block = LessonBlock.fromJson(<String, dynamic>{
+        'id': 'b-1',
+        'type': 'CONTENT',
+        'contentMarkdown': 'Hi',
+      });
+      expect(block.id, 'b-1');
+      expect(block, isA<ContentBlock>());
+    });
+
+    test('LessonBlock.fromJson parses a placeholder id', () {
+      final LessonBlock block = LessonBlock.fromJson(<String, dynamic>{
+        'id': 'b-2',
+        'type': 'EXERCISE_PLACEHOLDER',
+      });
+      expect(block.id, 'b-2');
+      expect(block, isA<ExercisePlaceholderBlock>());
     });
   });
 
@@ -120,8 +146,13 @@ void main() {
         'title': 'Ligações químicas',
         'description': null,
         'blocks': <dynamic>[
-          <String, dynamic>{'type': 'CONTENT', 'contentMarkdown': 'Intro'},
           <String, dynamic>{
+            'id': 'blk-0',
+            'type': 'CONTENT',
+            'contentMarkdown': 'Intro',
+          },
+          <String, dynamic>{
+            'id': 'blk-1',
             'type': 'EXERCISE',
             'exercise': <String, dynamic>{
               'id': 'e1',
@@ -210,6 +241,38 @@ void main() {
       final FullLesson lesson = FullLesson.fromJson(json);
 
       expect(lesson.tags, isEmpty);
+    });
+  });
+
+  group('LessonPosition.fromJson', () {
+    test('LessonPosition.fromJson parses the payload', () {
+      final LessonPosition p = LessonPosition.fromJson(<String, dynamic>{
+        'resumeBlockId': 'b3',
+        'blocksReached': 3,
+        'totalBlocks': 5,
+        'percent': 60,
+      });
+      expect(p.resumeBlockId, 'b3');
+      expect(p.blocksReached, 3);
+      expect(p.totalBlocks, 5);
+      expect(p.percent, 60);
+    });
+
+    test('LessonPosition.fromJson defaults missing fields', () {
+      final LessonPosition p =
+          LessonPosition.fromJson(<String, dynamic>{});
+      expect(p.resumeBlockId, isNull);
+      expect(p.blocksReached, 0);
+      expect(p.totalBlocks, 0);
+      expect(p.percent, 0);
+    });
+
+    test('LessonPosition.notStarted is empty', () {
+      const LessonPosition p = LessonPosition.notStarted();
+      expect(p.resumeBlockId, isNull);
+      expect(p.blocksReached, 0);
+      expect(p.totalBlocks, 0);
+      expect(p.percent, 0);
     });
   });
 }

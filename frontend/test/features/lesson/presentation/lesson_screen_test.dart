@@ -5,12 +5,14 @@ import 'package:mate/core/theme/app_theme.dart';
 import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/subject_overview.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
+import 'package:mate/features/lesson/data/lesson_position_repository.dart';
 import 'package:mate/features/lesson/data/lesson_repository.dart';
 import 'package:mate/features/lesson/domain/answer_result.dart';
 import 'package:mate/features/lesson/domain/exercise.dart';
 import 'package:mate/features/lesson/domain/exercise_option.dart';
 import 'package:mate/features/lesson/domain/full_lesson.dart';
 import 'package:mate/features/lesson/domain/lesson_block.dart';
+import 'package:mate/features/lesson/domain/lesson_position.dart';
 import 'package:mate/features/lesson/presentation/lesson_providers.dart';
 import 'package:mate/features/lesson/presentation/lesson_screen.dart';
 import 'package:mate/features/lesson/presentation/widgets/mc_exercise.dart';
@@ -20,6 +22,15 @@ import 'package:mate/features/progress/presentation/streak_providers.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockLessonRepository extends Mock implements LessonRepository {}
+
+class _MockLessonPositionRepository extends Mock
+    implements LessonPositionRepository {}
+
+LessonPositionRepository _stubbedPositionRepo() {
+  final _MockLessonPositionRepository repo = _MockLessonPositionRepository();
+  when(() => repo.reportReached(any(), any())).thenAnswer((_) async {});
+  return repo;
+}
 
 const String _lessonId = 'l1';
 
@@ -45,11 +56,23 @@ FullLesson _lessonWith(List<LessonBlock> blocks) => FullLesson(
       blocks: blocks,
     );
 
+FullLesson _lessonWithBlocks() => _lessonWith(
+      const <LessonBlock>[
+        ContentBlock(id: 'blk-0', contentMarkdown: 'Bloco zero'),
+        ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+        ContentBlock(id: 'blk-2', contentMarkdown: 'Bloco dois'),
+        ContentBlock(id: 'blk-3', contentMarkdown: 'Bloco três'),
+      ],
+    );
+
 Widget _pump(_MockLessonRepository repository, FullLesson lesson) {
   return ProviderScope(
     overrides: <Override>[
       lessonRepositoryProvider.overrideWithValue(repository),
       lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+      lessonPositionProvider(_lessonId)
+          .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+      lessonPositionRepositoryProvider.overrideWithValue(_stubbedPositionRepo()),
     ],
     child: MaterialApp(
       theme: buildMateTheme(),
@@ -61,8 +84,187 @@ Widget _pump(_MockLessonRepository repository, FullLesson lesson) {
 void main() {
   late _MockLessonRepository repository;
 
+  setUpAll(() => registerFallbackValue(''));
+
   setUp(() {
     repository = _MockLessonRepository();
+  });
+
+  testWidgets('resumes at the furthest reached block',
+      (WidgetTester tester) async {
+    final FullLesson lesson = _lessonWithBlocks();
+    final LessonPositionRepository positionRepo = _stubbedPositionRepo();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+          lessonPositionProvider(_lessonId).overrideWith(
+            (Ref ref) async => const LessonPosition(
+              resumeBlockId: 'blk-2',
+              blocksReached: 3,
+              totalBlocks: 4,
+              percent: 75,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/4'), findsOneWidget);
+    expect(find.text('Bloco dois'), findsOneWidget);
+    expect(find.text('Bloco zero'), findsNothing);
+    verifyNever(() => positionRepo.reportReached(any(), any()));
+  });
+
+  testWidgets('reports the reached block on advance',
+      (WidgetTester tester) async {
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    final FullLesson lesson = _lessonWithBlocks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), 'blk-0'));
+    verifyNoMoreInteractions(positionRepo);
+  });
+
+  testWidgets('reports the reached block on placeholder advance',
+      (WidgetTester tester) async {
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    final FullLesson lesson = _lessonWith(const <LessonBlock>[
+      ExercisePlaceholderBlock(id: 'blk-0'),
+      ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-placeholder-continue')));
+    await tester.pumpAndSettle();
+
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), 'blk-0'));
+  });
+
+  testWidgets('reports the reached block on exercise advance',
+      (WidgetTester tester) async {
+    when(() => repository.submitAnswer('e1', optionId: 'o2')).thenAnswer(
+      (_) async => const AnswerResult(
+        correct: true,
+        explanation: 'Compartilham elétrons.',
+      ),
+    );
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    final FullLesson lesson = _lessonWith(const <LessonBlock>[
+      ExerciseBlock(id: 'blk-0', exercise: _mcExercise),
+      ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('mc-option-o2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('verdict-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('verdict-continue')));
+    await tester.pumpAndSettle();
+
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), 'blk-0'));
+  });
+
+  testWidgets('resumes at block 0 when the stored block is gone',
+      (WidgetTester tester) async {
+    final FullLesson lesson = _lessonWithBlocks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId).overrideWith(
+            (Ref ref) async => const LessonPosition(
+              resumeBlockId: 'blk-deleted',
+              blocksReached: 2,
+              totalBlocks: 4,
+              percent: 50,
+            ),
+          ),
+          lessonPositionRepositoryProvider
+              .overrideWithValue(_stubbedPositionRepo()),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/4'), findsOneWidget);
+    expect(find.text('Bloco zero'), findsOneWidget);
   });
 
   testWidgets('renders the first block as a card with a progress indicator',
@@ -71,8 +273,8 @@ void main() {
       _pump(
         repository,
         _lessonWith(const <LessonBlock>[
-          ContentBlock(contentMarkdown: 'Introdução às ligações.'),
-          ExerciseBlock(exercise: _mcExercise),
+          ContentBlock(id: 'blk-0', contentMarkdown: 'Introdução às ligações.'),
+          ExerciseBlock(id: 'blk-1', exercise: _mcExercise),
         ]),
       ),
     );
@@ -94,8 +296,8 @@ void main() {
       _pump(
         repository,
         _lessonWith(const <LessonBlock>[
-          ContentBlock(contentMarkdown: 'Introdução às ligações.'),
-          ExerciseBlock(exercise: _mcExercise),
+          ContentBlock(id: 'blk-0', contentMarkdown: 'Introdução às ligações.'),
+          ExerciseBlock(id: 'blk-1', exercise: _mcExercise),
         ]),
       ),
     );
@@ -130,8 +332,8 @@ void main() {
       _pump(
         repository,
         _lessonWith(const <LessonBlock>[
-          ExerciseBlock(exercise: _mcExercise),
-          ContentBlock(contentMarkdown: 'Resumo final.'),
+          ExerciseBlock(id: 'blk-0', exercise: _mcExercise),
+          ContentBlock(id: 'blk-1', contentMarkdown: 'Resumo final.'),
         ]),
       ),
     );
@@ -178,8 +380,8 @@ void main() {
       _pump(
         repository,
         _lessonWith(const <LessonBlock>[
-          ContentBlock(contentMarkdown: 'Primeira.'),
-          ContentBlock(contentMarkdown: 'Segunda.'),
+          ContentBlock(id: 'blk-0', contentMarkdown: 'Primeira.'),
+          ContentBlock(id: 'blk-1', contentMarkdown: 'Segunda.'),
         ]),
       ),
     );
@@ -211,7 +413,9 @@ void main() {
       _pump(
         repository,
         _lessonWith(
-          const <LessonBlock>[ExerciseBlock(exercise: _writtenExercise)],
+          const <LessonBlock>[
+            ExerciseBlock(id: 'blk-0', exercise: _writtenExercise),
+          ],
         ),
       ),
     );
@@ -255,7 +459,9 @@ void main() {
       _pump(
         repository,
         _lessonWith(
-          const <LessonBlock>[ExerciseBlock(exercise: markdownExercise)],
+          const <LessonBlock>[
+            ExerciseBlock(id: 'blk-0', exercise: markdownExercise),
+          ],
         ),
       ),
     );
@@ -290,7 +496,7 @@ void main() {
           title: 'Ligações químicas',
           summary: <String>['Ponto um do resumo.', 'Ponto dois do resumo.'],
           blocks: <LessonBlock>[
-            ContentBlock(contentMarkdown: 'Conteúdo da aula.'),
+            ContentBlock(id: 'blk-0', contentMarkdown: 'Conteúdo da aula.'),
           ],
         ),
       ),
@@ -315,13 +521,28 @@ void main() {
       'reaching the end and tapping "Concluir aula" calls completeLesson',
       (WidgetTester tester) async {
     when(() => repository.completeLesson(_lessonId)).thenAnswer((_) async {});
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
 
     await tester.pumpWidget(
-      _pump(
-        repository,
-        _lessonWith(const <LessonBlock>[
-          ContentBlock(contentMarkdown: 'Resumo.'),
-        ]),
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith(
+            (Ref ref) async => _lessonWith(const <LessonBlock>[
+              ContentBlock(id: 'blk-0', contentMarkdown: 'Resumo.'),
+            ]),
+          ),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -331,6 +552,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => repository.completeLesson(_lessonId)).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), any()));
   });
 
   testWidgets('exercise as last block: correct answer completes the lesson',
@@ -346,7 +568,9 @@ void main() {
     await tester.pumpWidget(
       _pump(
         repository,
-        _lessonWith(const <LessonBlock>[ExerciseBlock(exercise: _mcExercise)]),
+        _lessonWith(
+          const <LessonBlock>[ExerciseBlock(id: 'blk-0', exercise: _mcExercise)],
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -368,7 +592,7 @@ void main() {
       title: 'Ligações químicas',
       tags: <String>['Química geral', 'ENEM'],
       blocks: <LessonBlock>[
-        ContentBlock(contentMarkdown: 'Introdução às ligações.'),
+        ContentBlock(id: 'blk-0', contentMarkdown: 'Introdução às ligações.'),
       ],
     );
 
@@ -390,13 +614,17 @@ void main() {
         lessonRepositoryProvider.overrideWithValue(repository),
         lessonProvider(_lessonId).overrideWith(
           (Ref ref) async => _lessonWith(const <LessonBlock>[
-            ContentBlock(contentMarkdown: 'Conteúdo.'),
+            ContentBlock(id: 'blk-0', contentMarkdown: 'Conteúdo.'),
           ]),
         ),
         streakProvider.overrideWith((Ref ref) async =>
             Streak(currentStreak: 3, longestStreak: 5)),
         homeOverviewProvider.overrideWith((Ref ref) async =>
             const HomeOverview(subjects: <SubjectOverview>[])),
+        lessonPositionProvider(_lessonId)
+            .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+        lessonPositionRepositoryProvider
+            .overrideWithValue(_stubbedPositionRepo()),
       ],
     );
     addTearDown(container.dispose);
@@ -439,5 +667,213 @@ void main() {
         reason: 'streakProvider must be invalidated after completion');
     expect(invalidated, contains('homeOverview'),
         reason: 'homeOverviewProvider must be invalidated after completion');
+  });
+
+  testWidgets(
+      'reports the last real block on advance but nothing for the summary page',
+      (WidgetTester tester) async {
+    when(() => repository.completeLesson(_lessonId)).thenAnswer((_) async {});
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    const FullLesson lesson = FullLesson(
+      id: _lessonId,
+      title: 'Ligações químicas',
+      summary: <String>['Ponto um.', 'Ponto dois.'],
+      blocks: <LessonBlock>[
+        ContentBlock(id: 'blk-0', contentMarkdown: 'Bloco zero'),
+        ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/3'), findsOneWidget);
+    expect(find.text('Bloco um'), findsOneWidget);
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+    verifyNoMoreInteractions(positionRepo);
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/3'), findsOneWidget);
+    expect(find.text('Resumindo'), findsOneWidget);
+    verifyNever(() => positionRepo.reportReached(any(), any()));
+  });
+
+  testWidgets(
+      'a failing report is swallowed and the UI still advances',
+      (WidgetTester tester) async {
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async => throw Exception('boom'));
+
+    final FullLesson lesson = _lessonWithBlocks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/4'), findsOneWidget);
+    expect(find.text('Bloco um'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a null resumeBlockId with a real payload resumes at block 0',
+      (WidgetTester tester) async {
+    final FullLesson lesson = _lessonWithBlocks();
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId).overrideWith(
+            (Ref ref) async => const LessonPosition(
+              resumeBlockId: null,
+              blocksReached: 0,
+              totalBlocks: 4,
+              percent: 0,
+            ),
+          ),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/4'), findsOneWidget);
+    expect(find.text('Bloco zero'), findsOneWidget);
+    verifyNever(() => positionRepo.reportReached(any(), any()));
+  });
+
+  testWidgets(
+      'first advance from a resumed block reports the next block, not the seed',
+      (WidgetTester tester) async {
+    final FullLesson lesson = _lessonWithBlocks();
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+          lessonPositionProvider(_lessonId).overrideWith(
+            (Ref ref) async => const LessonPosition(
+              resumeBlockId: 'blk-2',
+              blocksReached: 3,
+              totalBlocks: 4,
+              percent: 75,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/4'), findsOneWidget);
+    expect(find.text('Bloco dois'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-3')).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), 'blk-2'));
+  });
+
+  testWidgets(
+      'reopening with a lower backend resume does not drag the page back',
+      (WidgetTester tester) async {
+    final FullLesson lesson = _lessonWithBlocks();
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        lessonRepositoryProvider.overrideWithValue(repository),
+        lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+        lessonPositionProvider(_lessonId).overrideWith(
+          (Ref ref) async => const LessonPosition(
+            resumeBlockId: 'blk-2',
+            blocksReached: 3,
+            totalBlocks: 4,
+            percent: 75,
+          ),
+        ),
+        lessonPositionRepositoryProvider
+            .overrideWithValue(_stubbedPositionRepo()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(lessonStepControllerProvider(_lessonId).notifier)
+      ..unlockAndAdvance()
+      ..unlockAndAdvance()
+      ..unlockAndAdvance();
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('4/4'), findsOneWidget);
+    expect(find.text('Bloco três'), findsOneWidget);
+    expect(find.text('Bloco dois'), findsNothing);
   });
 }
