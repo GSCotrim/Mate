@@ -9,6 +9,7 @@ import org.junit.jupiter.api.TestInstance
 import org.testcontainers.containers.MinIOContainer
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
+import org.testcontainers.utility.DockerImageName
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.regions.Region
@@ -98,9 +99,14 @@ class S3StoragePortIntegrationTest {
     }
 
     companion object {
+        private const val MINIO_IMAGE = "quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z"
+        private const val MINIO_COMPATIBLE_NAME = "minio/minio"
+
         @Container
         @JvmStatic
-        val minioContainer: MinIOContainer = MinIOContainer("minio/minio:latest")
+        val minioContainer: MinIOContainer = MinIOContainer(
+            DockerImageName.parse(MINIO_IMAGE).asCompatibleSubstituteFor(MINIO_COMPATIBLE_NAME)
+        )
             .withUserName("minioadmin")
             .withPassword("minioadmin")
     }

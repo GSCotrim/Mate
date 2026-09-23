@@ -48,6 +48,10 @@ class ApiClient {
     return _send(() => _dio.patch<dynamic>(path, data: body));
   }
 
+  Future<dynamic> put(String path, {Object? body}) {
+    return _send(() => _dio.put<dynamic>(path, data: body));
+  }
+
   Future<dynamic> _send(Future<Response<dynamic>> Function() request) async {
     try {
       final Response<dynamic> response = await request();

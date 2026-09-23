@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,9 +9,11 @@ import '../../../shared/widgets/async_value_view.dart';
 import '../../catalog/presentation/catalog_providers.dart';
 import '../../catalog/presentation/home_providers.dart';
 import '../../progress/presentation/streak_providers.dart';
+import '../data/lesson_position_repository.dart';
 import '../data/lesson_repository.dart';
 import '../domain/full_lesson.dart';
 import '../domain/lesson_block.dart';
+import '../domain/lesson_position.dart';
 import '../domain/media_ref.dart';
 import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
@@ -24,6 +28,8 @@ class LessonScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<FullLesson> lesson = ref.watch(lessonProvider(lessonId));
+    final AsyncValue<LessonPosition> position =
+        ref.watch(lessonPositionProvider(lessonId));
 
     return Scaffold(
       backgroundColor: MateColors.cream,
@@ -35,8 +41,18 @@ class LessonScreen extends ConsumerWidget {
             AsyncValueView<FullLesson>(
               value: lesson,
               onRetry: () => ref.invalidate(lessonProvider(lessonId)),
-              data: (FullLesson data) =>
-                  _LessonBody(lessonId: lessonId, lesson: data),
+              data: (FullLesson data) {
+                if (position.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final LessonPosition resolved =
+                    position.valueOrNull ?? const LessonPosition.notStarted();
+                return _LessonBody(
+                  lessonId: lessonId,
+                  lesson: data,
+                  position: resolved,
+                );
+              },
             ),
             if (!lesson.hasValue)
               Positioned(
@@ -61,10 +77,15 @@ class LessonScreen extends ConsumerWidget {
 }
 
 class _LessonBody extends ConsumerStatefulWidget {
-  const _LessonBody({required this.lessonId, required this.lesson});
+  const _LessonBody({
+    required this.lessonId,
+    required this.lesson,
+    required this.position,
+  });
 
   final String lessonId;
   final FullLesson lesson;
+  final LessonPosition position;
 
   @override
   ConsumerState<_LessonBody> createState() => _LessonBodyState();
@@ -77,9 +98,31 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
   @override
   void initState() {
     super.initState();
-    final int initial =
+    final int resumeIndex = _resumeIndex();
+    final int current =
         ref.read(lessonStepControllerProvider(widget.lessonId)).currentIndex;
+    final int initial = resumeIndex > current ? resumeIndex : current;
     _pageController = PageController(initialPage: initial);
+    if (resumeIndex > 0) {
+      Future<void>.microtask(() {
+        if (!mounted) {
+          return;
+        }
+        ref
+            .read(lessonStepControllerProvider(widget.lessonId).notifier)
+            .resumeTo(resumeIndex);
+      });
+    }
+  }
+
+  int _resumeIndex() {
+    final String? resumeBlockId = widget.position.resumeBlockId;
+    if (resumeBlockId == null) {
+      return 0;
+    }
+    final int index = widget.lesson.blocks
+        .indexWhere((LessonBlock block) => block.id == resumeBlockId);
+    return index < 0 ? 0 : index;
   }
 
   @override
@@ -159,6 +202,17 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
     ref
         .read(lessonStepControllerProvider(widget.lessonId).notifier)
         .unlockAndAdvance();
+    final int index =
+        ref.read(lessonStepControllerProvider(widget.lessonId)).currentIndex;
+    final List<LessonBlock> blocks = widget.lesson.blocks;
+    if (index < blocks.length) {
+      unawaited(
+        ref
+            .read(lessonPositionRepositoryProvider)
+            .reportReached(widget.lessonId, blocks[index].id)
+            .catchError((Object _) {}),
+      );
+    }
   }
 
   void _back() {

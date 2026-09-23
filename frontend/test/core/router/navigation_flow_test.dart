@@ -16,9 +16,11 @@ import 'package:mate/features/catalog/domain/track_detail.dart';
 import 'package:mate/features/catalog/domain/track_progress.dart';
 import 'package:mate/features/catalog/presentation/catalog_providers.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
+import 'package:mate/features/lesson/data/lesson_position_repository.dart';
 import 'package:mate/features/lesson/data/lesson_repository.dart';
 import 'package:mate/features/lesson/domain/full_lesson.dart';
 import 'package:mate/features/lesson/domain/lesson_block.dart';
+import 'package:mate/features/lesson/domain/lesson_position.dart';
 import 'package:mate/features/lesson/presentation/lesson_providers.dart';
 import 'package:mate/features/progress/presentation/streak_providers.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,6 +30,15 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 class _MockTokenStorage extends Mock implements TokenStorage {}
 
 class _MockLessonRepository extends Mock implements LessonRepository {}
+
+class _MockLessonPositionRepository extends Mock
+    implements LessonPositionRepository {}
+
+LessonPositionRepository _stubbedPositionRepo() {
+  final _MockLessonPositionRepository repo = _MockLessonPositionRepository();
+  when(() => repo.reportReached(any(), any())).thenAnswer((_) async {});
+  return repo;
+}
 
 const String _subjectId = 's1';
 const String _trackId = 't1';
@@ -45,7 +56,7 @@ const FullLesson _lesson = FullLesson(
   id: _lessonId,
   title: 'Ligação iônica',
   blocks: <LessonBlock>[
-    ContentBlock(contentMarkdown: 'Resumo da aula.'),
+    ContentBlock(id: 'blk-0', contentMarkdown: 'Resumo da aula.'),
   ],
 );
 
@@ -65,6 +76,8 @@ void main() {
       ),
     );
   }
+
+  setUpAll(() => registerFallbackValue(''));
 
   setUp(() {
     authRepository = _MockAuthRepository();
@@ -108,6 +121,10 @@ void main() {
           return const TrackProgress(completedLessons: 0, totalLessons: 1);
         }),
         lessonProvider(_lessonId).overrideWith((Ref ref) async => _lesson),
+        lessonPositionProvider(_lessonId)
+            .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+        lessonPositionRepositoryProvider
+            .overrideWithValue(_stubbedPositionRepo()),
       ],
     );
     addTearDown(container.dispose);

@@ -7,6 +7,7 @@ import 'core/auth/auth_controller.dart';
 import 'core/config/demo_flag.dart';
 import 'demo/demo_repositories.dart';
 import 'features/catalog/data/catalog_repository.dart';
+import 'features/lesson/data/lesson_position_repository.dart';
 import 'features/lesson/data/lesson_repository.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/preferences_controller.dart';
@@ -36,6 +37,8 @@ List<Override> _demoOverrides() {
     ),
     catalogRepositoryProvider.overrideWithValue(FakeCatalogRepository()),
     lessonRepositoryProvider.overrideWithValue(FakeLessonRepository()),
+    lessonPositionRepositoryProvider
+        .overrideWithValue(FakeLessonPositionRepository()),
     progressRepositoryProvider.overrideWithValue(FakeProgressRepository()),
     profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
     userDisplayNameProvider.overrideWithValue('Ana'),
