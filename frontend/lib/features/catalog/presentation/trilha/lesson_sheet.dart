@@ -12,6 +12,7 @@ Future<void> showLessonSheet(
   required LessonSummary lesson,
   required TrilhaNodeState state,
   required int aulaNumber,
+  required int percent,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,6 +24,7 @@ Future<void> showLessonSheet(
         lesson: lesson,
         state: state,
         aulaNumber: aulaNumber,
+        percent: percent,
       );
     },
   );
@@ -33,12 +35,14 @@ class LessonSheet extends StatelessWidget {
     required this.lesson,
     required this.state,
     required this.aulaNumber,
+    required this.percent,
     super.key,
   });
 
   final LessonSummary lesson;
   final TrilhaNodeState state;
   final int aulaNumber;
+  final int percent;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +57,7 @@ class LessonSheet extends StatelessWidget {
             child: CustomPaint(painter: const WavyCapPainter()),
           ),
           _Header(aulaNumber: aulaNumber, title: lesson.title),
-          _Body(lesson: lesson, state: state),
+          _Body(lesson: lesson, state: state, percent: percent),
         ],
       ),
     );
@@ -111,10 +115,15 @@ class _Header extends StatelessWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.lesson, required this.state});
+  const _Body({
+    required this.lesson,
+    required this.state,
+    required this.percent,
+  });
 
   final LessonSummary lesson;
   final TrilhaNodeState state;
+  final int percent;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +168,7 @@ class _Body extends StatelessWidget {
       case TrilhaNodeState.done:
         return MateBadgeState.done;
       case TrilhaNodeState.current:
-        return MateBadgeState.lock;
+        return percent > 0 ? MateBadgeState.prog : MateBadgeState.lock;
       case TrilhaNodeState.locked:
         return MateBadgeState.lock;
     }
@@ -170,7 +179,7 @@ class _Body extends StatelessWidget {
       case TrilhaNodeState.done:
         return 'Concluída';
       case TrilhaNodeState.current:
-        return 'Não iniciada';
+        return percent > 0 ? 'Em andamento · $percent%' : 'Não iniciada';
       case TrilhaNodeState.locked:
         return 'Bloqueada';
     }

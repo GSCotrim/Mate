@@ -5,6 +5,7 @@ import 'package:mate/core/theme/app_theme.dart';
 import 'package:mate/features/catalog/domain/lesson_summary.dart';
 import 'package:mate/features/catalog/presentation/trilha/lesson_sheet.dart';
 import 'package:mate/features/catalog/presentation/trilha/trilha_node_state.dart';
+import 'package:mate/shared/widgets/mate_badge.dart';
 
 const LessonSummary _currentLesson = LessonSummary(
   id: 'l4',
@@ -30,6 +31,7 @@ Widget _app({
   required LessonSummary lesson,
   required TrilhaNodeState state,
   required List<String> pushed,
+  int percent = 0,
 }) {
   final GoRouter router = GoRouter(
     initialLocation: '/',
@@ -45,6 +47,7 @@ Widget _app({
                 lesson: lesson,
                 state: state,
                 aulaNumber: 4,
+                percent: percent,
               ),
               child: const Text('open'),
             ),
@@ -139,6 +142,90 @@ void main() {
     expect(find.text('EM ANDAMENTO'), findsNothing);
     expect(find.text('Começar aula'), findsOneWidget);
     expect(find.text('Introdução.'), findsOneWidget);
+  });
+
+  testWidgets('current lesson with progress shows the percent badge',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+        percent: 45,
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('EM ANDAMENTO · 45%'), findsOneWidget);
+    final MateBadge badge = tester.widget<MateBadge>(find.byType(MateBadge));
+    expect(badge.state, MateBadgeState.prog);
+    expect(badge.label, 'Em andamento · 45%');
+  });
+
+  testWidgets('current lesson with a single-digit percent is not padded',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+        percent: 5,
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('EM ANDAMENTO · 5%'), findsOneWidget);
+  });
+
+  testWidgets('current lesson at zero percent keeps the not-started badge',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+        percent: 0,
+      ),
+    );
+    await _openSheet(tester);
+
+    final MateBadge badge = tester.widget<MateBadge>(find.byType(MateBadge));
+    expect(badge.state, MateBadgeState.lock);
+    expect(badge.label, 'Não iniciada');
+  });
+
+  testWidgets('done lesson keeps the completed badge even with a percent',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.done,
+        pushed: <String>[],
+        percent: 45,
+      ),
+    );
+    await _openSheet(tester);
+
+    final MateBadge badge = tester.widget<MateBadge>(find.byType(MateBadge));
+    expect(badge.state, MateBadgeState.done);
+    expect(badge.label, 'Concluída');
+  });
+
+  testWidgets('locked lesson keeps the locked badge even with a percent',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _lockedLesson,
+        state: TrilhaNodeState.locked,
+        pushed: <String>[],
+        percent: 45,
+      ),
+    );
+    await _openSheet(tester);
+
+    final MateBadge badge = tester.widget<MateBadge>(find.byType(MateBadge));
+    expect(badge.state, MateBadgeState.lock);
+    expect(badge.label, 'Bloqueada');
   });
 
   testWidgets('locked lesson shows a disabled action and hides metrics',

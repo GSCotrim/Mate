@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/data/catalog_repository.dart';
 import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/subject_overview.dart';
+import 'package:mate/features/catalog/domain/track_progress.dart';
+import 'package:mate/features/catalog/presentation/catalog_providers.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
 import 'package:mate/features/lesson/data/lesson_position_repository.dart';
 import 'package:mate/features/lesson/data/lesson_repository.dart';
@@ -22,6 +25,8 @@ import 'package:mate/features/progress/presentation/streak_providers.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockLessonRepository extends Mock implements LessonRepository {}
+
+class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
 class _MockLessonPositionRepository extends Mock
     implements LessonPositionRepository {}
@@ -667,6 +672,63 @@ void main() {
         reason: 'streakProvider must be invalidated after completion');
     expect(invalidated, contains('homeOverview'),
         reason: 'homeOverviewProvider must be invalidated after completion');
+  });
+
+  testWidgets('leaving a lesson invalidates trackProgressProvider family-wide',
+      (WidgetTester tester) async {
+    final _MockCatalogRepository catalogRepository = _MockCatalogRepository();
+    when(() => catalogRepository.fetchTrackProgress(any())).thenAnswer(
+      (_) async => const TrackProgress(
+        completedLessons: 0,
+        totalLessons: 3,
+        lessonPercents: <String, int>{},
+      ),
+    );
+
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        lessonRepositoryProvider.overrideWithValue(repository),
+        lessonProvider(_lessonId).overrideWith(
+          (Ref ref) async => _lessonWith(const <LessonBlock>[
+            ContentBlock(id: 'blk-0', contentMarkdown: 'Conteúdo.'),
+          ]),
+        ),
+        lessonPositionProvider(_lessonId)
+            .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+        lessonPositionRepositoryProvider
+            .overrideWithValue(_stubbedPositionRepo()),
+        catalogRepositoryProvider.overrideWithValue(catalogRepository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.listen(
+      trackProgressProvider('t1'),
+      (AsyncValue<TrackProgress>? previous, AsyncValue<TrackProgress> next) {},
+    );
+    await container.read(trackProgressProvider('t1').future);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SizedBox(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await container.read(trackProgressProvider('t1').future);
+    verify(() => catalogRepository.fetchTrackProgress('t1')).called(2);
   });
 
   testWidgets(

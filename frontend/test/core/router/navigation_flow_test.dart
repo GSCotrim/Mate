@@ -118,7 +118,11 @@ void main() {
             .overrideWith((Ref ref) async => _trackDetail),
         trackProgressProvider(_trackId).overrideWith((Ref ref) async {
           trackProgressReads += 1;
-          return const TrackProgress(completedLessons: 0, totalLessons: 1);
+          return const TrackProgress(
+            completedLessons: 0,
+            totalLessons: 1,
+            lessonPercents: <String, int>{},
+          );
         }),
         lessonProvider(_lessonId).overrideWith((Ref ref) async => _lesson),
         lessonPositionProvider(_lessonId)
