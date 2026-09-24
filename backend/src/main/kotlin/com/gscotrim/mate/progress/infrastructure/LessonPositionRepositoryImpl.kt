@@ -21,4 +21,10 @@ class LessonPositionRepositoryImpl(
             LessonPositionJpa(userId, lessonId, blockId, Instant.now(clock))
         )
     }
+
+    override fun findAllInLessons(userId: UUID, lessonIds: Collection<UUID>): Map<UUID, StoredLessonPosition> {
+        if (lessonIds.isEmpty()) return emptyMap()
+        return lessonPositionJpaRepository.findByUserIdAndLessonIdIn(userId, lessonIds)
+            .associate { it.lessonId to it.toDomain() }
+    }
 }

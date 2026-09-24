@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
@@ -16,6 +17,7 @@ import org.springframework.test.context.jdbc.Sql
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.util.UUID
 
 @Tag("integration")
@@ -24,8 +26,14 @@ import java.util.UUID
 @Import(TestcontainersConfiguration::class)
 @ActiveProfiles("test")
 @Sql("/fixtures/progress.sql")
+@Sql(statements = [
+    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000000', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 0, 'CONTENT', 'Block 0', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000001', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 1, 'CONTENT', 'Block 1', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000002', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 2, 'CONTENT', 'Block 2', NULL)"
+])
 @Sql(
     statements = [
+        "DELETE FROM lesson_position",
         "DELETE FROM lesson_progress",
         "DELETE FROM exercise_options",
         "DELETE FROM lesson_blocks",
@@ -48,6 +56,7 @@ class ProgressIntegrationTest {
     private val userId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     private val lessonId = "c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3"
     private val trackId = "b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2"
+    private val secondBlockId = "d0d0d0d0-0000-0000-0000-000000000001"
 
     @Test
     fun `POST complete creates progress row`() {
@@ -89,6 +98,39 @@ class ProgressIntegrationTest {
             status { isOk() }
             jsonPath("$.completedLessons") { value(1) }
             jsonPath("$.totalLessons") { value(1) }
+            jsonPath("$.lessons.length()") { value(1) }
+            jsonPath("$.lessons[0].lessonId") { value(lessonId) }
+            jsonPath("$.lessons[0].percent") { value(100) }
+            jsonPath("$.lessons[0].completed") { value(true) }
+        }
+    }
+
+    @Test
+    fun `GET track progress lists the not-started lesson at 0 percent then 67 percent once positioned at block 2 of 3`() {
+        mockMvc.get("/api/v1/tracks/$trackId/progress") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.lessons.length()") { value(1) }
+            jsonPath("$.lessons[0].lessonId") { value(lessonId) }
+            jsonPath("$.lessons[0].percent") { value(0) }
+            jsonPath("$.lessons[0].completed") { value(false) }
+        }
+
+        mockMvc.put("/api/v1/lessons/$lessonId/position") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"blockId":"$secondBlockId"}"""
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/tracks/$trackId/progress") {
+            with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.lessons.length()") { value(1) }
+            jsonPath("$.lessons[0].lessonId") { value(lessonId) }
+            jsonPath("$.lessons[0].percent") { value(67) }
+            jsonPath("$.lessons[0].completed") { value(false) }
         }
     }
 }

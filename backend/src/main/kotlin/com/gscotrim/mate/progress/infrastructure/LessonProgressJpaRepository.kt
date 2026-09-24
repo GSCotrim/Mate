@@ -26,4 +26,16 @@ interface LessonProgressJpaRepository : JpaRepository<LessonProgressJpa, UUID> {
         @Param("userId") userId: UUID,
         @Param("trackIds") trackIds: Collection<UUID>
     ): List<LessonProgressTrackCount>
+
+    @Query(
+        """
+        SELECT lessonProgress.lessonId
+        FROM LessonProgressJpa lessonProgress JOIN LessonJpa lesson ON lessonProgress.lessonId = lesson.id
+        WHERE lessonProgress.userId = :userId AND lesson.trackId = :trackId
+        """
+    )
+    fun findCompletedLessonIdsInTrack(
+        @Param("userId") userId: UUID,
+        @Param("trackId") trackId: UUID
+    ): List<UUID>
 }

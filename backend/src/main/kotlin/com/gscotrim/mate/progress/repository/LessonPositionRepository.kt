@@ -7,4 +7,6 @@ interface LessonPositionRepository {
     fun find(userId: UUID, lessonId: UUID): StoredLessonPosition?
 
     fun upsert(userId: UUID, lessonId: UUID, blockId: UUID)
+
+    fun findAllInLessons(userId: UUID, lessonIds: Collection<UUID>): Map<UUID, StoredLessonPosition>
 }
