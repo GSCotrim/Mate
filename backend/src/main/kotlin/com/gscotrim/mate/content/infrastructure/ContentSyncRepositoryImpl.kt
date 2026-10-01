@@ -62,7 +62,7 @@ class ContentSyncRepositoryImpl(
         exerciseById: Map<UUID, ExerciseJpa>,
         optionsByExerciseId: Map<UUID, List<ExerciseOptionJpa>>
     ) {
-        val existingBlocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)
+        val existingBlocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)
         val oldExerciseIds = existingBlocks.mapNotNull { it.exerciseId }
 
         if (oldExerciseIds.isNotEmpty()) {

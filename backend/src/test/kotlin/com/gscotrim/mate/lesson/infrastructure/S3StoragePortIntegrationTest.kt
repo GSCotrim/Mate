@@ -99,7 +99,7 @@ class S3StoragePortIntegrationTest {
     }
 
     companion object {
-        private const val MINIO_IMAGE = "quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z"
+        private const val MINIO_IMAGE = "chainguard/minio:latest"
         private const val MINIO_COMPATIBLE_NAME = "minio/minio"
 
         @Container

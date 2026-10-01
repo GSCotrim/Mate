@@ -88,7 +88,7 @@ class ContentSyncRepositoryImplTest {
         whenever(exerciseJpaRepository.saveAll<ExerciseJpa>(any())).thenAnswer { it.arguments[0] }
         whenever(exerciseOptionJpaRepository.saveAll<ExerciseOptionJpa>(any())).thenAnswer { it.arguments[0] }
         whenever(lessonBlockJpaRepository.saveAll<LessonBlockJpa>(any())).thenAnswer { it.arguments[0] }
-        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)).thenReturn(listOf(existingBlock))
+        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)).thenReturn(listOf(existingBlock))
         whenever(trackJpaRepository.findAllBySubjectIdOrderByOrderIndexAsc(subjectId)).thenReturn(emptyList())
 
         val tree = buildTree(lessonId, newExerciseId, newBlockId, optionId)
@@ -121,7 +121,7 @@ class ContentSyncRepositoryImplTest {
         whenever(exerciseJpaRepository.saveAll<ExerciseJpa>(any())).thenAnswer { it.arguments[0] }
         whenever(exerciseOptionJpaRepository.saveAll<ExerciseOptionJpa>(any())).thenAnswer { it.arguments[0] }
         whenever(lessonBlockJpaRepository.saveAll<LessonBlockJpa>(any())).thenAnswer { it.arguments[0] }
-        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)).thenReturn(listOf(existingBlock))
+        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)).thenReturn(listOf(existingBlock))
         whenever(trackJpaRepository.findAllBySubjectIdOrderByOrderIndexAsc(subjectId)).thenReturn(emptyList())
 
         val tree = buildTree(lessonId, newExerciseId, newBlockId, optionId)

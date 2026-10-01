@@ -117,6 +117,46 @@ void main() {
       expect(progress.completedLessons, 3);
       expect(progress.totalLessons, 8);
     });
+
+    test('parses lesson percents', () {
+      final TrackProgress progress =
+          TrackProgress.fromJson(_json(<String, dynamic>{
+        'completedLessons': 1,
+        'totalLessons': 3,
+        'lessons': <dynamic>[
+          <String, dynamic>{'lessonId': 'l1', 'percent': 100, 'completed': true},
+          <String, dynamic>{'lessonId': 'l2', 'percent': 45, 'completed': false},
+          <String, dynamic>{'lessonId': 'l3', 'percent': 0, 'completed': false},
+        ],
+      }));
+
+      expect(progress.percentFor('l2'), 45);
+      expect(progress.percentFor('l3'), 0);
+    });
+
+    test('tolerates a payload without lessons', () {
+      final TrackProgress progress =
+          TrackProgress.fromJson(_json(<String, dynamic>{
+        'completedLessons': 1,
+        'totalLessons': 3,
+      }));
+
+      expect(progress.lessonPercents, isEmpty);
+      expect(progress.percentFor('anything'), 0);
+    });
+
+    test('tolerates a lesson entry without percent', () {
+      final TrackProgress progress =
+          TrackProgress.fromJson(_json(<String, dynamic>{
+        'completedLessons': 0,
+        'totalLessons': 1,
+        'lessons': <dynamic>[
+          <String, dynamic>{'lessonId': 'l1', 'completed': false},
+        ],
+      }));
+
+      expect(progress.percentFor('l1'), 0);
+    });
   });
 
   group('HomeOverview.fromJson', () {

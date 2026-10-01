@@ -5,4 +5,6 @@ import java.util.UUID
 
 interface LessonPositionJpaRepository : JpaRepository<LessonPositionJpa, LessonPositionJpaId> {
     fun findByUserIdAndLessonId(userId: UUID, lessonId: UUID): LessonPositionJpa?
+
+    fun findByUserIdAndLessonIdIn(userId: UUID, lessonIds: Collection<UUID>): List<LessonPositionJpa>
 }

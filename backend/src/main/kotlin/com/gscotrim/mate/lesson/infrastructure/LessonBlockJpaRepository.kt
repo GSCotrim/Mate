@@ -6,7 +6,7 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface LessonBlockJpaRepository : JpaRepository<LessonBlockJpa, UUID> {
-    fun findByLessonIdOrderByOrderIndexAsc(lessonId: UUID): List<LessonBlockJpa>
+    fun findByLessonIdOrderByOrderIndexAscIdAsc(lessonId: UUID): List<LessonBlockJpa>
 
     fun deleteByLessonId(lessonId: UUID)
 
@@ -19,4 +19,14 @@ interface LessonBlockJpaRepository : JpaRepository<LessonBlockJpa, UUID> {
         """
     )
     fun countBlocksByTypeForLessons(@Param("lessonIds") lessonIds: Collection<UUID>): List<LessonBlockTypeCount>
+
+    @Query(
+        """
+        SELECT block.lessonId AS lessonId, block.id AS blockId
+        FROM LessonBlockJpa block JOIN LessonJpa lesson ON block.lessonId = lesson.id
+        WHERE lesson.trackId = :trackId
+        ORDER BY block.orderIndex ASC, block.id ASC
+        """
+    )
+    fun findBlockIdsByTrackOrderedByOrderIndex(@Param("trackId") trackId: UUID): List<LessonBlockIdRow>
 }

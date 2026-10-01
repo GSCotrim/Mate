@@ -14,4 +14,6 @@ interface LessonRepository {
     fun countByTrackId(trackId: UUID): Int
 
     fun totalLessonsByTrackIds(trackIds: Collection<UUID>): Map<UUID, Int>
+
+    fun findOrderedBlockIdsByTrack(trackId: UUID): Map<UUID, List<UUID>>
 }

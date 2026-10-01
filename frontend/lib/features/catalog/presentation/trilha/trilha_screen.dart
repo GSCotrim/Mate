@@ -42,6 +42,12 @@ class TrilhaScreen extends ConsumerWidget {
               data: (TrackProgress value) => value.totalLessons,
               orElse: () => data.lessons.length,
             );
+            final int? currentLessonPercent = progress.maybeWhen<int?>(
+              data: (TrackProgress value) => completed < data.lessons.length
+                  ? value.percentFor(data.lessons[completed].id)
+                  : null,
+              orElse: () => null,
+            );
             return Column(
               children: <Widget>[
                 _TrilhaHeader(
@@ -53,6 +59,7 @@ class TrilhaScreen extends ConsumerWidget {
                   child: TrilhaScene(
                     lessons: data.lessons,
                     completed: completed,
+                    currentLessonPercent: currentLessonPercent,
                     onTapLesson: (
                       LessonSummary lesson,
                       TrilhaNodeState state,
@@ -63,6 +70,11 @@ class TrilhaScreen extends ConsumerWidget {
                         lesson: lesson,
                         state: state,
                         aulaNumber: index + 1,
+                        percent: progress.maybeWhen(
+                          data: (TrackProgress value) =>
+                              value.percentFor(lesson.id),
+                          orElse: () => 0,
+                        ),
                       );
                     },
                   ),

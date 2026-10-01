@@ -126,6 +126,12 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
   }
 
   @override
+  void deactivate() {
+    ref.invalidate(trackProgressProvider);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();

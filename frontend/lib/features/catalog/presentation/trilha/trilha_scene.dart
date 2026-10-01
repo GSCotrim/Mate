@@ -12,12 +12,14 @@ class TrilhaScene extends StatelessWidget {
   const TrilhaScene({
     required this.lessons,
     required this.completed,
+    required this.currentLessonPercent,
     required this.onTapLesson,
     super.key,
   });
 
   final List<LessonSummary> lessons;
   final int completed;
+  final int? currentLessonPercent;
   final void Function(LessonSummary lesson, TrilhaNodeState state, int index)
       onTapLesson;
 
@@ -87,7 +89,12 @@ class TrilhaScene extends StatelessWidget {
         key: Key('lesson-node-${lesson.id}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => onTapLesson(lesson, state, index),
-        child: TrilhaNode(state: state),
+        child: TrilhaNode(
+          state: state,
+          index: index,
+          percent:
+              state == TrilhaNodeState.current ? currentLessonPercent : null,
+        ),
       ),
     );
 
@@ -159,7 +166,7 @@ class TrilhaScene extends StatelessWidget {
       case TrilhaNodeState.done:
         return 'Concluída';
       case TrilhaNodeState.current:
-        return 'Não iniciada';
+        return (currentLessonPercent ?? 0) > 0 ? 'Em andamento' : 'Não iniciada';
       case TrilhaNodeState.locked:
         return 'Bloqueada';
     }

@@ -120,7 +120,7 @@ class ContentSyncIntegrationTest {
         val lessonId = ContentIds.lesson("sync-test", "track-a", "lesson-a")
         assertEquals(lessonId, lessons[0].id)
 
-        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)
+        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)
         assertEquals(2, blocks.size)
         assertEquals("CONTENT", blocks[0].type)
         assertEquals("EXERCISE", blocks[1].type)
@@ -136,7 +136,7 @@ class ContentSyncIntegrationTest {
         assertEquals(1, subjects.size)
 
         val lessonId = ContentIds.lesson("sync-test", "track-a", "lesson-a")
-        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)
+        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)
         assertEquals(2, blocks.size)
     }
 

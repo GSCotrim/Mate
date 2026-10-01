@@ -1,6 +1,7 @@
 package com.gscotrim.mate.progress.controller
 
 import com.gscotrim.mate.progress.business.ProgressService
+import com.gscotrim.mate.progress.model.dto.LessonProgressEntry
 import com.gscotrim.mate.progress.model.dto.StreakResponse
 import com.gscotrim.mate.progress.model.dto.TrackProgressResponse
 import com.gscotrim.mate.shared.config.SecurityConfig
@@ -75,7 +76,9 @@ class ProgressControllerTest {
     fun `GET track progress returns 200 with progress DTO`() {
         val userId = UUID.randomUUID()
         val trackId = UUID.randomUUID()
-        whenever(progressService.getTrackProgress(userId, trackId)).thenReturn(TrackProgressResponse(3, 5))
+        val lessonId = UUID.randomUUID()
+        val lessonEntries = listOf(LessonProgressEntry(lessonId = lessonId, percent = 67, completed = false))
+        whenever(progressService.getTrackProgress(userId, trackId)).thenReturn(TrackProgressResponse(3, 5, lessonEntries))
 
         mockMvc.get("/api/v1/tracks/$trackId/progress") {
             with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))
@@ -83,6 +86,9 @@ class ProgressControllerTest {
             status { isOk() }
             jsonPath("$.completedLessons") { value(3) }
             jsonPath("$.totalLessons") { value(5) }
+            jsonPath("$.lessons[0].lessonId") { value(lessonId.toString()) }
+            jsonPath("$.lessons[0].percent") { value(67) }
+            jsonPath("$.lessons[0].completed") { value(false) }
         }
     }
 

@@ -50,7 +50,7 @@ class ProgressControllerStreakDisabledTest {
     fun `track progress still works when streaks feature is disabled`() {
         val userId = UUID.randomUUID()
         val trackId = UUID.randomUUID()
-        whenever(progressService.getTrackProgress(userId, trackId)).thenReturn(TrackProgressResponse(1, 3))
+        whenever(progressService.getTrackProgress(userId, trackId)).thenReturn(TrackProgressResponse(1, 3, emptyList()))
 
         mockMvc.get("/api/v1/tracks/$trackId/progress") {
             with(authentication(UsernamePasswordAuthenticationToken(userId, null, emptyList())))

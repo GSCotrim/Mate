@@ -33,6 +33,9 @@ class ProgressRepositoryImpl(
     override fun completionInstants(userId: UUID): List<Instant> =
         lessonProgressJpaRepository.findAllByUserId(userId).map { it.completedAt }
 
+    override fun completedLessonIds(userId: UUID, trackId: UUID): Set<UUID> =
+        lessonProgressJpaRepository.findCompletedLessonIdsInTrack(userId, trackId).toSet()
+
     override fun completedLessonsByTrackIds(userId: UUID, trackIds: Collection<UUID>): Map<UUID, Int> {
         if (trackIds.isEmpty()) return emptyMap()
         return lessonProgressJpaRepository.countCompletedByTrackIds(userId, trackIds)

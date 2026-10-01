@@ -231,16 +231,19 @@ class FakeCatalogRepository extends CatalogRepository {
         return const TrackProgress(
           completedLessons: _quimicaBaseCompleted,
           totalLessons: _quimicaBaseTotal,
+          lessonPercents: <String, int>{},
         );
       case _quimicaEnemTrackId:
         return const TrackProgress(
           completedLessons: 0,
           totalLessons: _quimicaEnemTotal,
+          lessonPercents: <String, int>{},
         );
       default:
         return const TrackProgress(
           completedLessons: 0,
           totalLessons: _defaultTrackTotal,
+          lessonPercents: <String, int>{},
         );
     }
   }
