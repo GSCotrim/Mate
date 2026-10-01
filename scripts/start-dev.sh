@@ -60,9 +60,13 @@ echo "==> Docker services healthy"
 
 if [ "$WITH_MEDIA" = "true" ]; then
   echo "==> Ensuring bucket 'mate-media'"
-  docker run --rm --network "${COMPOSE_PROJECT}_default" --entrypoint sh minio/mc -c \
-    "mc alias set local http://minio:9000 minioadmin minioadmin >/dev/null 2>&1 && mc mb -p local/mate-media >/dev/null 2>&1" \
-    || echo "WARNING: bucket auto-create failed (network '${COMPOSE_PROJECT}_default'?). Create 'mate-media' manually at http://localhost:9001 (minioadmin/minioadmin)."
+  docker run --rm --network "${COMPOSE_PROJECT}_default" \
+    -e AWS_ACCESS_KEY_ID=minioadmin -e AWS_SECRET_ACCESS_KEY=minioadmin -e AWS_REGION=us-east-1 \
+    amazon/aws-cli --endpoint-url http://minio:9000 s3api head-bucket --bucket mate-media >/dev/null 2>&1 \
+    || docker run --rm --network "${COMPOSE_PROJECT}_default" \
+      -e AWS_ACCESS_KEY_ID=minioadmin -e AWS_SECRET_ACCESS_KEY=minioadmin -e AWS_REGION=us-east-1 \
+      amazon/aws-cli --endpoint-url http://minio:9000 s3api create-bucket --bucket mate-media >/dev/null 2>&1 \
+    || echo "WARNING: bucket auto-create failed (network '${COMPOSE_PROJECT}_default'?). Create 'mate-media' manually, e.g.: aws --endpoint-url http://localhost:9000 s3api create-bucket --bucket mate-media (credentials minioadmin/minioadmin)."
 fi
 
 echo "==> Freeing port 8080 if a previous backend is still bound"
