@@ -169,6 +169,32 @@ void main() {
     expect(find.text('NÃO INICIADA'), findsOneWidget);
   });
 
+  testWidgets(
+      'tapping the current lesson node shows the in-progress badge with its percent',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pump(_withProgress(1, 3, lessonPercents: <String, int>{'l2': 45})),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-node-l2')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('EM ANDAMENTO · 45%'), findsOneWidget);
+  });
+
+  testWidgets('fully completed track renders every node as done',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_pump(_withProgress(3, 3)));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('trilha-progress-ring-0')), findsOneWidget);
+    expect(find.byKey(const Key('trilha-progress-ring-1')), findsOneWidget);
+    expect(find.byKey(const Key('trilha-progress-ring-2')), findsOneWidget);
+    expect(find.byKey(const Key('trilha-progress-ring-3')), findsNothing);
+  });
+
   testWidgets('shows the empty state when there are no lessons',
       (WidgetTester tester) async {
     await tester.pumpWidget(

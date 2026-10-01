@@ -141,7 +141,7 @@ class LessonRepositoryImplTest {
         val option2 = ExerciseOptionJpa(id = option2Id, exerciseId = mcExerciseId, orderIndex = 2, text = "Option B", isCorrect = false, feedback = null)
 
         whenever(lessonJpaRepository.findById(lessonId)).thenReturn(Optional.of(lessonJpa))
-        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId))
+        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId))
             .thenReturn(listOf(contentBlock, mcBlock, writtenBlock))
         whenever(exerciseJpaRepository.findByIdIn(listOf(mcExerciseId, writtenExerciseId)))
             .thenReturn(listOf(mcExercise, writtenExercise))
@@ -206,7 +206,7 @@ class LessonRepositoryImplTest {
         val lessonJpa = LessonJpa(id = lessonId, trackId = trackId, title = "Empty Lesson", description = null, orderIndex = 1)
 
         whenever(lessonJpaRepository.findById(lessonId)).thenReturn(Optional.of(lessonJpa))
-        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)).thenReturn(emptyList())
+        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)).thenReturn(emptyList())
 
         val result = repository.findFullLesson(lessonId)!!
 

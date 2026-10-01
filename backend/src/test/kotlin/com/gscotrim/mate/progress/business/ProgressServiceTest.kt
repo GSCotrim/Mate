@@ -103,6 +103,26 @@ class ProgressServiceTest {
         assertEquals(listOf(true, false, false, false, false), result.lessons.map { it.completed })
     }
 
+    @Test
+    fun `getTrackProgress reports one hundred percent for a completed lesson without blocks`() {
+        val userId = UUID.randomUUID()
+        val trackId = UUID.randomUUID()
+        val blocklessLesson = lessonInTrack(trackId, orderIndex = 0)
+        whenever(trackRepository.existsById(trackId)).thenReturn(true)
+        whenever(progressRepository.countCompletedInTrack(userId, trackId)).thenReturn(1)
+        whenever(lessonRepository.countByTrackId(trackId)).thenReturn(1)
+        whenever(lessonRepository.findSummariesByTrackOrdered(trackId)).thenReturn(listOf(blocklessLesson))
+        whenever(lessonRepository.findOrderedBlockIdsByTrack(trackId)).thenReturn(emptyMap())
+        whenever(lessonPositionRepository.findAllInLessons(userId, listOf(blocklessLesson.id))).thenReturn(emptyMap())
+        whenever(progressRepository.completedLessonIds(userId, trackId)).thenReturn(setOf(blocklessLesson.id))
+
+        val result = service.getTrackProgress(userId, trackId)
+
+        assertEquals(1, result.lessons.size)
+        assertEquals(100, result.lessons.single().percent)
+        assertEquals(true, result.lessons.single().completed)
+    }
+
     private fun lessonInTrack(trackId: UUID, orderIndex: Int) = Lesson(
         id = UUID.randomUUID(),
         trackId = trackId,

@@ -46,7 +46,7 @@ class LessonRepositoryImpl(
 
     override fun findFullLesson(lessonId: UUID): FullLesson? {
         val lesson = lessonJpaRepository.findById(lessonId).orElse(null) ?: return null
-        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAsc(lessonId)
+        val blocks = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)
         val exerciseIds = blocks.mapNotNull { it.exerciseId }
         val exercises = if (exerciseIds.isEmpty()) emptyList() else exerciseJpaRepository.findByIdIn(exerciseIds)
         val optionsByExercise = if (exerciseIds.isEmpty()) emptyMap()
