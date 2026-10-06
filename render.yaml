@@ -23,12 +23,8 @@ services:
         value: /app/content
       - key: AUTH_DEV_LOGIN_ENABLED
         value: "false"
-      - key: MEDIA_ACCESS_KEY
-        value: unused
-      - key: MEDIA_SECRET_KEY
-        value: unused
-      - key: MEDIA_BUCKET
-        value: unused
+      - key: MEDIA_ENABLED
+        value: "false"
       - key: GOOGLE_ANDROID_CLIENT_ID
         sync: false
       - key: GOOGLE_SERVER_CLIENT_ID

@@ -41,6 +41,7 @@ app:
     auth-capacity: ${RATE_LIMIT_AUTH_CAPACITY:10}
     auth-period-seconds: ${RATE_LIMIT_AUTH_PERIOD_SECONDS:60}
   media:
+    enabled: ${MEDIA_ENABLED:false}
     bucket: ${MEDIA_BUCKET:mate-media}
     endpoint: ${MEDIA_ENDPOINT:}
     region: ${MEDIA_REGION:us-east-1}

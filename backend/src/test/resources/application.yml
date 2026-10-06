@@ -3,6 +3,7 @@ app:
     auth-capacity: 100000
     auth-period-seconds: 60
   media:
+    enabled: true
     bucket: test-media
     endpoint: http://localhost:9000
     region: us-east-1
