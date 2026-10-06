@@ -30,7 +30,7 @@ Optional:
 - `AUTH_PASSWORD_ENABLED` — enable email/password register, login, and change-password (default `false`). Left off at launch (Google-only) until email infrastructure for verification and reset exists; while off, those three endpoints return 404 and Google sign-in is the sole auth path.
 - `FEATURE_STREAKS_ENABLED` — enable the daily-streak feature (default `true`). While off, `GET /api/v1/me/streak` returns 404 and clients hide the streak UI.
 - `CONTENT_DIR` — directory the content-sync pipeline reads course YAML from (default `content`).
-- `CONTENT_SYNC_ON_STARTUP` — sync course content from `CONTENT_DIR` into the database on application startup (default `false`).
+- `CONTENT_SYNC_ON_STARTUP` — sync course content from `CONTENT_DIR` into the database on application startup (default `false`). For production, content publishes out-of-band instead: pushes to `main` touching `content/**` trigger `.github/workflows/content-sync.yml`, which runs the app in sync-only mode (`--spring.profiles.active=sync`) against the prod database and exits.
 - `DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD` — override the local Postgres connection
 - `RATE_LIMIT_AUTH_CAPACITY`, `RATE_LIMIT_AUTH_PERIOD_SECONDS` — tune auth rate limits
 
