@@ -27,8 +27,8 @@ jobs:
         working-directory: backend
         run: ./gradlew bootRun --args='--spring.profiles.active=sync'
         env:
-          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
-          DB_USERNAME: ${{ secrets.PROD_DB_USERNAME }}
-          DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_SECRET: test-secret-key-that-is-at-least-32-bytes-long!!
           CONTENT_DIR: ${{ github.workspace }}/content

@@ -24,7 +24,17 @@ services:
       - key: AUTH_DEV_LOGIN_ENABLED
         value: "false"
       - key: MEDIA_ENABLED
-        value: "false"
+        value: "true"
+      - key: MEDIA_BUCKET
+        value: vann-mate-media
+      - key: MEDIA_REGION
+        value: auto
+      - key: MEDIA_ENDPOINT
+        sync: false
+      - key: MEDIA_ACCESS_KEY
+        sync: false
+      - key: MEDIA_SECRET_KEY
+        sync: false
       - key: GOOGLE_ANDROID_CLIENT_ID
         sync: false
       - key: GOOGLE_SERVER_CLIENT_ID
