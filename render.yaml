@@ -26,9 +26,9 @@ services:
       - key: MEDIA_ENABLED
         value: "true"
       - key: MEDIA_BUCKET
-        value: vann-mate-media
+        sync: false
       - key: MEDIA_REGION
-        value: auto
+        sync: false
       - key: MEDIA_ENDPOINT
         sync: false
       - key: MEDIA_ACCESS_KEY
