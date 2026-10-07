@@ -2,6 +2,7 @@ package com.gscotrim.mate.content.business
 
 import com.gscotrim.mate.content.ContentMapper
 import com.gscotrim.mate.content.ContentParser
+import com.gscotrim.mate.content.ContentValidationException
 import com.gscotrim.mate.content.MediaReferenceValidator
 import com.gscotrim.mate.content.repository.ContentSyncRepository
 import org.slf4j.LoggerFactory
@@ -23,13 +24,20 @@ class ContentSyncService(
 
     fun syncAll() {
         val contentDirectory = File(contentDir)
-        val files = contentDirectory.listFiles { file -> file.extension in CONTENT_FILE_EXTENSIONS }
+        if (!contentDirectory.isDirectory) {
+            throw ContentValidationException(
+                "Content sync: '${contentDirectory.absolutePath}' is not a directory"
+            )
+        }
+
+        val files = contentDirectory.listFiles { file -> file.extension.lowercase() in CONTENT_FILE_EXTENSIONS }
             ?.sortedBy { it.name }
-            ?: emptyList()
+            .orEmpty()
 
         if (files.isEmpty()) {
-            log.info("Content sync: no YAML files found in '{}'", contentDir)
-            return
+            throw ContentValidationException(
+                "Content sync: no YAML files found in '${contentDirectory.absolutePath}'"
+            )
         }
 
         for (file in files) {

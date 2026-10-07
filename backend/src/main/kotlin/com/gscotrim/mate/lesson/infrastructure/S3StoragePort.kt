@@ -4,6 +4,7 @@ import com.gscotrim.mate.lesson.media.PresignedUpload
 import com.gscotrim.mate.lesson.media.StoragePort
 import com.gscotrim.mate.lesson.media.StoredObjectInfo
 import com.gscotrim.mate.shared.config.MediaProperties
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
@@ -22,6 +23,7 @@ import java.net.URI
 import java.time.Duration
 import java.time.Instant
 
+@ConditionalOnProperty("app.media.enabled", havingValue = "true")
 @Component
 class S3StoragePort(
     private val mediaProperties: MediaProperties

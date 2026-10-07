@@ -54,6 +54,24 @@ class ContentSyncServiceTest {
     }
 
     @Test
+    fun `syncAll parses files with uppercase extensions`() {
+        val file = tempDir.resolve("MATH.YML").toFile()
+        file.writeText("subject: {slug: math, name: Math}")
+        val manifest = minimalManifest()
+        val tree = ContentTree(
+            subject = mock(), topics = emptyList(), tracks = emptyList(),
+            lessons = emptyList(), blocks = emptyList(), exercises = emptyList(), options = emptyList()
+        )
+        whenever(parser.parse(any<Path>())).thenReturn(manifest)
+        whenever(mapper.map(manifest)).thenReturn(tree)
+
+        service(tempDir.toString()).syncAll()
+
+        verify(parser, times(1)).parse(any<Path>())
+        verify(syncRepository, times(1)).sync(tree)
+    }
+
+    @Test
     fun `syncAll processes multiple yaml files`() {
         tempDir.resolve("math.yml").toFile().writeText("subject: {slug: math, name: Math}")
         tempDir.resolve("history.yaml").toFile().writeText("subject: {slug: history, name: History}")
@@ -83,19 +101,49 @@ class ContentSyncServiceTest {
     }
 
     @Test
-    fun `syncAll does not call sync when directory is empty`() {
-        service(tempDir.toString()).syncAll()
+    fun `syncAll throws when content directory does not exist`() {
+        val missingDir = tempDir.resolve("missing").toString()
 
+        assertThrows(ContentValidationException::class.java) {
+            service(missingDir).syncAll()
+        }
         verify(syncRepository, never()).sync(any())
     }
 
     @Test
-    fun `syncAll ignores non-yaml files`() {
+    fun `syncAll throws when directory is empty`() {
+        assertThrows(ContentValidationException::class.java) {
+            service(tempDir.toString()).syncAll()
+        }
+        verify(syncRepository, never()).sync(any())
+    }
+
+    @Test
+    fun `syncAll throws when directory contains only non-yaml files`() {
         tempDir.resolve("readme.txt").toFile().writeText("not yaml")
         tempDir.resolve("data.json").toFile().writeText("{}")
 
+        assertThrows(ContentValidationException::class.java) {
+            service(tempDir.toString()).syncAll()
+        }
+        verify(syncRepository, never()).sync(any())
+    }
+
+    @Test
+    fun `syncAll ignores non-yaml files alongside valid yaml`() {
+        tempDir.resolve("readme.txt").toFile().writeText("not yaml")
+        tempDir.resolve("math.yml").toFile().writeText("subject: {slug: math, name: Math}")
+        val manifest = minimalManifest()
+        val tree = ContentTree(
+            subject = mock(), topics = emptyList(), tracks = emptyList(),
+            lessons = emptyList(), blocks = emptyList(), exercises = emptyList(), options = emptyList()
+        )
+        whenever(parser.parse(any<Path>())).thenReturn(manifest)
+        whenever(mapper.map(manifest)).thenReturn(tree)
+
         service(tempDir.toString()).syncAll()
 
-        verify(syncRepository, never()).sync(any())
+        verify(parser, times(1)).parse(any<Path>())
+        verify(syncRepository, times(1)).sync(tree)
     }
 }

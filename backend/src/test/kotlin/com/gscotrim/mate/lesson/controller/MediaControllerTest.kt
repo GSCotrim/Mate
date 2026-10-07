@@ -4,6 +4,7 @@ import com.gscotrim.mate.lesson.business.MediaService
 import com.gscotrim.mate.lesson.model.dto.MediaMintResponse
 import com.gscotrim.mate.shared.config.SecurityConfig
 import com.gscotrim.mate.shared.exceptions.InvalidMediaRequestException
+import com.gscotrim.mate.shared.exceptions.MediaDisabledException
 import com.gscotrim.mate.shared.security.JwtService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -99,6 +100,34 @@ class MediaControllerTest {
         }.andExpect {
             status { isOk() }
             jsonPath("$.status") { value("CONFIRMED") }
+        }
+    }
+
+    @Test
+    fun `POST media returns 503 when media is disabled`() {
+        whenever(mediaService.mint(any())).thenThrow(MediaDisabledException())
+
+        mockMvc.post(MediaController.MINT_PATH) {
+            contentType = MediaType.APPLICATION_JSON
+            content = """
+                {"contentType":"image/svg+xml","byteSize":2048,"checksum":"${"a".repeat(64)}","altText":"A diagram","width":320,"height":240}
+            """.trimIndent()
+            with(authenticated())
+        }.andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.message") { value("Media is disabled") }
+        }
+    }
+
+    @Test
+    fun `POST confirm returns 503 when media is disabled`() {
+        whenever(mediaService.confirm(mediaAssetId)).thenThrow(MediaDisabledException())
+
+        mockMvc.post("/api/v1/media/$mediaAssetId/confirm") {
+            with(authenticated())
+        }.andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.message") { value("Media is disabled") }
         }
     }
 

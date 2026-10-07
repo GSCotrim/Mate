@@ -88,6 +88,7 @@ echo "==> Starting backend (logs: $BACKEND_LOG)"
   export GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
   export GOOGLE_ALLOWED_AZP_CLIENT_IDS="${GOOGLE_ALLOWED_AZP_CLIENT_IDS:-}"
   if [ "$WITH_MEDIA" = "true" ]; then
+    export MEDIA_ENABLED=true
     export MEDIA_ENDPOINT=http://localhost:9000
     export MEDIA_BUCKET=mate-media
     export MEDIA_ACCESS_KEY=minioadmin

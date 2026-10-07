@@ -111,6 +111,11 @@ class GlobalExceptionHandler {
     fun handleMediaConfirmationFailed(ex: MediaConfirmationFailedException) =
         ErrorResponse(ex.message ?: "Media confirmation failed.")
 
+    @ExceptionHandler(MediaDisabledException::class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    fun handleMediaDisabled(ex: MediaDisabledException) =
+        ErrorResponse(ex.message ?: "Media is disabled")
+
     @ExceptionHandler(DataIntegrityViolationException::class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ErrorResponse {
