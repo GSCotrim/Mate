@@ -31,9 +31,16 @@ class MediaService(
 
         val key = deriveKey(request.checksum, mediaContentType)
 
-        val existing = mediaAssetRepository.findByStorageKey(key)
-        if (existing != null) {
-            return toMintResponse(existing, uploadUrl = null, uploadExpiresAt = null)
+        val existingMedia = mediaAssetRepository.findByStorageKey(key)
+        if (existingMedia != null) {
+            return when (existingMedia.status) {
+                MediaAssetStatus.CONFIRMED ->
+                    toMintResponse(existingMedia, uploadUrl = null, uploadExpiresAt = null)
+                MediaAssetStatus.PENDING -> {
+                    val presignedUpload = storagePort.presignPut(key, existingMedia.contentType)
+                    toMintResponse(existingMedia, presignedUpload.url, presignedUpload.expiresAt)
+                }
+            }
         }
 
         val mediaAsset = MediaAsset(

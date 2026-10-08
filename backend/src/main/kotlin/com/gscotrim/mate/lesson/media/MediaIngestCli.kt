@@ -1,5 +1,6 @@
 package com.gscotrim.mate.lesson.media
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import java.net.URI
@@ -101,6 +102,7 @@ class MediaIngestCli(
         return response
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     private data class MintResult(
         val id: String,
         val key: String,
