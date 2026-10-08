@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mate/core/api/api_exception.dart';
+import 'package:mate/core/observability/error_reporter.dart';
 import 'package:mate/core/theme/app_theme.dart';
 import 'package:mate/features/catalog/data/catalog_repository.dart';
 import 'package:mate/features/catalog/domain/home_overview.dart';
@@ -30,6 +32,15 @@ class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
 class _MockLessonPositionRepository extends Mock
     implements LessonPositionRepository {}
+
+class _RecordingErrorReporter implements ErrorReporter {
+  final List<Object> reportedErrors = <Object>[];
+
+  @override
+  void report(Object error, StackTrace stackTrace) {
+    reportedErrors.add(error);
+  }
+}
 
 LessonPositionRepository _stubbedPositionRepo() {
   final _MockLessonPositionRepository repo = _MockLessonPositionRepository();
@@ -815,6 +826,81 @@ void main() {
 
     expect(find.text('2/4'), findsOneWidget);
     expect(find.text('Bloco um'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a report failing with BadRequestException is reported once and the UI '
+      'still advances', (WidgetTester tester) async {
+    final _RecordingErrorReporter errorReporter = _RecordingErrorReporter();
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any())).thenAnswer(
+      (_) async =>
+          throw const BadRequestException('Block x does not belong to y'),
+    );
+
+    final FullLesson lesson = _lessonWithBlocks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+          errorReporterProvider.overrideWithValue(errorReporter),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/4'), findsOneWidget);
+    expect(find.text('Bloco um'), findsOneWidget);
+    expect(errorReporter.reportedErrors.length, 1);
+    expect(errorReporter.reportedErrors.single, isA<BadRequestException>());
+  });
+
+  testWidgets(
+      'a report failing with NetworkException is not reported and the UI '
+      'still advances', (WidgetTester tester) async {
+    final _RecordingErrorReporter errorReporter = _RecordingErrorReporter();
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async => throw const NetworkException());
+
+    final FullLesson lesson = _lessonWithBlocks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          lessonRepositoryProvider.overrideWithValue(repository),
+          lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+          lessonPositionProvider(_lessonId)
+              .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+          lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
+          errorReporterProvider.overrideWithValue(errorReporter),
+        ],
+        child: MaterialApp(
+          theme: buildMateTheme(),
+          home: const LessonScreen(lessonId: _lessonId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2/4'), findsOneWidget);
+    expect(find.text('Bloco um'), findsOneWidget);
+    expect(errorReporter.reportedErrors, isEmpty);
   });
 
   testWidgets(

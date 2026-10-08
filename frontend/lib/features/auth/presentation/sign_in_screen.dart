@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/observability/error_reporter.dart';
 import '../../../core/theme/mate_colors.dart';
 
 const bool kDevLoginEnabled = bool.fromEnvironment('DEV_LOGIN');
@@ -18,18 +19,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   String? _error;
 
   Future<void> _signIn() async {
+    final ErrorReporter errorReporter = ref.read(errorReporterProvider);
     setState(() {
       _submitting = true;
       _error = null;
     });
     try {
       await ref.read(authControllerProvider.notifier).signInWithGoogle();
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = 'Não foi possível entrar. Tente novamente.';
-        });
-      }
+    } catch (error, stackTrace) {
+      _handleSignInFailure(errorReporter, error, stackTrace);
     } finally {
       if (mounted) {
         setState(() {
@@ -40,24 +38,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _signInDev() async {
+    final ErrorReporter errorReporter = ref.read(errorReporterProvider);
     setState(() {
       _submitting = true;
       _error = null;
     });
     try {
       await ref.read(authControllerProvider.notifier).signInDev();
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = 'Não foi possível entrar. Tente novamente.';
-        });
-      }
+    } catch (error, stackTrace) {
+      _handleSignInFailure(errorReporter, error, stackTrace);
     } finally {
       if (mounted) {
         setState(() {
           _submitting = false;
         });
       }
+    }
+  }
+
+  void _handleSignInFailure(
+    ErrorReporter errorReporter,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    errorReporter.report(error, stackTrace);
+    if (mounted) {
+      setState(() {
+        _error = 'Não foi possível entrar. Tente novamente.';
+      });
     }
   }
 

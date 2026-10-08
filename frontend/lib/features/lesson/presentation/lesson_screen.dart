@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/api_exception.dart';
+import '../../../core/observability/error_reporter.dart';
 import '../../../core/theme/mate_colors.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../../catalog/presentation/catalog_providers.dart';
@@ -212,11 +214,16 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
         ref.read(lessonStepControllerProvider(widget.lessonId)).currentIndex;
     final List<LessonBlock> blocks = widget.lesson.blocks;
     if (index < blocks.length) {
+      final ErrorReporter errorReporter = ref.read(errorReporterProvider);
       unawaited(
         ref
             .read(lessonPositionRepositoryProvider)
             .reportReached(widget.lessonId, blocks[index].id)
-            .catchError((Object _) {}),
+            .catchError((Object error, StackTrace stackTrace) {
+          if (error is BadRequestException) {
+            errorReporter.report(error, stackTrace);
+          }
+        }),
       );
     }
   }
