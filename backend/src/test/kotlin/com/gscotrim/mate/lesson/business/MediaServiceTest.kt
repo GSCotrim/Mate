@@ -97,13 +97,27 @@ class MediaServiceTest {
     }
 
     @Test
-    fun `mint is idempotent for an existing key returning the existing asset without a new row`() {
+    fun `mint re-issues an upload url for an existing pending asset without a new row`() {
         val first = service.mint(mintRequest())
 
         val second = service.mint(mintRequest())
 
         assertThat(second.id).isEqualTo(first.id)
-        assertThat(second.uploadUrl).isNull()
+        assertThat(second.uploadUrl).isNotNull()
+        assertThat(second.uploadUrl.toString()).contains(second.key)
+        assertThat(repository.count()).isEqualTo(1)
+    }
+
+    @Test
+    fun `mint is a no-op for an existing confirmed asset without a new row`() {
+        val minted = service.mint(mintRequest())
+        storagePort.put(minted.key, byteSize = 2048L, contentType = svgContentType)
+        service.confirm(minted.id)
+
+        val remint = service.mint(mintRequest())
+
+        assertThat(remint.id).isEqualTo(minted.id)
+        assertThat(remint.uploadUrl).isNull()
         assertThat(repository.count()).isEqualTo(1)
     }
 

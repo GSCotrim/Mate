@@ -169,7 +169,8 @@ class MediaIngestCliTest {
 
     private fun mintJson(id: String, key: String, status: String, uploadUrl: String?): String {
         val uploadField = if (uploadUrl == null) "null" else "\"$uploadUrl\""
-        return """{"id":"$id","key":"$key","status":"$status","uploadUrl":$uploadField}"""
+        val expiresField = if (uploadUrl == null) "null" else "\"2026-10-08T22:00:00Z\""
+        return """{"id":"$id","key":"$key","status":"$status","uploadUrl":$uploadField,"uploadExpiresAt":$expiresField}"""
     }
 
     private fun tempFile(name: String, bytes: ByteArray): Path {
