@@ -1,0 +1,5 @@
+{
+  "API_BASE_URL": "https://<your-backend>.onrender.com/api/v1",
+  "GOOGLE_SERVER_CLIENT_ID": "<mate-app Google Web client id>",
+  "SENTRY_DSN": "<mate-app Sentry DSN, or empty to run with Sentry off>"
+}

@@ -11,6 +11,9 @@
 .env
 .env.local
 
+# Live Flutter build config (holds the live DSN + client ids; template is app-live.defines.json.example)
+app-live.defines.json
+
 # Local agent config
 .claude/
 
