@@ -41,3 +41,5 @@ services:
         sync: false
       - key: GOOGLE_ALLOWED_AZP_CLIENT_IDS
         sync: false
+      - key: SENTRY_DSN
+        sync: false

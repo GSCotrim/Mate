@@ -21,6 +21,7 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   shared_preferences: ^2.3.2
   google_sign_in: ^7.2.0
+  sentry_flutter: ^9.30.1
 
 dev_dependencies:
   flutter_test:

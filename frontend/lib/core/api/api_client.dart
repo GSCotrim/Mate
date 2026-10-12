@@ -83,6 +83,12 @@ class ApiClient {
   ApiException _mapStatus(DioException error) {
     final int? status = error.response?.statusCode;
     switch (status) {
+      case 400:
+        final Object? data = error.response?.data;
+        final Object? message = data is Map ? data['message'] : null;
+        return message is String && message.isNotEmpty
+            ? BadRequestException(message)
+            : const BadRequestException();
       case 401:
         return const UnauthorizedException();
       case 404:

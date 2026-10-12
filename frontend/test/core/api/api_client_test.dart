@@ -78,6 +78,50 @@ void main() {
       );
     });
 
+    test('400 with a JSON body maps to BadRequestException with the body '
+        'message', () async {
+      final ApiClient client = _clientReturning(
+        (_) => _jsonResponse(400, <String, dynamic>{
+          'message': 'Block x does not belong to lesson y',
+        }),
+      );
+
+      await expectLater(
+        client.get('subjects'),
+        throwsA(
+          isA<BadRequestException>().having(
+            (BadRequestException exception) => exception.message,
+            'message',
+            'Block x does not belong to lesson y',
+          ),
+        ),
+      );
+    });
+
+    test('400 with a non-JSON body maps to BadRequestException with the '
+        'generic fallback', () async {
+      final ApiClient client = _clientReturning(
+        (_) => ResponseBody.fromString(
+          'not json',
+          400,
+          headers: <String, List<String>>{
+            Headers.contentTypeHeader: <String>['text/plain'],
+          },
+        ),
+      );
+
+      await expectLater(
+        client.get('subjects'),
+        throwsA(
+          isA<BadRequestException>().having(
+            (BadRequestException exception) => exception.message,
+            'message',
+            'Bad request.',
+          ),
+        ),
+      );
+    });
+
     test('connection error maps to NetworkException', () async {
       final Dio dio = Dio();
       dio.httpClientAdapter = _FakeHttpClientAdapter((RequestOptions options) {

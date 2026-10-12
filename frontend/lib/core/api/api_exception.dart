@@ -13,6 +13,12 @@ class NetworkException extends ApiException {
   ]);
 }
 
+class BadRequestException extends ApiException {
+  const BadRequestException([
+    super.message = 'Bad request.',
+  ]);
+}
+
 class UnauthorizedException extends ApiException {
   const UnauthorizedException([
     super.message = 'Unauthorized.',

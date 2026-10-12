@@ -57,6 +57,14 @@ app:
       allowed-azp-client-ids: ${GOOGLE_ALLOWED_AZP_CLIENT_IDS:}
       jwk-set-uri: ${GOOGLE_JWK_SET_URI:https://www.googleapis.com/oauth2/v3/certs}
 
+sentry:
+  dsn: ${SENTRY_DSN:}
+  send-default-pii: false
+  in-app-includes: com.gscotrim.mate
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
+
 springdoc:
   api-docs:
     path: /v3/api-docs
