@@ -87,8 +87,6 @@ echo "==> Starting backend (logs: $BACKEND_LOG)"
   export AUTH_DEV_LOGIN_ENABLED=true
   export GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
   export GOOGLE_ALLOWED_AZP_CLIENT_IDS="${GOOGLE_ALLOWED_AZP_CLIENT_IDS:-}"
-  # SENTRY SMOKE TEST — REMOVE BEFORE COMMIT
-  export SENTRY_DSN="https://5b02e328aacfa6c328fe7ba0bafb46da@o4512222134009856.ingest.us.sentry.io/4512240749903872"
   if [ "$WITH_MEDIA" = "true" ]; then
     export MEDIA_ENABLED=true
     export MEDIA_ENDPOINT=http://localhost:9000
