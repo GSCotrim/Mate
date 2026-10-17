@@ -2,6 +2,7 @@ package com.gscotrim.mate.home.business
 
 import com.gscotrim.mate.lesson.model.Lesson
 import com.gscotrim.mate.lesson.repository.LessonRepository
+import com.gscotrim.mate.progress.repository.LessonPositionRepository
 import com.gscotrim.mate.progress.repository.ProgressRepository
 import com.gscotrim.mate.subject.model.Subject
 import com.gscotrim.mate.subject.repository.SubjectRepository
@@ -23,12 +24,14 @@ class HomeOverviewServiceTest {
     private val trackRepository: TrackRepository = mock()
     private val lessonRepository: LessonRepository = mock()
     private val progressRepository: ProgressRepository = mock()
+    private val lessonPositionRepository: LessonPositionRepository = mock()
 
     private val service = HomeOverviewService(
         subjectRepository,
         trackRepository,
         lessonRepository,
-        progressRepository
+        progressRepository,
+        lessonPositionRepository
     )
 
     private val userId = UUID.randomUUID()
@@ -158,6 +161,58 @@ class HomeOverviewServiceTest {
         assertEquals("Modern Art", resumeTarget.trackTitle)
         assertEquals(lessons1[1].id, resumeTarget.lessonId)
         verify(lessonRepository, never()).findSummariesByTrackOrdered(track2.id)
+    }
+
+    @Test
+    fun `resumeTarget reflects the most-recent lesson position when it is not completed`() {
+        val subject = subject("History", 1)
+        val track = track(subject.id, 1, "World History")
+        val coldWar = lesson(track.id, 3, "The Cold War")
+        whenever(subjectRepository.findAllOrdered()).thenReturn(listOf(subject))
+        whenever(trackRepository.findAllOrdered()).thenReturn(listOf(track))
+        whenever(lessonRepository.totalLessonsByTrackIds(listOf(track.id))).thenReturn(mapOf(track.id to 4))
+        whenever(progressRepository.completedLessonsByTrackIds(userId, listOf(track.id))).thenReturn(mapOf(track.id to 2))
+        whenever(lessonPositionRepository.findMostRecentLessonId(userId)).thenReturn(coldWar.id)
+        whenever(progressRepository.isCompleted(userId, coldWar.id)).thenReturn(false)
+        whenever(lessonRepository.findSummaryById(coldWar.id)).thenReturn(coldWar)
+        whenever(trackRepository.findById(track.id)).thenReturn(track)
+        whenever(lessonRepository.countByTrackId(track.id)).thenReturn(4)
+        whenever(progressRepository.countCompletedInTrack(userId, track.id)).thenReturn(2)
+
+        val response = service.getOverview(userId)
+
+        val resume = response.resumeTarget!!
+        assertEquals(coldWar.id, resume.lessonId)
+        assertEquals("The Cold War", resume.lessonTitle)
+        assertEquals("World History", resume.trackTitle)
+        assertEquals(subject.name, resume.subjectName)
+        assertEquals(2, resume.completedLessons)
+        assertEquals(4, resume.totalLessons)
+    }
+
+    @Test
+    fun `resumeTarget falls back to completion-based when the latest position lesson is completed`() {
+        val subject = subject("History", 1)
+        val track = track(subject.id, 1, "World History")
+        val renaissance = lesson(track.id, 2, "The Renaissance")
+        val lessons = listOf(lesson(track.id, 0), lesson(track.id, 1), renaissance, lesson(track.id, 3))
+        whenever(subjectRepository.findAllOrdered()).thenReturn(listOf(subject))
+        whenever(trackRepository.findAllOrdered()).thenReturn(listOf(track))
+        whenever(lessonRepository.totalLessonsByTrackIds(listOf(track.id))).thenReturn(mapOf(track.id to 4))
+        whenever(progressRepository.completedLessonsByTrackIds(userId, listOf(track.id))).thenReturn(mapOf(track.id to 2))
+        whenever(lessonRepository.findSummariesByTrackOrdered(track.id)).thenReturn(lessons)
+        whenever(lessonPositionRepository.findMostRecentLessonId(userId)).thenReturn(lessons[0].id)
+        whenever(progressRepository.isCompleted(userId, lessons[0].id)).thenReturn(true)
+        whenever(lessonRepository.findSummaryById(lessons[0].id)).thenReturn(lessons[0])
+        whenever(trackRepository.findById(track.id)).thenReturn(track)
+        whenever(lessonRepository.countByTrackId(track.id)).thenReturn(4)
+        whenever(progressRepository.countCompletedInTrack(userId, track.id)).thenReturn(2)
+
+        val response = service.getOverview(userId)
+
+        val resume = response.resumeTarget!!
+        assertEquals(renaissance.id, resume.lessonId)
+        assertEquals("The Renaissance", resume.lessonTitle)
     }
 
     @Test

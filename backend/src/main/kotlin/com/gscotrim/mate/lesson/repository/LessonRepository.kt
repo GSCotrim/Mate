@@ -7,6 +7,8 @@ import java.util.UUID
 interface LessonRepository {
     fun findSummariesByTrackOrdered(trackId: UUID): List<Lesson>
 
+    fun findSummaryById(lessonId: UUID): Lesson?
+
     fun findFullLesson(lessonId: UUID): FullLesson?
 
     fun existsById(id: UUID): Boolean

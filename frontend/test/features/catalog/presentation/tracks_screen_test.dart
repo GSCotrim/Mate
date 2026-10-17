@@ -5,14 +5,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/api/api_exception.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/data/catalog_repository.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
 import 'package:mate/features/catalog/domain/track.dart';
 import 'package:mate/features/catalog/domain/track_overview.dart';
+import 'package:mate/features/catalog/domain/track_progress.dart';
 import 'package:mate/features/catalog/presentation/catalog_providers.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
 import 'package:mate/features/catalog/presentation/tracks_screen.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
 const String _subjectId = 's1';
+
+const List<Track> _tracks = <Track>[
+  Track(id: 't1', title: 'Química — base', description: 'base'),
+];
+
+const TrackProgress _progress = TrackProgress(
+  completedLessons: 3,
+  totalLessons: 8,
+  lessonPercents: <String, int>{},
+);
 
 Widget _pump(List<Override> overrides) {
   return ProviderScope(
@@ -102,5 +117,67 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('error-retry')), findsOneWidget);
+  });
+
+  testWidgets('retry recovers when the tracks fetch fails then succeeds',
+      (WidgetTester tester) async {
+    final _MockCatalogRepository repository = _MockCatalogRepository();
+    int fetchTracksCalls = 0;
+    when(() => repository.fetchTracks(any())).thenAnswer((_) async {
+      fetchTracksCalls++;
+      if (fetchTracksCalls == 1) {
+        throw const NetworkException();
+      }
+      return _tracks;
+    });
+    when(() => repository.fetchTrackProgress(any()))
+        .thenAnswer((_) async => _progress);
+
+    await tester.pumpWidget(
+      _pump(<Override>[
+        catalogRepositoryProvider.overrideWithValue(repository),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('error-retry')), findsOneWidget);
+    expect(find.byKey(const Key('tracks-list')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('error-retry-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('tracks-list')), findsOneWidget);
+    expect(find.byKey(const Key('error-retry')), findsNothing);
+  });
+
+  testWidgets('retry recovers when the progress fetch fails then succeeds',
+      (WidgetTester tester) async {
+    final _MockCatalogRepository repository = _MockCatalogRepository();
+    when(() => repository.fetchTracks(any()))
+        .thenAnswer((_) async => _tracks);
+    int fetchTrackProgressCalls = 0;
+    when(() => repository.fetchTrackProgress(any())).thenAnswer((_) async {
+      fetchTrackProgressCalls++;
+      if (fetchTrackProgressCalls == 1) {
+        throw const NetworkException();
+      }
+      return _progress;
+    });
+
+    await tester.pumpWidget(
+      _pump(<Override>[
+        catalogRepositoryProvider.overrideWithValue(repository),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('error-retry')), findsOneWidget);
+    expect(find.byKey(const Key('tracks-list')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('error-retry-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('tracks-list')), findsOneWidget);
+    expect(find.byKey(const Key('error-retry')), findsNothing);
   });
 }

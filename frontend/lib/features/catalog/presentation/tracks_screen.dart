@@ -61,8 +61,10 @@ class TracksScreen extends ConsumerWidget {
             right: false,
             child: AsyncValueView<List<TrackOverview>>(
               value: tracks,
-              onRetry: () =>
-                  ref.invalidate(tracksOverviewProvider(subjectId)),
+              onRetry: () {
+                ref.invalidate(tracksProvider(subjectId));
+                ref.invalidate(trackProgressProvider);
+              },
               isEmpty: (List<TrackOverview> items) => items.isEmpty,
               empty: () => const _TracksEmpty(),
               data: (List<TrackOverview> items) {

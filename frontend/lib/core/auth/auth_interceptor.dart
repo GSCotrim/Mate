@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../api/api_exception.dart';
 import 'token_storage.dart';
@@ -55,6 +56,10 @@ class AuthInterceptor extends Interceptor {
         !_isUnauthenticated(request) &&
         request.extra[_retriedFlag] != true;
 
+    // DIAGNOSTIC SB-26 — REMOVE
+    debugPrint('[DIAG] onError ${request.method} ${request.path} '
+        'status=${err.response?.statusCode} refreshable=$refreshable');
+
     if (!refreshable) {
       handler.next(err);
       return;
@@ -62,12 +67,15 @@ class AuthInterceptor extends Interceptor {
 
     try {
       final String newAccess = await _singleFlightRefresh();
+      debugPrint('[DIAG] refresh OK, retrying ${request.path}'); // DIAGNOSTIC — REMOVE
       final Response<dynamic> response = await _retry(request, newAccess);
       handler.resolve(response);
     } on ApiException catch (failure) {
+      debugPrint('[DIAG] refresh/retry FAILED ${request.path}: $failure'); // DIAGNOSTIC — REMOVE
       await _failAuth();
       handler.reject(_unauthorized(request, failure));
     } catch (failure) {
+      debugPrint('[DIAG] refresh/retry THREW ${request.path}: $failure'); // DIAGNOSTIC — REMOVE
       await _failAuth();
       handler.reject(_unauthorized(request, failure));
     }

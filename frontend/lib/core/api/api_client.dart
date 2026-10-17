@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'api_exception.dart';
 
@@ -57,6 +58,11 @@ class ApiClient {
       final Response<dynamic> response = await request();
       return response.data;
     } on DioException catch (error) {
+      // DIAGNOSTIC SB-26 — REMOVE
+      debugPrint('[DIAG] request FAILED: ${error.requestOptions.method} '
+          '${error.requestOptions.path} type=${error.type} '
+          'status=${error.response?.statusCode} msg=${error.message} '
+          'body=${error.response?.data}');
       throw _mapException(error);
     }
   }

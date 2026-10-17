@@ -127,6 +127,75 @@ void main() {
   });
 
   testWidgets(
+      'current lesson with progress shows "Continuar aula" on the action button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+        percent: 45,
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('Continuar aula'), findsOneWidget);
+    expect(find.text('Começar aula'), findsNothing);
+  });
+
+  testWidgets(
+      'current lesson at zero percent shows "Começar aula" on the action button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.current,
+        pushed: <String>[],
+        percent: 0,
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('Começar aula'), findsOneWidget);
+    expect(find.text('Continuar aula'), findsNothing);
+  });
+
+  testWidgets('done lesson shows "Revisar aula" on the action button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _currentLesson,
+        state: TrilhaNodeState.done,
+        pushed: <String>[],
+        percent: 45,
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(find.text('Revisar aula'), findsOneWidget);
+  });
+
+  testWidgets('locked lesson shows "Bloqueada" on the action button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        lesson: _lockedLesson,
+        state: TrilhaNodeState.locked,
+        pushed: <String>[],
+      ),
+    );
+    await _openSheet(tester);
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('sheet-continue')),
+        matching: find.text('Bloqueada'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
       'current but not-started lesson shows "Não iniciada" and "Começar aula"',
       (WidgetTester tester) async {
     await tester.pumpWidget(

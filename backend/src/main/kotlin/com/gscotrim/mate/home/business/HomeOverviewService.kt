@@ -4,6 +4,7 @@ import com.gscotrim.mate.home.model.dto.HomeOverviewResponse
 import com.gscotrim.mate.home.model.dto.ResumeTargetResponse
 import com.gscotrim.mate.home.model.dto.SubjectOverviewResponse
 import com.gscotrim.mate.lesson.repository.LessonRepository
+import com.gscotrim.mate.progress.repository.LessonPositionRepository
 import com.gscotrim.mate.progress.repository.ProgressRepository
 import com.gscotrim.mate.subject.model.Subject
 import com.gscotrim.mate.subject.repository.SubjectRepository
@@ -17,7 +18,8 @@ class HomeOverviewService(
     private val subjectRepository: SubjectRepository,
     private val trackRepository: TrackRepository,
     private val lessonRepository: LessonRepository,
-    private val progressRepository: ProgressRepository
+    private val progressRepository: ProgressRepository,
+    private val lessonPositionRepository: LessonPositionRepository
 ) {
 
     fun getOverview(userId: UUID): HomeOverviewResponse {
@@ -66,6 +68,7 @@ class HomeOverviewService(
         completedLessonsMap: Map<UUID, Int>,
         userId: UUID
     ): ResumeTargetResponse? {
+        resolveLatestPosition(userId, subjects)?.let { return it }
         for (subject in subjects) {
             val firstTrack = firstTrackBySubjectId[subject.id] ?: continue
             val total = totalLessonsMap[firstTrack.id] ?: 0
@@ -84,5 +87,21 @@ class HomeOverviewService(
             )
         }
         return null
+    }
+
+    private fun resolveLatestPosition(userId: UUID, subjects: List<Subject>): ResumeTargetResponse? {
+        val lessonId = lessonPositionRepository.findMostRecentLessonId(userId) ?: return null
+        if (progressRepository.isCompleted(userId, lessonId)) return null
+        val lesson = lessonRepository.findSummaryById(lessonId) ?: return null
+        val track = trackRepository.findById(lesson.trackId) ?: return null
+        val subject = subjects.firstOrNull { it.id == track.subjectId } ?: return null
+        return ResumeTargetResponse(
+            subjectName = subject.name,
+            trackTitle = track.title,
+            lessonId = lesson.id,
+            lessonTitle = lesson.title,
+            completedLessons = progressRepository.countCompletedInTrack(userId, track.id),
+            totalLessons = lessonRepository.countByTrackId(track.id)
+        )
     }
 }

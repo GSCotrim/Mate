@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/core/api/api_exception.dart';
 import 'package:mate/core/theme/app_theme.dart';
+import 'package:mate/features/catalog/data/catalog_repository.dart';
 import 'package:mate/features/catalog/domain/home_overview.dart';
 import 'package:mate/features/catalog/domain/resume_target.dart';
 import 'package:mate/features/catalog/domain/subject.dart';
@@ -12,6 +13,9 @@ import 'package:mate/features/catalog/domain/subject_overview.dart';
 import 'package:mate/features/catalog/presentation/aprender_screen.dart';
 import 'package:mate/features/catalog/presentation/home_providers.dart';
 import 'package:mate/features/progress/presentation/streak_providers.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
 Subject _subject(String id, String name) => Subject(id: id, name: name);
 
@@ -156,5 +160,43 @@ void main() {
 
     expect(find.byKey(const Key('error-retry')), findsOneWidget);
     expect(find.byKey(const Key('error-retry-button')), findsOneWidget);
+  });
+
+  testWidgets('retry recovers after a failing then succeeding home fetch',
+      (WidgetTester tester) async {
+    final _MockCatalogRepository repository = _MockCatalogRepository();
+    int fetchHomeOverviewCalls = 0;
+    when(() => repository.fetchHomeOverview()).thenAnswer((_) async {
+      fetchHomeOverviewCalls++;
+      if (fetchHomeOverviewCalls == 1) {
+        throw const NetworkException();
+      }
+      return HomeOverview(
+        subjects: <SubjectOverview>[
+          SubjectOverview(
+            subject: _subject('s1', 'Química'),
+            trackCount: 2,
+            completedLessons: 3,
+            totalLessons: 8,
+          ),
+        ],
+      );
+    });
+
+    await tester.pumpWidget(
+      _pump(<Override>[
+        catalogRepositoryProvider.overrideWithValue(repository),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('error-retry')), findsOneWidget);
+    expect(find.byKey(const Key('subjects-list')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('error-retry-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('subjects-list')), findsOneWidget);
+    expect(find.byKey(const Key('error-retry')), findsNothing);
   });
 }

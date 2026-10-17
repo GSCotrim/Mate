@@ -685,8 +685,9 @@ void main() {
         reason: 'homeOverviewProvider must be invalidated after completion');
   });
 
-  testWidgets('leaving a lesson invalidates trackProgressProvider family-wide',
-      (WidgetTester tester) async {
+  testWidgets(
+      'advancing and the report resolving refetches trackProgressProvider '
+      'family-wide', (WidgetTester tester) async {
     final _MockCatalogRepository catalogRepository = _MockCatalogRepository();
     when(() => catalogRepository.fetchTrackProgress(any())).thenAnswer(
       (_) async => const TrackProgress(
@@ -695,19 +696,23 @@ void main() {
         lessonPercents: <String, int>{},
       ),
     );
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
 
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         lessonRepositoryProvider.overrideWithValue(repository),
         lessonProvider(_lessonId).overrideWith(
           (Ref ref) async => _lessonWith(const <LessonBlock>[
-            ContentBlock(id: 'blk-0', contentMarkdown: 'Conteúdo.'),
+            ContentBlock(id: 'blk-0', contentMarkdown: 'Bloco zero'),
+            ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
           ]),
         ),
         lessonPositionProvider(_lessonId)
             .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
-        lessonPositionRepositoryProvider
-            .overrideWithValue(_stubbedPositionRepo()),
+        lessonPositionRepositoryProvider.overrideWithValue(positionRepo),
         catalogRepositoryProvider.overrideWithValue(catalogRepository),
       ],
     );
@@ -730,16 +735,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const SizedBox(),
-      ),
-    );
+    await tester.tap(find.byKey(const Key('lesson-continue')));
     await tester.pumpAndSettle();
 
     await container.read(trackProgressProvider('t1').future);
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
     verify(() => catalogRepository.fetchTrackProgress('t1')).called(2);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 
   testWidgets(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/catalog_repository.dart';
@@ -10,8 +11,13 @@ import '../domain/track_progress.dart';
 import 'catalog_providers.dart';
 
 final FutureProvider<HomeOverview> homeOverviewProvider =
-    FutureProvider<HomeOverview>((Ref ref) {
-  return ref.watch(catalogRepositoryProvider).fetchHomeOverview();
+    FutureProvider<HomeOverview>((Ref ref) async {
+  debugPrint('[DIAG] homeOverview FETCH'); // DIAGNOSTIC SB-28 — REMOVE
+  final HomeOverview overview =
+      await ref.watch(catalogRepositoryProvider).fetchHomeOverview();
+  debugPrint('[DIAG] homeOverview resumeTarget=' // DIAGNOSTIC SB-28 — REMOVE
+      '${overview.resumeTarget?.lessonId} "${overview.resumeTarget?.lessonTitle}"');
+  return overview;
 });
 
 final FutureProvider<List<SubjectOverview>> subjectOverviewsProvider =

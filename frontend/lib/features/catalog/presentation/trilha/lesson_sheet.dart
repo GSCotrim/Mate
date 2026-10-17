@@ -157,7 +157,7 @@ class _Body extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 18),
-          _ActionButton(lesson: lesson, state: state),
+          _ActionButton(lesson: lesson, state: state, percent: percent),
         ],
       ),
     );
@@ -229,10 +229,15 @@ class _Metrics extends StatelessWidget {
 }
 
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.lesson, required this.state});
+  const _ActionButton({
+    required this.lesson,
+    required this.state,
+    required this.percent,
+  });
 
   final LessonSummary lesson;
   final TrilhaNodeState state;
+  final int percent;
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +247,7 @@ class _ActionButton extends StatelessWidget {
         ? 'Bloqueada'
         : done
             ? 'Revisar aula'
-            : 'Começar aula';
+            : (percent > 0 ? 'Continuar aula' : 'Começar aula');
 
     return SizedBox(
       width: double.infinity,

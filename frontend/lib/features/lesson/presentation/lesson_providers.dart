@@ -1,5 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_exception.dart';
+import '../../../core/observability/error_reporter.dart';
+import '../../catalog/presentation/catalog_providers.dart';
+import '../../catalog/presentation/home_providers.dart';
 import '../data/lesson_position_repository.dart';
 import '../data/lesson_repository.dart';
 import '../domain/answer_result.dart';
@@ -106,4 +111,54 @@ final NotifierProviderFamily<LessonStepController, LessonStepState, String>
     lessonStepControllerProvider =
     NotifierProvider.family<LessonStepController, LessonStepState, String>(
   LessonStepController.new,
+);
+
+class LessonPositionController extends FamilyNotifier<void, String> {
+  Future<void>? _lastReport;
+  bool _disposed = false;
+
+  @override
+  void build(String arg) {
+    ref.onDispose(() => _disposed = true);
+  }
+
+  Future<void> report(String blockId) {
+    final Future<void> pending = _report(blockId);
+    _lastReport = pending;
+    return pending;
+  }
+
+  Future<void> flushOnExit() async {
+    final Future<void>? pending = _lastReport;
+    debugPrint('[DIAG] flushOnExit pending=${pending != null}'); // DIAGNOSTIC SB-28 — REMOVE
+    if (pending == null) {
+      return;
+    }
+    await pending;
+    if (_disposed) {
+      debugPrint('[DIAG] flushOnExit disposed, skip'); // DIAGNOSTIC SB-28 — REMOVE
+      return;
+    }
+    debugPrint('[DIAG] flushOnExit invalidating homeOverview'); // DIAGNOSTIC SB-28 — REMOVE
+    ref.invalidate(homeOverviewProvider);
+  }
+
+  Future<void> _report(String blockId) async {
+    try {
+      await ref
+          .read(lessonPositionRepositoryProvider)
+          .reportReached(arg, blockId);
+      ref.invalidate(trackProgressProvider);
+    } catch (error, stackTrace) {
+      if (error is BadRequestException) {
+        ref.read(errorReporterProvider).report(error, stackTrace);
+      }
+    }
+  }
+}
+
+final NotifierProviderFamily<LessonPositionController, void, String>
+    lessonPositionControllerProvider =
+    NotifierProvider.family<LessonPositionController, void, String>(
+  LessonPositionController.new,
 );

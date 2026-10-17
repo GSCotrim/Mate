@@ -36,7 +36,7 @@ class AprenderScreen extends ConsumerWidget {
             right: false,
             child: AsyncValueView<List<SubjectOverview>>(
               value: overviews,
-              onRetry: () => ref.invalidate(subjectOverviewsProvider),
+              onRetry: () => ref.invalidate(homeOverviewProvider),
               isEmpty: (List<SubjectOverview> items) => items.isEmpty,
               empty: () => const _AprenderEmpty(),
               data: (List<SubjectOverview> items) {

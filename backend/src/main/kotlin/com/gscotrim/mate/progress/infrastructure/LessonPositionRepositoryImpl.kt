@@ -16,6 +16,9 @@ class LessonPositionRepositoryImpl(
     override fun find(userId: UUID, lessonId: UUID): StoredLessonPosition? =
         lessonPositionJpaRepository.findByUserIdAndLessonId(userId, lessonId)?.toDomain()
 
+    override fun findMostRecentLessonId(userId: UUID): UUID? =
+        lessonPositionJpaRepository.findFirstByUserIdOrderByUpdatedAtDesc(userId)?.lessonId
+
     override fun upsert(userId: UUID, lessonId: UUID, blockId: UUID) {
         lessonPositionJpaRepository.save(
             LessonPositionJpa(userId, lessonId, blockId, Instant.now(clock))

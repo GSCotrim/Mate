@@ -89,4 +89,25 @@ class LessonPositionRepositoryIntegrationTest {
 
         assertTrue(result.isEmpty())
     }
+
+    @Test
+    @Sql(statements = [
+        "INSERT INTO users (id, name, email, password_hash, created_at) VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Order User', 'order@example.com', NULL, NOW())",
+        "INSERT INTO lesson_position (user_id, lesson_id, block_id, updated_at) VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', '31313131-3131-3131-3131-313131313131', 'd1d1d1d1-0000-0000-0000-000000000001', TIMESTAMPTZ '2026-01-01 00:00:00+00')",
+        "INSERT INTO lesson_position (user_id, lesson_id, block_id, updated_at) VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', '32323232-3232-3232-3232-323232323232', 'd2d2d2d2-0000-0000-0000-000000000001', TIMESTAMPTZ '2026-06-01 00:00:00+00')"
+    ])
+    fun `findMostRecentLessonId returns the lesson with the newest updated_at`() {
+        val orderUserId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc")
+
+        val result = lessonPositionRepository.findMostRecentLessonId(orderUserId)
+
+        assertEquals(thirdLessonId, result)
+    }
+
+    @Test
+    fun `findMostRecentLessonId returns null when the user has no position`() {
+        val result = lessonPositionRepository.findMostRecentLessonId(UUID.randomUUID())
+
+        assertNull(result)
+    }
 }

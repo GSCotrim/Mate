@@ -29,6 +29,9 @@ class LessonRepositoryImpl(
         }
     }
 
+    override fun findSummaryById(lessonId: UUID): Lesson? =
+        lessonJpaRepository.findById(lessonId).orElse(null)?.toLesson()
+
     override fun existsById(id: UUID): Boolean =
         lessonJpaRepository.existsById(id)
 

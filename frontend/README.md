@@ -10,34 +10,35 @@ flutter_secure_storage (tokens), gpt_markdown + flutter_math_fork (content).
 
 ## Prerequisites
 
-- Flutter SDK (project pinned to 3.24.x). In this environment it lives at
-  `/opt/flutter` — add it to `PATH`:
-
-  ```bash
-  export PATH=/opt/flutter/bin:$PATH
-  ```
-
-- `flutter pub get` to fetch dependencies.
+- Flutter SDK on your `PATH` (`flutter --version`), then `flutter pub get` to fetch
+  dependencies. (Keeping the Flutter version aligned between machines is tracked as
+  SB-19; commit `pubspec.lock` changes from one machine to avoid churn.)
 
 ## Running against a local backend
 
-### 1. Start the backend in dev mode
+### Easiest: the whole stack at once
 
-The app authenticates via a dev-only login endpoint (`POST /api/v1/dev/login`),
-which is gated behind both the `dev` Spring profile and a feature flag. From
-`backend/`:
+From the repo root, `make dev` starts Docker Postgres, the backend (dev profile,
+dev-login enabled), and this app together (via `scripts/start-dev.sh`):
 
 ```bash
-SPRING_PROFILES_ACTIVE=dev AUTH_DEV_LOGIN_ENABLED=true \
-  JAVA_HOME=/tmp/jdk21 PATH=/tmp/jdk21/bin:$PATH ./gradlew bootRun --console=plain
+make dev                 # defaults to the Android target
+make dev TARGET=ios      # iOS simulator
 ```
 
-This serves the API at `http://localhost:8080/api/v1`.
+### Manual: backend, then app
 
-> The dev login hole only exists when **both** the `dev` profile and
-> `AUTH_DEV_LOGIN_ENABLED=true` are set, so it can never be enabled in prod.
+Start the backend in dev mode from `backend/` (the app authenticates via a dev-only
+login endpoint `POST /api/v1/dev/login`, gated behind both the `dev` Spring profile
+and `AUTH_DEV_LOGIN_ENABLED=true`, so it can never be enabled in prod):
 
-### 2. Run the app
+```bash
+SPRING_PROFILES_ACTIVE=dev AUTH_DEV_LOGIN_ENABLED=true ./gradlew bootRun --console=plain
+```
+
+This serves the API at `http://localhost:8080/api/v1`. Then run the app:
+
+### Run the app
 
 The API base URL (including the `/api/v1` prefix) is injected at build time via
 `--dart-define=API_BASE_URL=...`. Pick the host that maps to your machine:
@@ -63,6 +64,29 @@ On the sign-in screen tap **"Continuar (dev)"**. This calls `/dev/login`, stores
 the returned token pair in secure storage, and lands on the subjects screen.
 The subjects (home) AppBar has a sign-out icon that clears tokens and returns to
 sign-in.
+
+## Running against the live backend
+
+To run the app (or build a release APK) against the deployed backend, use
+`scripts/run-live.sh` — fronted by `make` from the repo root:
+
+```bash
+make run-live            # run on device against the deployed backend
+make apk                 # build a release APK for distribution
+```
+
+It reads config from a gitignored `app-live.defines.json` (one `--dart-define-from-file`
+flag instead of hand-typing them). Copy `app-live.defines.json.example` and fill in
+`API_BASE_URL`, `GOOGLE_SERVER_CLIENT_ID`, and `SENTRY_DSN`.
+
+## Media and error reporting
+
+- **Media:** lessons reference images with a `mate-media:<key>` token; the app
+  fetches the bytes directly from object storage via a presigned URL returned in the
+  lesson payload. SVGs render vector, rasters render as images.
+- **Error reporting:** when `SENTRY_DSN` is passed at build time (and not in demo
+  mode), uncaught errors and selected handled failures report to Sentry via the
+  `ErrorReporter` port. Omit the DSN (all local/dev runs) and it is a no-op.
 
 ## Tests
 
