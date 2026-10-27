@@ -6,11 +6,16 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.file.Path
 
 class ContentParserTest {
 
     private val parser = ContentParser()
+
+    @TempDir
+    lateinit var rootDir: File
 
     private val yaml = ContentParserTest::class.java
         .getResourceAsStream("/content/matematica.yml")!!
@@ -55,7 +60,8 @@ class ContentParserTest {
                   - slug: l1
                     title: L1
                     blocks:
-                      - type: content
+                      - key: both
+                        type: content
                         markdown: "inline"
                         markdownFile: some.md
         """.trimIndent().toByteArray()
@@ -76,7 +82,8 @@ class ContentParserTest {
                   - slug: l1
                     title: L1
                     blocks:
-                      - type: content
+                      - key: neither
+                        type: content
         """.trimIndent().toByteArray()
 
         assertThrows<ContentValidationException> { parser.parse(yaml) }
@@ -95,17 +102,42 @@ class ContentParserTest {
                   - slug: l1
                     title: L1
                     blocks:
-                      - type: content
+                      - key: missing-file
+                        type: content
                         markdownFile: nonexistent.md
         """.trimIndent()
 
-        val tmpDir = createTempDir()
-        val yamlFile = tmpDir.resolve("test.yml")
+        val yamlFile = rootDir.resolve("test.yml")
         yamlFile.writeText(yaml)
 
         assertThrows<ContentValidationException> { parser.parse(yamlFile.toPath()) }
+    }
 
-        tmpDir.deleteRecursively()
+    @Test
+    fun `parse with Path throws ContentValidationException when markdownFile escapes the content directory`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - key: escaping-file
+                        type: content
+                        markdownFile: ../outside.md
+        """.trimIndent()
+
+        val yamlDir = rootDir.resolve("yaml")
+        yamlDir.mkdirs()
+        rootDir.resolve("outside.md").writeText("# Outside the content directory")
+        val yamlFile = yamlDir.resolve("test.yml")
+        yamlFile.writeText(yaml)
+
+        assertThrows<ContentValidationException> { parser.parse(yamlFile.toPath()) }
     }
 
     @Test
@@ -212,9 +244,11 @@ class ContentParserTest {
                       - Primeiro ponto
                       - Segundo ponto
                     blocks:
-                      - type: content
+                      - key: intro
+                        type: content
                         markdown: "intro"
-                      - type: exercise_placeholder
+                      - key: placeholder-quadratica
+                        type: exercise_placeholder
                         placeholder:
                           topic: funcoes
                           difficulty: medium
@@ -256,10 +290,104 @@ class ContentParserTest {
                   - slug: l1
                     title: L1
                     blocks:
-                      - type: exercise_placeholder
+                      - key: placeholder-no-config
+                        type: exercise_placeholder
         """.trimIndent().toByteArray()
 
         assertThrows<ContentValidationException> { parser.parse(yaml) }
+    }
+
+    @Test
+    fun `parse throws ContentValidationException when block key is missing`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - type: content
+                        markdown: "intro"
+        """.trimIndent().toByteArray()
+
+        val exception = assertThrows<ContentValidationException> { parser.parse(yaml) }
+        assertTrue(exception.message!!.contains("l1"))
+    }
+
+    @Test
+    fun `parse throws ContentValidationException when block key is duplicated within a lesson`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - key: dup
+                        type: content
+                        markdown: "first"
+                      - key: dup
+                        type: content
+                        markdown: "second"
+        """.trimIndent().toByteArray()
+
+        val exception = assertThrows<ContentValidationException> { parser.parse(yaml) }
+        assertTrue(exception.message!!.contains("l1"))
+        assertTrue(exception.message!!.contains("dup"))
+    }
+
+    @Test
+    fun `parse throws ContentValidationException when block key contains a slash`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - key: "a/b"
+                        type: content
+                        markdown: "intro"
+        """.trimIndent().toByteArray()
+
+        val exception = assertThrows<ContentValidationException> { parser.parse(yaml) }
+        assertTrue(exception.message!!.contains("l1"))
+        assertTrue(exception.message!!.contains("a/b"))
+    }
+
+    @Test
+    fun `parse throws ContentValidationException when block key contains a hash`() {
+        val yaml = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+                      - key: "a#0"
+                        type: content
+                        markdown: "intro"
+        """.trimIndent().toByteArray()
+
+        val exception = assertThrows<ContentValidationException> { parser.parse(yaml) }
+        assertTrue(exception.message!!.contains("l1"))
+        assertTrue(exception.message!!.contains("a#0"))
     }
 
     @Test

@@ -5,6 +5,4 @@ import java.util.UUID
 
 interface ExerciseOptionJpaRepository : JpaRepository<ExerciseOptionJpa, UUID> {
     fun findByExerciseIdInOrderByOrderIndexAsc(ids: List<UUID>): List<ExerciseOptionJpa>
-
-    fun deleteByExerciseIdIn(ids: List<UUID>)
 }

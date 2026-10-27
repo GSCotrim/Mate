@@ -8,6 +8,7 @@ import com.gscotrim.mate.content.repository.ContentSyncRepository
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.io.File
 
 @Service
@@ -22,6 +23,7 @@ class ContentSyncService(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
+    @Transactional(rollbackFor = [Exception::class])
     fun syncAll() {
         val contentDirectory = File(contentDir)
         if (!contentDirectory.isDirectory) {
@@ -46,10 +48,9 @@ class ContentSyncService(
             mediaReferenceValidator.validate(manifest)
             val tree = mapper.map(manifest)
             syncRepository.sync(tree)
-            log.info("Content sync: '{}' synced successfully", file.name)
         }
 
-        log.info("Content sync: completed — {} file(s) synced", files.size)
+        log.info("Content sync: {} file(s) processed, committing", files.size)
     }
 
     companion object {

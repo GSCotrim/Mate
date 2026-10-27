@@ -13,9 +13,11 @@ tracks:
       - slug: estrutura-atomica
         title: "Estrutura Atômica"
         blocks:
-          - type: content
+          - key: intro-estrutura-atomica
+            type: content
             markdownFile: intro.md
-          - type: exercise
+          - key: written-protons-hidrogenio
+            type: exercise
             exercise:
               type: written
               prompt: "Quantos prótons tem o hidrogênio?"

@@ -130,9 +130,9 @@ class LessonRepositoryImplTest {
         val option2Id = UUID.randomUUID()
 
         val lessonJpa = LessonJpa(id = lessonId, trackId = trackId, title = "Test Lesson", description = "A test lesson", orderIndex = 1)
-        val contentBlock = LessonBlockJpa(id = contentBlockId, lessonId = lessonId, orderIndex = 1, type = "CONTENT", contentMarkdown = "# Hello", exerciseId = null)
-        val mcBlock = LessonBlockJpa(id = mcBlockId, lessonId = lessonId, orderIndex = 2, type = "EXERCISE", contentMarkdown = null, exerciseId = mcExerciseId)
-        val writtenBlock = LessonBlockJpa(id = writtenBlockId, lessonId = lessonId, orderIndex = 3, type = "EXERCISE", contentMarkdown = null, exerciseId = writtenExerciseId)
+        val contentBlock = LessonBlockJpa(id = contentBlockId, lessonId = lessonId, blockKey = "b1", orderIndex = 1, type = "CONTENT", contentMarkdown = "# Hello", exerciseId = null)
+        val mcBlock = LessonBlockJpa(id = mcBlockId, lessonId = lessonId, blockKey = "b2", orderIndex = 2, type = "EXERCISE", contentMarkdown = null, exerciseId = mcExerciseId)
+        val writtenBlock = LessonBlockJpa(id = writtenBlockId, lessonId = lessonId, blockKey = "b3", orderIndex = 3, type = "EXERCISE", contentMarkdown = null, exerciseId = writtenExerciseId)
 
         val mcExercise = ExerciseJpa(id = mcExerciseId, type = "MULTIPLE_CHOICE", prompt = "Pick one", difficulty = "EASY", topicId = null, sourceExam = null, sourceYear = null, sourceRef = null, explanation = "Because A", correctAnswer = null)
         val writtenExercise = ExerciseJpa(id = writtenExerciseId, type = "WRITTEN", prompt = "Explain", difficulty = "MEDIUM", topicId = null, sourceExam = null, sourceYear = null, sourceRef = null, explanation = null, correctAnswer = "Answer text")

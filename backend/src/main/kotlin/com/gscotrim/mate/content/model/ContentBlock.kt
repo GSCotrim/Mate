@@ -1,6 +1,7 @@
 package com.gscotrim.mate.content.model
 
 data class ContentBlock(
+    val key: String? = null,
     val type: String,
     val markdown: String? = null,
     val markdownFile: String? = null,

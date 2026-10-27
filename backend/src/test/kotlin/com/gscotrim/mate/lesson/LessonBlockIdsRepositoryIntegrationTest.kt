@@ -20,8 +20,8 @@ import java.util.UUID
 @Sql("/fixtures/content.sql")
 @Sql(statements = [
     "INSERT INTO lessons (id, track_id, title, description, order_index) VALUES ('31313131-3131-3131-3131-313131313131', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2', 'Second Lesson', NULL, 2)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('42424242-4242-4242-4242-424242424242', '31313131-3131-3131-3131-313131313131', 2, 'CONTENT', 'Later block', NULL)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('51515151-5151-5151-5151-515151515151', '31313131-3131-3131-3131-313131313131', 1, 'CONTENT', 'Earlier block', NULL)"
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('42424242-4242-4242-4242-424242424242', '31313131-3131-3131-3131-313131313131', 'k2', 2, 'CONTENT', 'Later block', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('51515151-5151-5151-5151-515151515151', '31313131-3131-3131-3131-313131313131', 'k1', 1, 'CONTENT', 'Earlier block', NULL)"
 ])
 @Sql(
     statements = [

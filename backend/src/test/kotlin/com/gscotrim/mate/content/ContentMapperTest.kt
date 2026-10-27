@@ -11,6 +11,7 @@ import com.gscotrim.mate.content.model.ContentSubject
 import com.gscotrim.mate.content.model.ContentTopic
 import com.gscotrim.mate.content.model.ContentTrack
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -42,7 +43,26 @@ class ContentMapperTest {
         )
     )
 
+    private fun manifestWithContentBlocks(vararg keys: String): ContentManifest =
+        manifestWithBlocks(*keys.map { ContentBlock(key = it, type = "content", markdown = "md-$it") }.toTypedArray())
+
+    private fun manifestWithExerciseBlocks(vararg keys: String): ContentManifest =
+        manifestWithBlocks(*keys.map {
+            ContentBlock(key = it, type = "exercise", exercise = sampleExercise())
+        }.toTypedArray())
+
+    private fun sampleExercise() = ContentExercise(
+        type = "multiple_choice",
+        prompt = "Pick one",
+        difficulty = "easy",
+        options = listOf(
+            ContentOption(text = "A", correct = true, feedback = "Yes"),
+            ContentOption(text = "B", correct = false, feedback = "No")
+        )
+    )
+
     private fun mcBlock(topicSlug: String? = "funcao-quadratica") = ContentBlock(
+        key = "mc",
         type = "exercise",
         exercise = ContentExercise(
             type = "multiple_choice",
@@ -57,6 +77,7 @@ class ContentMapperTest {
     )
 
     private fun writtenBlock(topicSlug: String? = null) = ContentBlock(
+        key = "written",
         type = "exercise",
         exercise = ContentExercise(
             type = "written",
@@ -68,6 +89,7 @@ class ContentMapperTest {
     )
 
     private fun contentBlock(markdown: String? = "# Hello") = ContentBlock(
+        key = "content",
         type = "content",
         markdown = markdown
     )
@@ -184,6 +206,7 @@ class ContentMapperTest {
     @Test
     fun `map exercise with source populates source fields`() {
         val block = ContentBlock(
+            key = "src",
             type = "exercise",
             exercise = ContentExercise(
                 type = "multiple_choice",
@@ -233,6 +256,7 @@ class ContentMapperTest {
     @Test
     fun `map exercise_placeholder block sets type EXERCISE_PLACEHOLDER with no exercise or options`() {
         val block = ContentBlock(
+            key = "ph",
             type = "exercise_placeholder",
             placeholder = ContentExercisePlaceholder(
                 topic = "funcao-quadratica",
@@ -250,10 +274,26 @@ class ContentMapperTest {
         assertNull(mappedBlock.contentMarkdown)
         assertNull(mappedBlock.exerciseId)
         assertEquals(0, mappedBlock.orderIndex)
-        assertEquals(ContentIds.block(ContentIds.lessonName("mat", "track1", "lesson1"), 0), mappedBlock.id)
 
         assertEquals(0, tree.exercises.size)
         assertEquals(0, tree.options.size)
+    }
+
+    @Test
+    fun `block id is random and order index is the list position`() {
+        val tree = ContentMapper().map(manifestWithContentBlocks("intro", "body"))
+        val first = tree.blocks.single { it.blockKey == "intro" }
+        val second = tree.blocks.single { it.blockKey == "body" }
+        assertEquals(0, first.orderIndex)
+        assertEquals(1, second.orderIndex)
+        assertNotEquals(first.id, second.id)
+    }
+
+    @Test
+    fun `child ids are stable when blocks are reordered`() {
+        val a = ContentMapper().map(manifestWithExerciseBlocks("q1", "q2"))
+        val b = ContentMapper().map(manifestWithExerciseBlocks("q2", "q1"))
+        assertEquals(a.exercises.map { it.id }.toSet(), b.exercises.map { it.id }.toSet())
     }
 
 }

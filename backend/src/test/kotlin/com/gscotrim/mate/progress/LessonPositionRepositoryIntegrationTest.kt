@@ -22,11 +22,11 @@ import java.util.UUID
 @Sql("/fixtures/lesson-position.sql")
 @Sql(statements = [
     "INSERT INTO lessons (id, track_id, title, description, order_index) VALUES ('31313131-3131-3131-3131-313131313131', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2', 'Second Lesson', NULL, 2)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d1d1d1d1-0000-0000-0000-000000000001', '31313131-3131-3131-3131-313131313131', 0, 'CONTENT', 'Second lesson block', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('d1d1d1d1-0000-0000-0000-000000000001', '31313131-3131-3131-3131-313131313131', 'b0', 0, 'CONTENT', 'Second lesson block', NULL)",
     "INSERT INTO lesson_position (user_id, lesson_id, block_id, updated_at) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'd0d0d0d0-0000-0000-0000-000000000002', NOW())",
     "INSERT INTO lesson_position (user_id, lesson_id, block_id, updated_at) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '31313131-3131-3131-3131-313131313131', 'd1d1d1d1-0000-0000-0000-000000000001', NOW())",
     "INSERT INTO lessons (id, track_id, title, description, order_index) VALUES ('32323232-3232-3232-3232-323232323232', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2', 'Third Lesson', NULL, 3)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d2d2d2d2-0000-0000-0000-000000000001', '32323232-3232-3232-3232-323232323232', 0, 'CONTENT', 'Third lesson block', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('d2d2d2d2-0000-0000-0000-000000000001', '32323232-3232-3232-3232-323232323232', 'b0', 0, 'CONTENT', 'Third lesson block', NULL)",
     "INSERT INTO users (id, name, email, password_hash, created_at) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Other User', 'other@example.com', NULL, NOW())",
     "INSERT INTO lesson_position (user_id, lesson_id, block_id, updated_at) VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '32323232-3232-3232-3232-323232323232', 'd2d2d2d2-0000-0000-0000-000000000001', NOW())"
 ])

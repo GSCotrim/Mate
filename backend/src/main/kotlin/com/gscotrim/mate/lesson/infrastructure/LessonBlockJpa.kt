@@ -13,6 +13,8 @@ class LessonBlockJpa(
     val id: UUID,
     @Column(name = "lesson_id", nullable = false)
     val lessonId: UUID,
+    @Column(name = "block_key", nullable = false)
+    val blockKey: String,
     @Column(name = "order_index", nullable = false)
     val orderIndex: Int,
     @Column(nullable = false)

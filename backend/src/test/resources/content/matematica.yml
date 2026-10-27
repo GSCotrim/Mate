@@ -19,9 +19,11 @@ tracks:
         title: "Introdução à Função Quadrática"
         description: "Aprenda os conceitos básicos"
         blocks:
-          - type: content
+          - key: intro-quadratica
+            type: content
             markdown: "# Função Quadrática\n\nUma função quadrática tem a forma f(x) = ax² + bx + c."
-          - type: exercise
+          - key: mc-forma-geral
+            type: exercise
             exercise:
               type: multiple_choice
               prompt: "Qual é a forma geral da função quadrática?"
@@ -42,7 +44,8 @@ tracks:
                 - text: "f(x) = a/x"
                   correct: false
                   feedback: "Essa é uma função inversa."
-          - type: exercise
+          - key: written-vertice
+            type: exercise
             exercise:
               type: written
               prompt: "Qual é o valor de x que maximiza f(x) = -x² + 4x - 3?"

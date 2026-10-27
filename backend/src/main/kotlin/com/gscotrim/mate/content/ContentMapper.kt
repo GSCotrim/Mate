@@ -113,18 +113,20 @@ private fun ContentLesson.toLessonJpa(lessonId: UUID, trackId: UUID, lessonIndex
 
 private fun mapBlock(
     block: ContentBlock,
-    blockIndex: Int,
+    orderIndex: Int,
     lessonName: String,
     lessonId: UUID,
     topicSlugToId: Map<String, UUID>
 ): MappedBlock {
-    val blockId = ContentIds.block(lessonName, blockIndex)
+    val blockKey = ContentIds.canonicalKey(block.key!!)
+    val blockId = UUID.randomUUID()
     return when (block.type.lowercase()) {
         ContentBlock.TYPE_CONTENT -> MappedBlock(
             block = LessonBlockJpa(
                 id = blockId,
                 lessonId = lessonId,
-                orderIndex = blockIndex,
+                blockKey = blockKey,
+                orderIndex = orderIndex,
                 type = BlockType.CONTENT.name,
                 contentMarkdown = block.markdown,
                 exerciseId = null
@@ -134,27 +136,28 @@ private fun mapBlock(
         )
         ContentBlock.TYPE_EXERCISE -> {
             val exercise = block.exercise!!
-            val exerciseName = ContentIds.exerciseName(lessonName, blockIndex)
-            val exerciseId = ContentIds.exercise(lessonName, blockIndex)
+            val exerciseId = ContentIds.exercise(lessonName, blockKey)
             val topicId = exercise.topic?.let { topicSlugToId[it] }
             MappedBlock(
                 block = LessonBlockJpa(
                     id = blockId,
                     lessonId = lessonId,
-                    orderIndex = blockIndex,
+                    blockKey = blockKey,
+                    orderIndex = orderIndex,
                     type = BlockType.EXERCISE.name,
                     contentMarkdown = null,
                     exerciseId = exerciseId
                 ),
                 exercise = exercise.toExerciseJpa(exerciseId, topicId),
-                options = mapOptions(exercise, exerciseName, exerciseId)
+                options = mapOptions(exercise, lessonName, blockKey, exerciseId)
             )
         }
         ContentBlock.TYPE_EXERCISE_PLACEHOLDER -> MappedBlock(
             block = LessonBlockJpa(
                 id = blockId,
                 lessonId = lessonId,
-                orderIndex = blockIndex,
+                blockKey = blockKey,
+                orderIndex = orderIndex,
                 type = BlockType.EXERCISE_PLACEHOLDER.name,
                 contentMarkdown = null,
                 exerciseId = null
@@ -181,11 +184,12 @@ private fun ContentExercise.toExerciseJpa(exerciseId: UUID, topicId: UUID?): Exe
 
 private fun mapOptions(
     exercise: ContentExercise,
-    exerciseName: String,
+    lessonName: String,
+    blockKey: String,
     exerciseId: UUID
 ): List<ExerciseOptionJpa> = exercise.options.mapIndexed { optionIndex, option ->
     ExerciseOptionJpa(
-        id = ContentIds.option(exerciseName, optionIndex),
+        id = ContentIds.option(lessonName, blockKey, optionIndex),
         exerciseId = exerciseId,
         orderIndex = optionIndex,
         text = option.text,
