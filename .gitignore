@@ -19,3 +19,13 @@ app-live.defines.json
 
 # Scratch design assets / screenshots (root only; app assets live in frontend/assets)
 /assets/
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local-only planning, design and architecture notes (never committed)
+/docs/
+/architecture/
+
+# One-off content tooling
+/scripts/seed-block-keys.py
