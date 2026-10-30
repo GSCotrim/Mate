@@ -1,0 +1,1141 @@
+openapi: "3.0.3"
+
+info:
+  title: mate
+  version: "1.0.0"
+  description: |
+    REST API of Mate (product name Sabiá) — a mobile learning platform for Brazilian
+    university-entrance exam prep. Serves a subject → track → lesson curriculum with
+    markdown/exercise content blocks, checks exercise answers statelessly, and tracks
+    per-user progress: whole-lesson completion (streaks), in-lesson block position
+    (resume + percent), and per-track/per-lesson progress aggregates.
+    Authentication is stateless JWT (15-minute access tokens + rotating refresh tokens);
+    the production sign-in path is Google ID-token exchange.
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://mate-backend-bgl7.onrender.com
+    description: Production (Render)
+
+tags:
+  - name: auth
+    description: "Registration, login, token refresh, logout. Password endpoints are feature-flagged (404 when disabled); Google sign-in is the production path."
+  - name: users
+    description: "Authenticated profile management"
+  - name: subjects
+    description: "Curriculum taxonomy: subjects"
+  - name: tracks
+    description: "Tracks (lesson groups) within a subject"
+  - name: lessons
+    description: "Full lesson reads (blocks + media manifest)"
+  - name: exercises
+    description: "Stateless answer checking"
+  - name: media
+    description: "Presigned media ingestion (trusted dev-time tooling)"
+  - name: progress
+    description: "Completion, streaks, in-lesson position, track progress"
+  - name: home
+    description: "Aggregated home-screen overview"
+  - name: dev
+    description: "Dev-profile-only helpers (never available in production)"
+  - name: health
+    description: "Liveness"
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      tags: [health]
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: UP
+
+  /api/v1/users/register:
+    post:
+      summary: Register a new user (password auth — feature-flagged)
+      description: Returns 404 unless AUTH_PASSWORD_ENABLED=true. Rate-limited per client IP.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationRequest"
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Password auth disabled
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded
+
+  /api/v1/users/login:
+    post:
+      summary: Log in with email and password (feature-flagged)
+      description: Returns 404 unless AUTH_PASSWORD_ENABLED=true. Rate-limited per client IP.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Token pair issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Password auth disabled
+        "429":
+          description: Rate limit exceeded
+
+  /api/v1/users/refresh:
+    post:
+      summary: Rotate a refresh token into a new token pair
+      description: Refresh tokens are single-use (rotation with a short replay grace window). Rate-limited per client IP.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: New token pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Invalid, expired, or replayed refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded
+
+  /api/v1/users/oauth/google:
+    post:
+      summary: Sign in with a Google ID token
+      description: Verifies the token signature against Google JWKS (issuer, audience, azp allow-list, email_verified), creates the user on first sign-in, and issues a token pair. Rate-limited per client IP.
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleSignInRequest"
+      responses:
+        "200":
+          description: Token pair issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: ID token failed verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit exceeded
+
+  /api/v1/users/logout:
+    post:
+      summary: Revoke a refresh token
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: Revoked (idempotent)
+
+  /api/v1/users/logout-all:
+    post:
+      summary: Revoke all refresh tokens of the authenticated user
+      tags: [auth]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: All sessions revoked
+        "401":
+          description: Unauthorized
+
+  /api/v1/users/me:
+    get:
+      summary: Get the authenticated user's profile
+      tags: [users]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserMeResponse"
+        "401":
+          description: Unauthorized
+    patch:
+      summary: Update the authenticated user's display name
+      tags: [users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserMeResponse"
+        "400":
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+    delete:
+      summary: Delete the authenticated user's account
+      description: Password re-confirmation is required only for password-based accounts; body may be omitted for Google-only accounts.
+      tags: [users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: Account deleted (cascades to linked accounts, tokens, and progress)
+        "401":
+          description: Unauthorized
+
+  /api/v1/users/me/password:
+    patch:
+      summary: Change password (feature-flagged)
+      description: Returns 404 unless AUTH_PASSWORD_ENABLED=true.
+      tags: [users]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: Password changed
+        "400":
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized or wrong current password
+        "404":
+          description: Password auth disabled
+        "409":
+          description: This account does not use a password (e.g. Google sign-in)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/dev/login:
+    post:
+      summary: Issue tokens for a shared dev user (dev profile only)
+      description: Only registered when the Spring "dev" profile is active AND app.auth.dev-login-enabled=true. Never available in production.
+      tags: [dev]
+      responses:
+        "200":
+          description: Token pair for the dev user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+
+  /api/v1/subjects:
+    get:
+      summary: List all subjects
+      tags: [subjects]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Subjects in curriculum order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectResponse"
+        "401":
+          description: Unauthorized
+
+  /api/v1/subjects/{subjectId}/tracks:
+    get:
+      summary: List tracks of a subject
+      tags: [tracks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: subjectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tracks in curriculum order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrackSummaryResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Subject not found
+
+  /api/v1/tracks/{trackId}:
+    get:
+      summary: Get a track with its lesson summaries
+      tags: [tracks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Track detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Track not found
+
+  /api/v1/lessons/{lessonId}:
+    get:
+      summary: Get a full lesson (ordered blocks + media manifest)
+      description: Answer data (correctness, feedback, explanation) is never present on this read; block ids are stable and used by the position API. Media references in block markdown resolve to presigned URLs in the media manifest.
+      tags: [lessons]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Full lesson
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Lesson not found
+
+  /api/v1/exercises/{exerciseId}/answer:
+    post:
+      summary: Check an exercise answer (stateless)
+      description: Provide optionId for multiple-choice or answer text for written exercises. Nothing is persisted.
+      tags: [exercises]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: exerciseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswerRequest"
+      responses:
+        "200":
+          description: Verdict with feedback and explanation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerResultResponse"
+        "400":
+          description: Bad request (e.g. missing answer field for the exercise type)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Exercise not found
+
+  /api/v1/media:
+    post:
+      summary: Mint a media asset (metadata row + presigned upload URL)
+      description: Content-addressed by checksum; idempotent for an already-known checksum. The caller PUTs the bytes to uploadUrl, then calls confirm.
+      tags: [media]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaMintRequest"
+      responses:
+        "200":
+          description: Asset minted (status PENDING) or already confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaMintResponse"
+        "400":
+          description: Unsupported content type, oversize, or invalid checksum
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "503":
+          description: Media disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/media/{mediaAssetId}/confirm:
+    post:
+      summary: Confirm an uploaded media asset
+      description: Verifies the stored object's size and content type against the minted metadata, then flips status to CONFIRMED.
+      tags: [media]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: mediaAssetId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Asset confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaMintResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Media asset not found
+        "409":
+          description: Uploaded object is missing or does not match the minted metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Media disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/lessons/{lessonId}/complete:
+    post:
+      summary: Mark a lesson as completed
+      description: Idempotent — completing an already-completed lesson is a no-op.
+      tags: [progress]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completion recorded
+        "401":
+          description: Unauthorized
+        "404":
+          description: Lesson not found
+
+  /api/v1/lessons/{lessonId}/position:
+    put:
+      summary: Report the furthest block reached in a lesson
+      description: Monotonic high-water mark — a report for a block at or below the stored position is a silent no-op. Safe to fire-and-forget.
+      tags: [progress]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PositionUpdateRequest"
+      responses:
+        "204":
+          description: Position recorded (or no-op)
+        "400":
+          description: Block does not belong to the lesson
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Lesson not found
+    get:
+      summary: Get the resume position and percent for a lesson
+      description: "Percent is backend-owned: 100 only when the lesson is completed, otherwise capped at 99. A stored block that no longer exists in the lesson self-heals to not-started."
+      tags: [progress]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Position projection (not-started returns resumeBlockId null, percent 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonPositionResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Lesson not found
+
+  /api/v1/tracks/{trackId}/progress:
+    get:
+      summary: Get track progress with per-lesson percents
+      description: lessons[] covers every lesson of the track in curriculum order; clients must render percent verbatim and never derive it from counts.
+      tags: [progress]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Aggregate counts plus per-lesson entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackProgressResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Track not found
+
+  /api/v1/me/streak:
+    get:
+      summary: Get the authenticated user's completion streak (feature-flagged)
+      description: Returns 404 when FEATURE_STREAKS_ENABLED=false. Computed from lesson completions in the America/Sao_Paulo day boundary.
+      tags: [progress]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Streak
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreakResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Streaks disabled
+
+  /api/v1/home/overview:
+    get:
+      summary: Get the aggregated home-screen overview
+      description: Single-request aggregate of per-subject progress plus the user's resume target.
+      tags: [home]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeOverviewResponse"
+        "401":
+          description: Unauthorized
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    RegistrationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+      required: [name, email, password]
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+      required: [email, password]
+
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+      required: [refreshToken]
+
+    GoogleSignInRequest:
+      type: object
+      properties:
+        idToken:
+          type: string
+          description: Google-issued OIDC ID token obtained on-device
+      required: [idToken]
+
+    LogoutRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+      required: [refreshToken]
+
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+      required: [currentPassword, newPassword]
+
+    DeleteAccountRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          nullable: true
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+      required: [name]
+
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT, 15-minute expiry
+        refreshToken:
+          type: string
+          description: Opaque single-use token (rotated on refresh)
+      required: [accessToken, refreshToken]
+
+    UserMeResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+      required: [name, email]
+
+    SubjectResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required: [id, name]
+
+    TrackSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required: [id, title]
+
+    TrackResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonSummaryResponse"
+      required: [id, title, lessons]
+
+    LessonSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        exerciseCount:
+          type: integer
+        estimatedMinutes:
+          type: integer
+      required: [id, title, exerciseCount, estimatedMinutes]
+
+    LessonResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonBlockResponse"
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaRef"
+        summary:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required: [id, title, blocks, media, summary, tags]
+
+    LessonBlockResponse:
+      oneOf:
+        - $ref: "#/components/schemas/ContentBlockResponse"
+        - $ref: "#/components/schemas/ExerciseBlockResponse"
+        - $ref: "#/components/schemas/ExercisePlaceholderBlockResponse"
+      discriminator:
+        propertyName: type
+        mapping:
+          CONTENT: "#/components/schemas/ContentBlockResponse"
+          EXERCISE: "#/components/schemas/ExerciseBlockResponse"
+          EXERCISE_PLACEHOLDER: "#/components/schemas/ExercisePlaceholderBlockResponse"
+
+    ContentBlockResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [CONTENT]
+        id:
+          type: string
+          format: uuid
+        contentMarkdown:
+          type: string
+          description: May contain mate-media:<key> references resolved via the lesson's media manifest
+      required: [type, id, contentMarkdown]
+
+    ExerciseBlockResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [EXERCISE]
+        id:
+          type: string
+          format: uuid
+        exercise:
+          $ref: "#/components/schemas/ExerciseResponse"
+      required: [type, id, exercise]
+
+    ExercisePlaceholderBlockResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [EXERCISE_PLACEHOLDER]
+        id:
+          type: string
+          format: uuid
+      required: [type, id]
+
+    ExerciseResponse:
+      type: object
+      description: Read shape — never contains correctness, feedback, or explanation
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: MULTIPLE_CHOICE or WRITTEN
+        prompt:
+          type: string
+        options:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/OptionResponse"
+      required: [id, type, prompt]
+
+    OptionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+      required: [id, text]
+
+    MediaRef:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Content-addressed storage key (media/<sha256>.<ext>) — stable cache key
+        url:
+          type: string
+          format: uri
+          description: Presigned GET URL (expires; do not cache by URL)
+        contentType:
+          type: string
+        altText:
+          type: string
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+      required: [key, url, contentType, altText]
+
+    AnswerRequest:
+      type: object
+      description: Exactly one of optionId (multiple-choice) or answer (written) is expected
+      properties:
+        optionId:
+          type: string
+          format: uuid
+          nullable: true
+        answer:
+          type: string
+          nullable: true
+
+    AnswerResultResponse:
+      type: object
+      properties:
+        correct:
+          type: boolean
+        feedback:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+          nullable: true
+      required: [correct]
+
+    MediaMintRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          description: One of image/svg+xml, image/png, image/jpeg, image/webp
+        byteSize:
+          type: integer
+          format: int64
+        checksum:
+          type: string
+          description: SHA-256 of the (sanitized) bytes
+        altText:
+          type: string
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+      required: [contentType, byteSize, checksum, altText]
+
+    MediaMintResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED]
+        uploadUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Presigned PUT URL; null once confirmed
+        uploadExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, key, status]
+
+    PositionUpdateRequest:
+      type: object
+      properties:
+        blockId:
+          type: string
+          format: uuid
+          description: The lesson block the user has just reached
+      required: [blockId]
+
+    LessonPositionResponse:
+      type: object
+      properties:
+        resumeBlockId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Null when not started
+        blocksReached:
+          type: integer
+        totalBlocks:
+          type: integer
+        percent:
+          type: integer
+          description: 0–99 while incomplete; 100 only via completion
+      required: [blocksReached, totalBlocks, percent]
+
+    TrackProgressResponse:
+      type: object
+      properties:
+        completedLessons:
+          type: integer
+        totalLessons:
+          type: integer
+        lessons:
+          type: array
+          description: Every lesson of the track, in curriculum order
+          items:
+            $ref: "#/components/schemas/LessonProgressEntry"
+      required: [completedLessons, totalLessons, lessons]
+
+    LessonProgressEntry:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        percent:
+          type: integer
+        completed:
+          type: boolean
+      required: [lessonId, percent, completed]
+
+    StreakResponse:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        lastActivityDate:
+          type: string
+          format: date
+          nullable: true
+      required: [currentStreak, longestStreak]
+
+    HomeOverviewResponse:
+      type: object
+      properties:
+        subjects:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectOverviewResponse"
+        resumeTarget:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ResumeTargetResponse"
+      required: [subjects]
+
+    SubjectOverviewResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        trackCount:
+          type: integer
+        completedLessons:
+          type: integer
+        totalLessons:
+          type: integer
+      required: [id, name, trackCount, completedLessons, totalLessons]
+
+    ResumeTargetResponse:
+      type: object
+      properties:
+        subjectName:
+          type: string
+        trackTitle:
+          type: string
+        lessonId:
+          type: string
+          format: uuid
+        lessonTitle:
+          type: string
+        completedLessons:
+          type: integer
+        totalLessons:
+          type: integer
+      required: [subjectName, trackTitle, lessonId, lessonTitle, completedLessons, totalLessons]
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 15-minute access token from login/refresh/oauth endpoints; subject claim is the user UUID
