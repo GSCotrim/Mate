@@ -1,6 +1,7 @@
 package com.gscotrim.mate.shared.exceptions
 
 import com.fasterxml.jackson.module.kotlin.KotlinInvalidNullException
+import com.gscotrim.mate.content.ContentValidationException
 import org.slf4j.LoggerFactory
 import org.springframework.core.NestedExceptionUtils
 import org.springframework.dao.DataIntegrityViolationException
@@ -115,6 +116,26 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     fun handleMediaDisabled(ex: MediaDisabledException) =
         ErrorResponse(ex.message ?: "Media is disabled")
+
+    @ExceptionHandler(InvalidContentVersionException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleInvalidContentVersion(ex: InvalidContentVersionException) =
+        ErrorResponse(ex.message ?: "Invalid content version.")
+
+    @ExceptionHandler(ContentValidationException::class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    fun handleContentValidation(ex: ContentValidationException) =
+        ErrorResponse(ex.message ?: "Content validation failed.")
+
+    @ExceptionHandler(ReleaseNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleReleaseNotFound(ex: ReleaseNotFoundException) =
+        ErrorResponse(ex.message ?: "Release not found.")
+
+    @ExceptionHandler(ReleaseDownloadException::class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    fun handleReleaseDownload(ex: ReleaseDownloadException) =
+        ErrorResponse(ex.message ?: "Release download failed.")
 
     @ExceptionHandler(DataIntegrityViolationException::class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)

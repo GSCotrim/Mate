@@ -4,12 +4,17 @@ import com.gscotrim.mate.content.ContentMapper
 import com.gscotrim.mate.content.ContentParser
 import com.gscotrim.mate.content.ContentValidationException
 import com.gscotrim.mate.content.MediaReferenceValidator
+import com.gscotrim.mate.content.model.ContentVersion
+import com.gscotrim.mate.content.model.ContentVersionDetails
 import com.gscotrim.mate.content.repository.ContentSyncRepository
+import com.gscotrim.mate.content.repository.ContentVersionRepository
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.io.File
+import java.time.Instant
+import java.util.UUID
 
 @Service
 class ContentSyncService(
@@ -17,6 +22,7 @@ class ContentSyncService(
     private val mapper: ContentMapper,
     private val syncRepository: ContentSyncRepository,
     private val mediaReferenceValidator: MediaReferenceValidator,
+    private val contentVersionRepository: ContentVersionRepository,
     @param:Value("\${app.content.dir:content}")
     private val contentDir: String
 ) {
@@ -25,7 +31,24 @@ class ContentSyncService(
 
     @Transactional(rollbackFor = [Exception::class])
     fun syncAll() {
-        val contentDirectory = File(contentDir)
+        sync(File(contentDir))
+    }
+
+    @Transactional(rollbackFor = [Exception::class])
+    fun syncAndRecord(contentDirectory: File, details: ContentVersionDetails) {
+        sync(contentDirectory)
+        contentVersionRepository.append(
+            ContentVersion(
+                id = UUID.randomUUID(),
+                version = details.version,
+                releaseRef = details.releaseRef,
+                bundleHash = details.bundleHash,
+                loadedAt = Instant.now()
+            )
+        )
+    }
+
+    fun sync(contentDirectory: File) {
         if (!contentDirectory.isDirectory) {
             throw ContentValidationException(
                 "Content sync: '${contentDirectory.absolutePath}' is not a directory"
