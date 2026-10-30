@@ -1,3 +1,11 @@
 jwt:
   secret: test-secret-key-that-is-at-least-32-bytes-long!!
   expiration: 3600
+
+app:
+  content:
+    ingest:
+      secret: test-ingest-secret
+      github-owner: test-owner
+      github-repo: test-repo
+      max-compressed-bytes: 20971520

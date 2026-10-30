@@ -31,6 +31,11 @@ app:
   content:
     sync-on-startup: ${CONTENT_SYNC_ON_STARTUP:false}
     dir: ${CONTENT_DIR:content}
+    ingest:
+      secret: ${CONTENT_INGEST_SECRET:}
+      github-owner: ${CONTENT_INGEST_GITHUB_OWNER:}
+      github-repo: ${CONTENT_INGEST_GITHUB_REPO:}
+      max-compressed-bytes: ${CONTENT_INGEST_MAX_COMPRESSED_BYTES:20971520}
   auth:
     password-enabled: ${AUTH_PASSWORD_ENABLED:false}
     dev-login-enabled: ${AUTH_DEV_LOGIN_ENABLED:false}
