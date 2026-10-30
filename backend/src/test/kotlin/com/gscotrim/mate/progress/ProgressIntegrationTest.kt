@@ -27,9 +27,9 @@ import java.util.UUID
 @ActiveProfiles("test")
 @Sql("/fixtures/progress.sql")
 @Sql(statements = [
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000000', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 0, 'CONTENT', 'Block 0', NULL)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000001', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 1, 'CONTENT', 'Block 1', NULL)",
-    "INSERT INTO lesson_blocks (id, lesson_id, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000002', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 2, 'CONTENT', 'Block 2', NULL)"
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000000', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'b0', 0, 'CONTENT', 'Block 0', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000001', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'b1', 1, 'CONTENT', 'Block 1', NULL)",
+    "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id) VALUES ('d0d0d0d0-0000-0000-0000-000000000002', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'b2', 2, 'CONTENT', 'Block 2', NULL)"
 ])
 @Sql(
     statements = [

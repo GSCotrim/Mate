@@ -70,7 +70,8 @@ class ContentSyncProfileIntegrationTest {
                       - slug: $LESSON_SLUG
                         title: Smoke Lesson
                         blocks:
-                          - type: content
+                          - key: intro
+                            type: content
                             markdown: "# Smoke"
                 """.trimIndent()
             )

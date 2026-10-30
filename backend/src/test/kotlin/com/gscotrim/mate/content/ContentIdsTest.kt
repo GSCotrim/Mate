@@ -1,7 +1,9 @@
 package com.gscotrim.mate.content
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -53,16 +55,38 @@ class ContentIdsTest {
     }
 
     @Test
-    fun `all id helpers produce non-null UUIDs`() {
-        val s = "matematica"
-        val t = "funcoes"
-        val l = "intro"
-        ContentIds.subject(s)
-        ContentIds.topic(s, t)
-        ContentIds.track(s, t)
-        ContentIds.lesson(s, t, l)
-        ContentIds.block("lesson:$s/$t/$l", 0)
-        ContentIds.exercise("lesson:$s/$t/$l", 0)
-        ContentIds.option("exercise:$s/$t/$l#0", 0)
+    fun `track id is stable across calls`() {
+        val id1 = ContentIds.track("matematica", "base")
+        val id2 = ContentIds.track("matematica", "base")
+        assertEquals(id1, id2)
+    }
+
+    @Test
+    fun `lesson id is stable across calls`() {
+        val id1 = ContentIds.lesson("matematica", "base", "aula-1")
+        val id2 = ContentIds.lesson("matematica", "base", "aula-1")
+        assertEquals(id1, id2)
+    }
+
+    @Test
+    fun `exercise id is derived from the stable block key and is reorder-independent`() {
+        val lessonName = ContentIds.lessonName("matematica", "base", "aula-1")
+        assertEquals(ContentIds.exercise(lessonName, "q1"), ContentIds.exercise(lessonName, "q1"))
+        assertNotEquals(ContentIds.exercise(lessonName, "q1"), ContentIds.exercise(lessonName, "q2"))
+    }
+
+    @Test
+    fun `option id is derived from block key and option index`() {
+        val lessonName = ContentIds.lessonName("matematica", "base", "aula-1")
+        assertNotEquals(ContentIds.option(lessonName, "q1", 0), ContentIds.option(lessonName, "q1", 1))
+    }
+
+    @Test
+    fun `canonicalKey trims and preserves case, isValidKey rejects separators and blanks`() {
+        assertEquals("Intro", ContentIds.canonicalKey("  Intro  "))
+        assertTrue(ContentIds.isValidKey("intro"))
+        assertFalse(ContentIds.isValidKey("a/b"))
+        assertFalse(ContentIds.isValidKey("a#0"))
+        assertFalse(ContentIds.isValidKey("   "))
     }
 }

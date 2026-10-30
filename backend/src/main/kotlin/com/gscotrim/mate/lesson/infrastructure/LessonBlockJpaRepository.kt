@@ -8,8 +8,6 @@ import java.util.UUID
 interface LessonBlockJpaRepository : JpaRepository<LessonBlockJpa, UUID> {
     fun findByLessonIdOrderByOrderIndexAscIdAsc(lessonId: UUID): List<LessonBlockJpa>
 
-    fun deleteByLessonId(lessonId: UUID)
-
     @Query(
         """
         SELECT block.lessonId AS lessonId, block.type AS type, COUNT(block) AS count
@@ -29,4 +27,22 @@ interface LessonBlockJpaRepository : JpaRepository<LessonBlockJpa, UUID> {
         """
     )
     fun findBlockIdsByTrackOrderedByOrderIndex(@Param("trackId") trackId: UUID): List<LessonBlockIdRow>
+
+    @Query(
+        """
+        SELECT block.lessonId AS lessonId, block.blockKey AS blockKey, block.id AS id
+        FROM LessonBlockJpa block
+        WHERE block.lessonId IN :lessonIds
+        """
+    )
+    fun findKeyRowsByLessonIdIn(@Param("lessonIds") lessonIds: Collection<UUID>): List<LessonBlockKeyRow>
+
+    @Query(
+        """
+        SELECT block.exerciseId
+        FROM LessonBlockJpa block
+        WHERE block.lessonId IN :lessonIds AND block.exerciseId IS NOT NULL
+        """
+    )
+    fun findExerciseIdsByLessonIdIn(@Param("lessonIds") lessonIds: Collection<UUID>): List<UUID>
 }
