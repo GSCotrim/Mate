@@ -1206,4 +1206,40 @@ void main() {
 
     expect(find.text('Resumindo'), findsOneWidget);
   });
+
+  testWidgets('opening a lesson reports each malformed spec once and never an '
+      'unrecognised block', (WidgetTester tester) async {
+    final _RecordingErrorReporter reporter = _RecordingErrorReporter();
+    final FullLesson lesson = _lessonWith(const <LessonBlock>[
+      UnsupportedBlock(
+        id: 'blk-malformed',
+        cause: UnsupportedBlockCause.malformedSpec,
+      ),
+      UnsupportedBlock(
+        id: 'blk-unknown',
+        cause: UnsupportedBlockCause.unrecognised,
+      ),
+      ContentBlock(id: 'blk-2', contentMarkdown: 'Bloco dois'),
+    ]);
+    await tester.pumpWidget(
+      _pumpWith(repository, lesson, errorReporter: reporter),
+    );
+    await tester.pumpAndSettle();
+
+    expect(reporter.reportedErrors, hasLength(1));
+    expect(reporter.reportedErrors.single, isA<FormatException>());
+    expect(
+      (reporter.reportedErrors.single as FormatException).message,
+      'Malformed interactive spec in lesson l1, block blk-malformed',
+    );
+
+    await tester.tap(find.byKey(const Key('lesson-unsupported-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lesson-back')));
+    await tester.pumpAndSettle();
+    await tester.pump();
+
+    expect(find.text('1/3'), findsOneWidget);
+    expect(reporter.reportedErrors, hasLength(1));
+  });
 }

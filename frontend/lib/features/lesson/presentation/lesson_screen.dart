@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/observability/error_reporter.dart';
 import '../../../core/theme/mate_colors.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../../catalog/presentation/catalog_providers.dart';
@@ -15,6 +16,7 @@ import '../domain/interactive/interactive_spec.dart';
 import '../domain/lesson_block.dart';
 import '../domain/lesson_position.dart';
 import '../domain/media_ref.dart';
+import '../domain/unsupported_block_cause.dart';
 import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
@@ -101,6 +103,7 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
   @override
   void initState() {
     super.initState();
+    _reportMalformedBlocks();
     final int resumeIndex = _resumeIndex();
     final int current =
         ref.read(lessonStepControllerProvider(widget.lessonId)).currentIndex;
@@ -115,6 +118,22 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
             .read(lessonStepControllerProvider(widget.lessonId).notifier)
             .resumeTo(resumeIndex);
       });
+    }
+  }
+
+  void _reportMalformedBlocks() {
+    final ErrorReporter errorReporter = ref.read(errorReporterProvider);
+    for (final LessonBlock block in widget.lesson.blocks) {
+      if (block is UnsupportedBlock &&
+          block.cause == UnsupportedBlockCause.malformedSpec) {
+        errorReporter.report(
+          FormatException(
+            'Malformed interactive spec in lesson ${widget.lessonId}, '
+            'block ${block.id}',
+          ),
+          StackTrace.current,
+        );
+      }
     }
   }
 
