@@ -17,6 +17,7 @@ class MediaController(private val service: MediaService) {
     companion object {
         const val MINT_PATH = "/api/v1/media"
         const val CONFIRM_PATH = "/api/v1/media/{mediaAssetId}/confirm"
+        const val ALL_PATHS_PATTERN = "/api/v1/media/**"
     }
 
     @PostMapping(MINT_PATH)
