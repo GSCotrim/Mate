@@ -30,6 +30,9 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((Ref ref) {
   return apiClient;
 });
 
+final Provider<ApiClient> unauthenticatedApiClientProvider =
+    Provider<ApiClient>((Ref ref) => ApiClient());
+
 final Provider<GoogleSignInService> googleSignInServiceProvider =
     Provider<GoogleSignInService>(
   (Ref ref) => NativeGoogleSignInService.fromEnvironment(),
@@ -38,7 +41,7 @@ final Provider<GoogleSignInService> googleSignInServiceProvider =
 final Provider<AuthRepository> authRepositoryProvider =
     Provider<AuthRepository>((Ref ref) {
   return AuthRepository(
-    apiClient: ref.watch(apiClientProvider),
+    apiClient: ref.watch(unauthenticatedApiClientProvider),
     tokenStorage: ref.watch(tokenStorageProvider),
     googleSignInService: ref.watch(googleSignInServiceProvider),
   );
