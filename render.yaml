@@ -35,6 +35,8 @@ services:
         sync: false
       - key: MEDIA_SECRET_KEY
         sync: false
+      - key: MEDIA_OPERATOR_SECRET
+        sync: false
       - key: GOOGLE_ANDROID_CLIENT_ID
         sync: false
       - key: GOOGLE_SERVER_CLIENT_ID

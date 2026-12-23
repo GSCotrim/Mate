@@ -1,5 +1,6 @@
 package com.gscotrim.mate.shared.config
 
+import com.gscotrim.mate.lesson.controller.MediaController
 import com.gscotrim.mate.shared.health.HealthController
 import com.gscotrim.mate.shared.security.JwtAuthFilter
 import com.gscotrim.mate.shared.security.RateLimitFilter
@@ -38,6 +39,7 @@ class SecurityConfig(
             it.requestMatchers(UserController.OAUTH_GOOGLE_PATH).permitAll()
             it.requestMatchers(OPENAPI_DOCS_BASE_PATH, SWAGGER_UI_BASE_PATH, SWAGGER_UI_HTML_PATH).permitAll()
             it.requestMatchers(HealthController.HEALTH_PATH).permitAll()
+            it.requestMatchers(MediaController.ALL_PATHS_PATTERN).denyAll()
             it.anyRequest().authenticated()
         }
         .exceptionHandling {

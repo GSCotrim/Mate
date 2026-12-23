@@ -51,6 +51,7 @@ app:
     presign-get-ttl-seconds: ${MEDIA_PRESIGN_GET_TTL:3600}
     presign-put-ttl-seconds: ${MEDIA_PRESIGN_PUT_TTL:600}
     max-upload-bytes: ${MEDIA_MAX_UPLOAD_BYTES:8388608}
+    operator-secret: ${MEDIA_OPERATOR_SECRET:}
   oauth:
     google:
       server-client-id: ${GOOGLE_SERVER_CLIENT_ID:}
