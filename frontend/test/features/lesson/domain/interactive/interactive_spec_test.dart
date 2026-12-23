@@ -135,6 +135,51 @@ void main() {
     });
   });
 
+  group('FunctionExplorerSpec.recognises', () {
+    test('is true for a known family even when the rest is malformed', () {
+      expect(
+        FunctionExplorerSpec.recognises(<String, dynamic>{'family': 'LINEAR'}),
+        isTrue,
+      );
+    });
+
+    test('is false for an unknown or non-string family and for non-maps', () {
+      final List<Object?> unrecognised = <Object?>[
+        null,
+        'text',
+        <String, dynamic>{},
+        <String, dynamic>{'family': 'QUADRATIC'},
+        <String, dynamic>{'family': 3},
+      ];
+
+      for (final Object? parameters in unrecognised) {
+        expect(
+          FunctionExplorerSpec.recognises(parameters),
+          isFalse,
+          reason: '$parameters',
+        );
+      }
+    });
+  });
+
+  test('an unknown kind is unrecognised whatever its parameters hold', () {
+    final List<Object?> anyParameters = <Object?>[
+      null,
+      'text',
+      <String, dynamic>{'family': 'LINEAR'},
+    ];
+
+    for (final Object? parameters in anyParameters) {
+      final Map<String, dynamic> json = <String, dynamic>{
+        'kind': 'UNIT_CIRCLE',
+        'parameters': parameters,
+      };
+
+      expect(InteractiveSpec.recognises(json), isFalse, reason: '$json');
+      expect(InteractiveSpec.tryParse(json), isNull, reason: '$json');
+    }
+  });
+
   test('FunctionExplorerSpec equality covers family, coefficients and viewport',
       () {
     expect(InteractiveSpec.tryParse(slopeExplorerJson()).hashCode,

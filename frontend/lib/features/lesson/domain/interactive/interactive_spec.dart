@@ -5,26 +5,26 @@ import 'plot_viewport.dart';
 sealed class InteractiveSpec {
   const InteractiveSpec();
 
-  static const String functionExplorerKind = 'FUNCTION_EXPLORER';
-
   static InteractiveSpec? tryParse(Object? json) {
-    if (json case {
-      'kind': functionExplorerKind,
-      'parameters': final Object? parameters,
-    }) {
-      return FunctionExplorerSpec.tryParse(parameters);
-    }
-    return null;
+    return switch (json) {
+      {
+        'kind': FunctionExplorerSpec.kind,
+        'parameters': final Object? parameters,
+      } =>
+        FunctionExplorerSpec.tryParse(parameters),
+      _ => null,
+    };
   }
 
   static bool recognises(Object? json) {
-    if (json case {
-      'kind': functionExplorerKind,
-      'parameters': {'family': final String family},
-    }) {
-      return FunctionFamily.fromWireName(family) != null;
-    }
-    return false;
+    return switch (json) {
+      {
+        'kind': FunctionExplorerSpec.kind,
+        'parameters': final Object? parameters,
+      } =>
+        FunctionExplorerSpec.recognises(parameters),
+      _ => false,
+    };
   }
 }
 
@@ -38,6 +38,15 @@ class FunctionExplorerSpec extends InteractiveSpec {
   final FunctionFamily family;
   final List<FunctionCoefficient> coefficients;
   final PlotViewport viewport;
+
+  static const String kind = 'FUNCTION_EXPLORER';
+
+  static bool recognises(Object? json) {
+    if (json case {'family': final String wireFamily}) {
+      return FunctionFamily.fromWireName(wireFamily) != null;
+    }
+    return false;
+  }
 
   static FunctionExplorerSpec? tryParse(Object? json) {
     if (json case {
