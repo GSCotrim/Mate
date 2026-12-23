@@ -8,6 +8,7 @@ import com.gscotrim.mate.content.model.ContentTopic
 import com.gscotrim.mate.content.model.ContentTrack
 import com.gscotrim.mate.lesson.infrastructure.ExerciseJpa
 import com.gscotrim.mate.lesson.infrastructure.ExerciseOptionJpa
+import com.gscotrim.mate.lesson.infrastructure.InteractiveSpecJson
 import com.gscotrim.mate.lesson.infrastructure.LessonBlockJpa
 import com.gscotrim.mate.lesson.infrastructure.LessonJpa
 import com.gscotrim.mate.lesson.model.BlockType
@@ -161,6 +162,20 @@ private fun mapBlock(
                 type = BlockType.EXERCISE_PLACEHOLDER.name,
                 contentMarkdown = null,
                 exerciseId = null
+            ),
+            exercise = null,
+            options = emptyList()
+        )
+        ContentBlock.TYPE_INTERACTIVE -> MappedBlock(
+            block = LessonBlockJpa(
+                id = blockId,
+                lessonId = lessonId,
+                blockKey = blockKey,
+                orderIndex = orderIndex,
+                type = BlockType.INTERACTIVE.name,
+                contentMarkdown = null,
+                exerciseId = null,
+                interactiveSpec = InteractiveSpecJson.encode(block.interactive!!)
             ),
             exercise = null,
             options = emptyList()
