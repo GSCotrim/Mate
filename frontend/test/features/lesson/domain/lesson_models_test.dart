@@ -7,6 +7,8 @@ import 'package:mate/features/lesson/domain/lesson_position.dart';
 import 'package:mate/features/lesson/domain/media_ref.dart';
 import 'package:mate/features/lesson/domain/unsupported_block_cause.dart';
 
+import '../interactive_samples.dart';
+
 void main() {
   group('LessonBlock.fromJson', () {
     test('parses a CONTENT block', () {
@@ -113,6 +115,108 @@ void main() {
             cause: UnsupportedBlockCause.malformedSpec,
           ),
         ),
+      );
+    });
+
+    test('parses an INTERACTIVE block with a prompt', () {
+      final LessonBlock block = LessonBlock.fromJson(<String, dynamic>{
+        'id': 'blk-0',
+        'type': 'INTERACTIVE',
+        'interactive': slopeExplorerJson(),
+      });
+
+      expect(
+        block,
+        const InteractiveBlock(
+          id: 'blk-0',
+          prompt: 'Arraste o controle.',
+          spec: slopeExplorerSpec,
+        ),
+      );
+    });
+
+    test('an absent or null prompt gives an InteractiveBlock without prompt',
+        () {
+      const InteractiveBlock expected =
+          InteractiveBlock(id: 'blk-0', spec: slopeExplorerSpec);
+
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': slopeExplorerJson()..remove('prompt'),
+        }),
+        expected,
+      );
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': slopeExplorerJson()..['prompt'] = null,
+        }),
+        expected,
+      );
+    });
+
+    test('an unknown kind or family gives an unrecognised UnsupportedBlock',
+        () {
+      final Map<String, dynamic> unknownFamily = slopeExplorerJson();
+      (unknownFamily['parameters'] as Map<String, dynamic>)['family'] =
+          'QUADRATIC';
+      const UnsupportedBlock expected = UnsupportedBlock(
+        id: 'blk-0',
+        cause: UnsupportedBlockCause.unrecognised,
+      );
+
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': slopeExplorerJson()..['kind'] = 'UNIT_CIRCLE',
+        }),
+        expected,
+      );
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': unknownFamily,
+        }),
+        expected,
+      );
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+        }),
+        expected,
+      );
+    });
+
+    test('a known kind and family that does not parse gives a malformedSpec '
+        'UnsupportedBlock', () {
+      final Map<String, dynamic> withoutViewport = slopeExplorerJson();
+      (withoutViewport['parameters'] as Map<String, dynamic>).remove('viewport');
+      const UnsupportedBlock expected = UnsupportedBlock(
+        id: 'blk-0',
+        cause: UnsupportedBlockCause.malformedSpec,
+      );
+
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': withoutViewport,
+        }),
+        expected,
+      );
+      expect(
+        LessonBlock.fromJson(<String, dynamic>{
+          'id': 'blk-0',
+          'type': 'INTERACTIVE',
+          'interactive': slopeExplorerJson()..['prompt'] = 7,
+        }),
+        expected,
       );
     });
 

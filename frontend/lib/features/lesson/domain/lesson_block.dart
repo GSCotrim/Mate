@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'exercise.dart';
+import 'interactive/interactive_spec.dart';
 import 'unsupported_block_cause.dart';
 
 sealed class LessonBlock {
@@ -11,6 +12,7 @@ sealed class LessonBlock {
   static const String contentType = 'CONTENT';
   static const String exerciseType = 'EXERCISE';
   static const String exercisePlaceholderType = 'EXERCISE_PLACEHOLDER';
+  static const String interactiveType = 'INTERACTIVE';
 
   factory LessonBlock.fromJson(Map<String, dynamic> json) {
     final String id = json['id'] as String;
@@ -28,12 +30,30 @@ sealed class LessonBlock {
         );
       case exercisePlaceholderType:
         return ExercisePlaceholderBlock(id: id);
+      case interactiveType:
+        return _interactiveOrUnsupported(id, json['interactive']);
       default:
         return UnsupportedBlock(
           id: id,
           cause: UnsupportedBlockCause.unrecognised,
         );
     }
+  }
+
+  static LessonBlock _interactiveOrUnsupported(String id, Object? interactive) {
+    if (interactive is Map<Object?, Object?>) {
+      final Object? prompt = interactive['prompt'];
+      final InteractiveSpec? spec = InteractiveSpec.tryParse(interactive);
+      if (spec != null && (prompt == null || prompt is String)) {
+        return InteractiveBlock(id: id, prompt: prompt as String?, spec: spec);
+      }
+    }
+    return UnsupportedBlock(
+      id: id,
+      cause: InteractiveSpec.recognises(interactive)
+          ? UnsupportedBlockCause.malformedSpec
+          : UnsupportedBlockCause.unrecognised,
+    );
   }
 }
 
@@ -82,6 +102,25 @@ class ExercisePlaceholderBlock extends LessonBlock {
 
   @override
   int get hashCode => id.hashCode;
+}
+
+@immutable
+class InteractiveBlock extends LessonBlock {
+  const InteractiveBlock({required super.id, required this.spec, this.prompt});
+
+  final String? prompt;
+  final InteractiveSpec spec;
+
+  @override
+  bool operator ==(Object other) {
+    return other is InteractiveBlock &&
+        other.id == id &&
+        other.prompt == prompt &&
+        other.spec == spec;
+  }
+
+  @override
+  int get hashCode => Object.hash(id, prompt, spec);
 }
 
 @immutable

@@ -11,6 +11,7 @@ import '../../catalog/presentation/home_providers.dart';
 import '../../progress/presentation/streak_providers.dart';
 import '../data/lesson_repository.dart';
 import '../domain/full_lesson.dart';
+import '../domain/interactive/interactive_spec.dart';
 import '../domain/lesson_block.dart';
 import '../domain/lesson_position.dart';
 import '../domain/media_ref.dart';
@@ -18,6 +19,7 @@ import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
 import 'widgets/exercise_block.dart';
+import 'widgets/interactive_card.dart';
 import 'widgets/lesson_continue_button.dart';
 import 'widgets/unsupported_block_card.dart';
 
@@ -297,6 +299,14 @@ class _LessonCard extends StatelessWidget {
           isLast: isLast,
           completing: completing,
           onContinue: onExerciseContinue,
+        ),
+      InteractiveBlock(:final String? prompt, :final InteractiveSpec spec) =>
+        InteractiveCard(
+          prompt: prompt,
+          spec: spec,
+          isLast: isLast,
+          completing: completing,
+          onContinue: onContentContinue,
         ),
       UnsupportedBlock() => UnsupportedBlockCard(
           isLast: isLast,

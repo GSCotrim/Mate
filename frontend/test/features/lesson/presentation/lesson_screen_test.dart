@@ -20,12 +20,16 @@ import 'package:mate/features/lesson/domain/lesson_block.dart';
 import 'package:mate/features/lesson/domain/lesson_position.dart';
 import 'package:mate/features/lesson/domain/unsupported_block_cause.dart';
 import 'package:mate/features/lesson/presentation/lesson_providers.dart';
+import 'package:mate/features/lesson/presentation/interactive/function_plot.dart';
 import 'package:mate/features/lesson/presentation/lesson_screen.dart';
+import 'package:mate/features/lesson/presentation/widgets/interactive_card.dart';
 import 'package:mate/features/lesson/presentation/widgets/mc_exercise.dart';
 import 'package:mate/features/lesson/presentation/widgets/written_exercise.dart';
 import 'package:mate/features/progress/domain/streak.dart';
 import 'package:mate/features/progress/presentation/streak_providers.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../interactive_samples.dart';
 
 class _MockLessonRepository extends Mock implements LessonRepository {}
 
@@ -1105,5 +1109,101 @@ void main() {
     await tester.pump();
 
     verify(() => repository.completeLesson(_lessonId)).called(1);
+  });
+
+  testWidgets('interactive card renders the prompt, formula, plot and slider',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pumpWith(
+        repository,
+        _lessonWith(const <LessonBlock>[
+          InteractiveBlock(
+            id: 'blk-0',
+            prompt: 'Arraste o controle.',
+            spec: slopeExplorerSpec,
+          ),
+          ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InteractiveCard), findsOneWidget);
+    expect(find.text('Arraste o controle.'), findsOneWidget);
+    expect(find.text('f(x) = x'), findsOneWidget);
+    expect(find.byType(FunctionPlot), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+  });
+
+  testWidgets('interactive card "Continuar" is not gated and reports the '
+      'reached block', (WidgetTester tester) async {
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+    await tester.pumpWidget(
+      _pumpWith(
+        repository,
+        _lessonWith(const <LessonBlock>[
+          InteractiveBlock(id: 'blk-0', spec: slopeExplorerSpec),
+          ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+        ]),
+        positionRepo: positionRepo,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('lesson-interactive-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bloco um'), findsOneWidget);
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+    verifyNever(() => positionRepo.reportReached(any(), 'blk-0'));
+  });
+
+  testWidgets('interactive block in last position of a lesson without summary '
+      'shows "Concluir aula" and completes the lesson',
+      (WidgetTester tester) async {
+    when(() => repository.completeLesson(_lessonId)).thenAnswer((_) async {});
+    await tester.pumpWidget(
+      _pumpWith(
+        repository,
+        _lessonWith(const <LessonBlock>[
+          InteractiveBlock(id: 'blk-0', spec: slopeExplorerSpec),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Concluir aula'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-interactive-continue')));
+    await tester.pump();
+
+    verify(() => repository.completeLesson(_lessonId)).called(1);
+  });
+
+  testWidgets('interactive block followed by a summary advances to the '
+      'summary page', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _pumpWith(
+        repository,
+        const FullLesson(
+          id: _lessonId,
+          title: 'Função afim',
+          summary: <String>['Ponto um do resumo.'],
+          blocks: <LessonBlock>[
+            InteractiveBlock(id: 'blk-0', spec: slopeExplorerSpec),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continuar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-interactive-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resumindo'), findsOneWidget);
   });
 }
