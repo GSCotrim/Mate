@@ -450,7 +450,7 @@ paths:
       description: Content-addressed by checksum; idempotent for an already-known checksum. The caller PUTs the bytes to uploadUrl, then calls confirm.
       tags: [media]
       security:
-        - bearerAuth: []
+        - mediaOperatorSecret: []
       requestBody:
         required: true
         content:
@@ -471,7 +471,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
-          description: Unauthorized
+          description: No valid user token and no valid operator secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Signed-in user without a valid operator secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: Media disabled
           content:
@@ -485,7 +495,7 @@ paths:
       description: Verifies the stored object's size and content type against the minted metadata, then flips status to CONFIRMED.
       tags: [media]
       security:
-        - bearerAuth: []
+        - mediaOperatorSecret: []
       parameters:
         - name: mediaAssetId
           in: path
@@ -501,7 +511,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/MediaMintResponse"
         "401":
-          description: Unauthorized
+          description: No valid user token and no valid operator secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Signed-in user without a valid operator secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Media asset not found
         "409":
@@ -1139,3 +1159,8 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: 15-minute access token from login/refresh/oauth endpoints; subject claim is the user UUID
+    mediaOperatorSecret:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Operator secret for media upload. A user token does not grant access to the media endpoints.
