@@ -28,6 +28,7 @@ class MediaUrlResolver(
                 BlockType.CONTENT -> listOfNotNull(block.contentMarkdown)
                 BlockType.EXERCISE -> listOfNotNull(block.exercise?.prompt)
                 BlockType.EXERCISE_PLACEHOLDER -> emptyList()
+                BlockType.INTERACTIVE -> emptyList()
             }
         }
         return bodies

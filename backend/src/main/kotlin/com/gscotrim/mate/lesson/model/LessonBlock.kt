@@ -7,5 +7,6 @@ data class LessonBlock(
     val orderIndex: Int,
     val type: BlockType,
     val contentMarkdown: String?,
-    val exercise: Exercise?
+    val exercise: Exercise?,
+    val interactive: InteractiveSpec? = null
 )

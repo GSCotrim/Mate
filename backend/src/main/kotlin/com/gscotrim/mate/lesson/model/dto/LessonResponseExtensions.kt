@@ -22,6 +22,7 @@ fun LessonBlock.toResponse(): LessonBlockResponse =
         BlockType.CONTENT -> ContentBlockResponse(id, contentMarkdown!!)
         BlockType.EXERCISE -> ExerciseBlockResponse(id, exercise!!.toResponse())
         BlockType.EXERCISE_PLACEHOLDER -> ExercisePlaceholderBlockResponse(id)
+        BlockType.INTERACTIVE -> InteractiveBlockResponse(id, interactive!!)
     }
 
 fun Exercise.toResponse(): ExerciseResponse =
