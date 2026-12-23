@@ -6,6 +6,8 @@ const String _sourcePath =
     'lib/features/lesson/domain/interactive/interactive_spec.dart';
 const String _baseDeclarationStart = 'sealed class InteractiveSpec';
 const String _declarationEnd = '\n}\n';
+const String _singleDispatch = 'static InteractiveSpecReading read(';
+const String _nextDeclaration = 'class FunctionExplorerSpec';
 
 String _baseDeclaration() {
   final String source = File(_sourcePath).readAsStringSync();
@@ -25,7 +27,9 @@ void main() {
 
       final String baseDeclaration = _baseDeclaration();
 
-      expect(baseDeclaration, contains('recognises'));
+      expect(baseDeclaration, startsWith(_baseDeclarationStart));
+      expect(baseDeclaration, contains(_singleDispatch));
+      expect(baseDeclaration, isNot(contains(_nextDeclaration)));
       expect(
         kindSpecificKnowledge
             .allMatches(baseDeclaration)

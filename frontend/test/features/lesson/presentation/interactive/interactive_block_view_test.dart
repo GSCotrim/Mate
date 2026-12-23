@@ -22,7 +22,7 @@ InteractiveSpec _parsed(Map<String, dynamic> coefficients, Map<String, dynamic> 
       json['parameters'] as Map<String, dynamic>;
   parameters['coefficients'] = coefficients;
   parameters['viewport'] = viewport;
-  return InteractiveSpec.tryParse(json)!;
+  return InteractiveSpec.read(json).spec!;
 }
 
 void main() {

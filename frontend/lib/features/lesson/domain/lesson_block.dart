@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'exercise.dart';
 import 'interactive/interactive_spec.dart';
+import 'interactive/interactive_spec_reading.dart';
 import 'unsupported_block_cause.dart';
 
 sealed class LessonBlock {
@@ -41,16 +42,17 @@ sealed class LessonBlock {
   }
 
   static LessonBlock _interactiveOrUnsupported(String id, Object? interactive) {
-    if (interactive is Map<Object?, Object?>) {
+    final InteractiveSpecReading reading = InteractiveSpec.read(interactive);
+    final InteractiveSpec? spec = reading.spec;
+    if (spec != null && interactive is Map<Object?, Object?>) {
       final Object? prompt = interactive['prompt'];
-      final InteractiveSpec? spec = InteractiveSpec.tryParse(interactive);
-      if (spec != null && (prompt == null || prompt is String)) {
+      if (prompt == null || prompt is String) {
         return InteractiveBlock(id: id, prompt: prompt as String?, spec: spec);
       }
     }
     return UnsupportedBlock(
       id: id,
-      cause: InteractiveSpec.recognises(interactive)
+      cause: reading.isRecognised
           ? UnsupportedBlockCause.malformedSpec
           : UnsupportedBlockCause.unrecognised,
     );

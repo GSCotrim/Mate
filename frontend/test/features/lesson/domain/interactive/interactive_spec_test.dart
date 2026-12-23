@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mate/features/lesson/domain/interactive/interactive_spec.dart';
+import 'package:mate/features/lesson/domain/interactive/interactive_spec_reading.dart';
 
 import '../../interactive_samples.dart';
 
@@ -7,36 +8,36 @@ Map<String, dynamic> _parametersOf(Map<String, dynamic> json) =>
     json['parameters'] as Map<String, dynamic>;
 
 void main() {
-  group('InteractiveSpec.tryParse', () {
+  group('InteractiveSpec.read spec', () {
     test('parses a function explorer with coefficients in family order', () {
-      expect(InteractiveSpec.tryParse(slopeExplorerJson()), slopeExplorerSpec);
+      expect(InteractiveSpec.read(slopeExplorerJson()).spec, slopeExplorerSpec);
     });
 
     test('ignores unknown extra keys at every level', () {
       final Map<String, dynamic> json = slopeExplorerJson()..['hint'] = 'later';
       _parametersOf(json)['grid'] = true;
 
-      expect(InteractiveSpec.tryParse(json), slopeExplorerSpec);
+      expect(InteractiveSpec.read(json).spec, slopeExplorerSpec);
     });
 
     test('returns null for an unknown, missing or non-string kind', () {
       expect(
-        InteractiveSpec.tryParse(slopeExplorerJson()..['kind'] = 'UNIT_CIRCLE'),
+        InteractiveSpec.read(slopeExplorerJson()..['kind'] = 'UNIT_CIRCLE').spec,
         isNull,
       );
-      expect(InteractiveSpec.tryParse(slopeExplorerJson()..remove('kind')), isNull);
-      expect(InteractiveSpec.tryParse(slopeExplorerJson()..['kind'] = 7), isNull);
+      expect(InteractiveSpec.read(slopeExplorerJson()..remove('kind')).spec, isNull);
+      expect(InteractiveSpec.read(slopeExplorerJson()..['kind'] = 7).spec, isNull);
     });
 
     test('returns null when the envelope or parameters are not maps', () {
-      expect(InteractiveSpec.tryParse(null), isNull);
-      expect(InteractiveSpec.tryParse('text'), isNull);
+      expect(InteractiveSpec.read(null).spec, isNull);
+      expect(InteractiveSpec.read('text').spec, isNull);
       expect(
-        InteractiveSpec.tryParse(slopeExplorerJson()..['parameters'] = 'text'),
+        InteractiveSpec.read(slopeExplorerJson()..['parameters'] = 'text').spec,
         isNull,
       );
       expect(
-        InteractiveSpec.tryParse(slopeExplorerJson()..remove('parameters')),
+        InteractiveSpec.read(slopeExplorerJson()..remove('parameters')).spec,
         isNull,
       );
     });
@@ -45,7 +46,7 @@ void main() {
       final Map<String, dynamic> json = slopeExplorerJson();
       _parametersOf(json)['family'] = 'QUADRATIC';
 
-      expect(InteractiveSpec.tryParse(json), isNull);
+      expect(InteractiveSpec.read(json).spec, isNull);
     });
 
     test('returns null unless the coefficients are exactly the family names', () {
@@ -59,9 +60,9 @@ void main() {
           _parametersOf(renamed)['coefficients'] as Map<String, dynamic>;
       renamedCoefficients['c'] = renamedCoefficients.remove('b');
 
-      expect(InteractiveSpec.tryParse(missing), isNull);
-      expect(InteractiveSpec.tryParse(extra), isNull);
-      expect(InteractiveSpec.tryParse(renamed), isNull);
+      expect(InteractiveSpec.read(missing).spec, isNull);
+      expect(InteractiveSpec.read(extra).spec, isNull);
+      expect(InteractiveSpec.read(renamed).spec, isNull);
     });
 
     test('returns null for a malformed coefficient or viewport', () {
@@ -74,8 +75,8 @@ void main() {
         'y': <String, dynamic>{'min': -6.0, 'max': 6.0},
       };
 
-      expect(InteractiveSpec.tryParse(badCoefficient), isNull);
-      expect(InteractiveSpec.tryParse(badViewport), isNull);
+      expect(InteractiveSpec.read(badCoefficient).spec, isNull);
+      expect(InteractiveSpec.read(badViewport).spec, isNull);
     });
 
     test('parses numbers and step counts well beyond the usual ones', () {
@@ -92,7 +93,7 @@ void main() {
         'y': <String, dynamic>{'min': 0, 'max': 0.001},
       };
 
-      final InteractiveSpec? spec = InteractiveSpec.tryParse(wide);
+      final InteractiveSpec? spec = InteractiveSpec.read(wide).spec;
 
       expect(spec, isA<FunctionExplorerSpec>());
       expect(
@@ -102,14 +103,53 @@ void main() {
     });
   });
 
-  group('InteractiveSpec.recognises', () {
+  group('InteractiveSpec.read', () {
+    test('gives the parsed spec of a well-formed known kind', () {
+      final InteractiveSpecReading reading =
+          InteractiveSpec.read(slopeExplorerJson());
+
+      expect(reading.spec, slopeExplorerSpec);
+      expect(reading.isRecognised, isTrue);
+    });
+
+    test('recognises a known kind and family that does not parse', () {
+      final Map<String, dynamic> malformed = slopeExplorerJson();
+      _parametersOf(malformed).remove('viewport');
+
+      final InteractiveSpecReading reading = InteractiveSpec.read(malformed);
+
+      expect(reading.spec, isNull);
+      expect(reading.isRecognised, isTrue);
+    });
+
+    test('does not recognise an unknown kind whatever its parameters hold',
+        () {
+      final List<Object?> anyParameters = <Object?>[
+        null,
+        'text',
+        <String, dynamic>{'family': 'LINEAR'},
+        _parametersOf(slopeExplorerJson()),
+      ];
+
+      for (final Object? parameters in anyParameters) {
+        final InteractiveSpecReading reading = InteractiveSpec.read(
+          <String, dynamic>{'kind': 'UNIT_CIRCLE', 'parameters': parameters},
+        );
+
+        expect(reading.spec, isNull, reason: '$parameters');
+        expect(reading.isRecognised, isFalse, reason: '$parameters');
+      }
+    });
+  });
+
+  group('InteractiveSpec.read isRecognised', () {
     test('is true for a known kind and family even when the rest is malformed',
         () {
       final Map<String, dynamic> malformed = slopeExplorerJson();
       _parametersOf(malformed).remove('viewport');
 
-      expect(InteractiveSpec.recognises(slopeExplorerJson()), isTrue);
-      expect(InteractiveSpec.recognises(malformed), isTrue);
+      expect(InteractiveSpec.read(slopeExplorerJson()).isRecognised, isTrue);
+      expect(InteractiveSpec.read(malformed).isRecognised, isTrue);
     });
 
     test('is false in every other case', () {
@@ -130,7 +170,7 @@ void main() {
       ];
 
       for (final Object? json in unrecognised) {
-        expect(InteractiveSpec.recognises(json), isFalse, reason: '$json');
+        expect(InteractiveSpec.read(json).isRecognised, isFalse, reason: '$json');
       }
     });
   });
@@ -175,14 +215,14 @@ void main() {
         'parameters': parameters,
       };
 
-      expect(InteractiveSpec.recognises(json), isFalse, reason: '$json');
-      expect(InteractiveSpec.tryParse(json), isNull, reason: '$json');
+      expect(InteractiveSpec.read(json).isRecognised, isFalse, reason: '$json');
+      expect(InteractiveSpec.read(json).spec, isNull, reason: '$json');
     }
   });
 
   test('FunctionExplorerSpec equality covers family, coefficients and viewport',
       () {
-    expect(InteractiveSpec.tryParse(slopeExplorerJson()).hashCode,
+    expect(InteractiveSpec.read(slopeExplorerJson()).spec.hashCode,
         slopeExplorerSpec.hashCode);
     expect(slopeExplorerSpec, isNot(twoSliderExplorerSpec));
   });
