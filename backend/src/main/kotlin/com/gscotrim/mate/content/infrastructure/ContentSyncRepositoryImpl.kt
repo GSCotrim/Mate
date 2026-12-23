@@ -90,17 +90,20 @@ class ContentSyncRepositoryImpl(
     private fun upsertBlocks(blocks: List<LessonBlockJpa>) {
         if (blocks.isEmpty()) return
         val sql = """
-            INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id)
-            VALUES (:id, :lessonId, :blockKey, :orderIndex, :type, :contentMarkdown, :exerciseId)
+            INSERT INTO lesson_blocks
+                (id, lesson_id, block_key, order_index, type, content_markdown, exercise_id, interactive_spec)
+            VALUES (:id, :lessonId, :blockKey, :orderIndex, :type, :contentMarkdown, :exerciseId, :interactiveSpec)
             ON CONFLICT (lesson_id, block_key) DO UPDATE SET
                 order_index = EXCLUDED.order_index, type = EXCLUDED.type,
-                content_markdown = EXCLUDED.content_markdown, exercise_id = EXCLUDED.exercise_id
+                content_markdown = EXCLUDED.content_markdown, exercise_id = EXCLUDED.exercise_id,
+                interactive_spec = EXCLUDED.interactive_spec
         """.trimIndent()
         namedParameterJdbcTemplate.batchUpdate(sql, blocks.map {
             MapSqlParameterSource()
                 .addValue("id", it.id).addValue("lessonId", it.lessonId).addValue("blockKey", it.blockKey)
                 .addValue("orderIndex", it.orderIndex).addValue("type", it.type)
                 .addValue("contentMarkdown", it.contentMarkdown).addValue("exerciseId", it.exerciseId)
+                .addValue("interactiveSpec", it.interactiveSpec)
         }.toTypedArray())
     }
 
