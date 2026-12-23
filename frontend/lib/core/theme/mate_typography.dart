@@ -6,6 +6,10 @@ import 'mate_colors.dart';
 abstract final class MateTypography {
   static const String uiFontFamily = 'Plus Jakarta Sans';
   static const String displayFontFamily = 'Fraunces';
+  static const String _contextualAlternates = 'calt';
+  static const List<FontFeature> _literalGlyphs = <FontFeature>[
+    FontFeature.disable(_contextualAlternates),
+  ];
 
   static TextTheme textTheme(Brightness brightness) {
     final TextTheme base = GoogleFonts.plusJakartaSansTextTheme(
@@ -15,6 +19,7 @@ abstract final class MateTypography {
     final TextStyle display = GoogleFonts.fraunces(
       fontWeight: FontWeight.w300,
       color: MateColors.ink,
+      fontFeatures: _literalGlyphs,
     );
 
     return base
@@ -83,6 +88,7 @@ abstract final class MateTypography {
       fontWeight: weight,
       height: height,
       color: color ?? MateColors.ink,
+      fontFeatures: _literalGlyphs,
     );
   }
 }
