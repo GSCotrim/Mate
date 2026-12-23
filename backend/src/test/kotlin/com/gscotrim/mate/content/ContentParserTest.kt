@@ -1,5 +1,6 @@
 package com.gscotrim.mate.content
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -403,5 +404,56 @@ class ContentParserTest {
         assertNotNull(ex.explanation)
         assertNull(ex.topic)
         assertTrue(ex.options.isEmpty())
+    }
+
+    private fun manifestYaml(blockYaml: String): ByteArray {
+        val header = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+        """.trimIndent()
+        return (header + "\n" + blockYaml.trimIndent().prependIndent(BLOCK_INDENT) + "\n").toByteArray()
+    }
+
+    private fun structuralFailure(blockYaml: String): ContentValidationException {
+        val exception = assertThrows<ContentValidationException> { parser.parse(manifestYaml(blockYaml)) }
+        assertTrue(exception.message!!.startsWith("Invalid content YAML: "), exception.message)
+        assertTrue(exception.cause is JsonProcessingException)
+        return exception
+    }
+
+    @Test
+    fun `a missing required field on an existing block type is a ContentValidationException`() {
+        val blockYaml = """
+            - key: c1
+              markdown: "no type"
+        """
+
+        assertTrue(structuralFailure(blockYaml).message!!.contains("type"))
+    }
+
+    @Test
+    fun `a YAML syntax error is a ContentValidationException from both parse overloads`() {
+        val brokenYaml = "subject:\n  slug: test\n  name: Test\ntracks:\n  - slug: t1\n      lessons: ["
+        val file = File(rootDir, "broken.yml").apply { writeText(brokenYaml) }
+
+        val fromBytes = assertThrows<ContentValidationException> { parser.parse(brokenYaml.toByteArray()) }
+        val fromPath = assertThrows<ContentValidationException> { parser.parse(file.toPath()) }
+
+        assertTrue(fromBytes.message!!.startsWith("Invalid content YAML: "))
+        assertTrue(fromBytes.cause is JsonProcessingException)
+        assertTrue(fromPath.message!!.startsWith("Invalid content YAML: "))
+        assertTrue(fromPath.cause is JsonProcessingException)
+    }
+
+    private companion object {
+        const val BLOCK_INDENT = "          "
     }
 }

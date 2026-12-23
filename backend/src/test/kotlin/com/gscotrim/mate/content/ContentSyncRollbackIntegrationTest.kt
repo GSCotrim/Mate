@@ -110,8 +110,9 @@ class ContentSyncRollbackIntegrationTest {
             """.trimIndent()
         )
 
-        assertThrows<JacksonException> { contentSyncService.syncAll() }
+        val exception = assertThrows<ContentValidationException> { contentSyncService.syncAll() }
 
+        assertTrue(exception.cause is JacksonException)
         assertValidSubjectAbsent()
     }
 
