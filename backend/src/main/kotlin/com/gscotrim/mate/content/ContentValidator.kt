@@ -31,6 +31,7 @@ class ContentValidator {
         manifest.tracks.forEach { track ->
             track.lessons.forEach { lesson ->
                 lesson.blocks.forEachIndexed { blockIndex, block ->
+                    rejectStrayInteractive(block, blockIndex, lesson.slug)
                     when (block.type.lowercase()) {
                         ContentBlock.TYPE_CONTENT -> {
                             if (block.markdown == null) {
@@ -66,6 +67,7 @@ class ContentValidator {
                                 }
                             }
                         }
+                        ContentBlock.TYPE_INTERACTIVE -> validateInteractive(block, blockIndex, lesson.slug)
                         else -> throw ContentValidationException(
                             "Unknown block type '${block.type}' at index $blockIndex in lesson '${lesson.slug}'"
                         )
@@ -74,6 +76,36 @@ class ContentValidator {
             }
         }
     }
+
+    private fun rejectStrayInteractive(block: ContentBlock, blockIndex: Int, lessonSlug: String) {
+        if (block.interactive != null && block.type.lowercase() != ContentBlock.TYPE_INTERACTIVE) {
+            throw ContentValidationException(
+                "Block of type '${block.type}' at index $blockIndex in lesson '$lessonSlug' must not declare interactive"
+            )
+        }
+    }
+
+    private fun validateInteractive(block: ContentBlock, blockIndex: Int, lessonSlug: String) {
+        val spec = block.interactive
+            ?: throw ContentValidationException(
+                "Interactive block at index $blockIndex in lesson '$lessonSlug' is missing interactive"
+            )
+        if (block.declaresAnotherPayload()) {
+            throw ContentValidationException(
+                "Interactive block at index $blockIndex in lesson '$lessonSlug' must not declare markdown, markdownFile, exercise or placeholder"
+            )
+        }
+        val violations = spec.violations()
+        if (violations.isNotEmpty()) {
+            throw ContentValidationException(
+                "Interactive block at index $blockIndex in lesson '$lessonSlug' is invalid: " +
+                    violations.joinToString(VIOLATION_SEPARATOR) { it.text() }
+            )
+        }
+    }
+
+    private fun ContentBlock.declaresAnotherPayload(): Boolean =
+        markdown != null || markdownFile != null || exercise != null || placeholder != null
 
     private fun validateExercise(exercise: com.gscotrim.mate.content.model.ContentExercise, blockIndex: Int, lessonSlug: String) {
         when (exercise.type.uppercase()) {
@@ -100,5 +132,9 @@ class ContentValidator {
                 "Unknown exercise type '${exercise.type}' at block index $blockIndex in lesson '$lessonSlug'"
             )
         }
+    }
+
+    private companion object {
+        const val VIOLATION_SEPARATOR = "; "
     }
 }
