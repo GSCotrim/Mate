@@ -1,0 +1,1 @@
+enum UnsupportedBlockCause { unrecognised, malformedSpec }

@@ -18,6 +18,7 @@ import 'package:mate/features/lesson/domain/exercise_option.dart';
 import 'package:mate/features/lesson/domain/full_lesson.dart';
 import 'package:mate/features/lesson/domain/lesson_block.dart';
 import 'package:mate/features/lesson/domain/lesson_position.dart';
+import 'package:mate/features/lesson/domain/unsupported_block_cause.dart';
 import 'package:mate/features/lesson/presentation/lesson_providers.dart';
 import 'package:mate/features/lesson/presentation/lesson_screen.dart';
 import 'package:mate/features/lesson/presentation/widgets/mc_exercise.dart';
@@ -89,6 +90,30 @@ Widget _pump(_MockLessonRepository repository, FullLesson lesson) {
       lessonPositionProvider(_lessonId)
           .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
       lessonPositionRepositoryProvider.overrideWithValue(_stubbedPositionRepo()),
+    ],
+    child: MaterialApp(
+      theme: buildMateTheme(),
+      home: const LessonScreen(lessonId: _lessonId),
+    ),
+  );
+}
+
+Widget _pumpWith(
+  _MockLessonRepository repository,
+  FullLesson lesson, {
+  LessonPositionRepository? positionRepo,
+  ErrorReporter? errorReporter,
+}) {
+  return ProviderScope(
+    overrides: <Override>[
+      lessonRepositoryProvider.overrideWithValue(repository),
+      lessonProvider(_lessonId).overrideWith((Ref ref) async => lesson),
+      lessonPositionProvider(_lessonId)
+          .overrideWith((Ref ref) async => const LessonPosition.notStarted()),
+      lessonPositionRepositoryProvider
+          .overrideWithValue(positionRepo ?? _stubbedPositionRepo()),
+      if (errorReporter != null)
+        errorReporterProvider.overrideWithValue(errorReporter),
     ],
     child: MaterialApp(
       theme: buildMateTheme(),
@@ -1027,5 +1052,58 @@ void main() {
     expect(find.text('4/4'), findsOneWidget);
     expect(find.text('Bloco três'), findsOneWidget);
     expect(find.text('Bloco dois'), findsNothing);
+  });
+
+  testWidgets('unsupported card renders, advances and reports the next block',
+      (WidgetTester tester) async {
+    final _MockLessonPositionRepository positionRepo =
+        _MockLessonPositionRepository();
+    when(() => positionRepo.reportReached(any(), any()))
+        .thenAnswer((_) async {});
+    final FullLesson lesson = _lessonWith(const <LessonBlock>[
+      UnsupportedBlock(
+        id: 'blk-0',
+        cause: UnsupportedBlockCause.unrecognised,
+      ),
+      ContentBlock(id: 'blk-1', contentMarkdown: 'Bloco um'),
+    ]);
+    await tester.pumpWidget(
+      _pumpWith(repository, lesson, positionRepo: positionRepo),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Atualize o app para ver este conteúdo'), findsOneWidget);
+    expect(find.text('Continue para seguir na aula.'), findsOneWidget);
+    expect(find.byIcon(Icons.system_update), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('lesson-unsupported-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bloco um'), findsOneWidget);
+    verify(() => positionRepo.reportReached(_lessonId, 'blk-1')).called(1);
+  });
+
+  testWidgets('unsupported card as last block completes the lesson',
+      (WidgetTester tester) async {
+    when(() => repository.completeLesson(_lessonId)).thenAnswer((_) async {});
+    await tester.pumpWidget(
+      _pumpWith(
+        repository,
+        _lessonWith(const <LessonBlock>[
+          UnsupportedBlock(
+            id: 'blk-0',
+            cause: UnsupportedBlockCause.unrecognised,
+          ),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Concluir aula'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-unsupported-continue')));
+    await tester.pump();
+
+    verify(() => repository.completeLesson(_lessonId)).called(1);
   });
 }

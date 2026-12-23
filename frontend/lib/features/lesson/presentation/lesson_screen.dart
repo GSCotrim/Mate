@@ -19,6 +19,7 @@ import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
 import 'widgets/exercise_block.dart';
 import 'widgets/lesson_continue_button.dart';
+import 'widgets/unsupported_block_card.dart';
 
 class LessonScreen extends ConsumerWidget {
   const LessonScreen({required this.lessonId, super.key});
@@ -296,6 +297,11 @@ class _LessonCard extends StatelessWidget {
           isLast: isLast,
           completing: completing,
           onContinue: onExerciseContinue,
+        ),
+      UnsupportedBlock() => UnsupportedBlockCard(
+          isLast: isLast,
+          completing: completing,
+          onContinue: onContentContinue,
         ),
     };
   }
