@@ -1,5 +1,6 @@
 package com.gscotrim.mate.content
 
+import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
@@ -15,7 +16,9 @@ class ContentParser(
     private val resolver: MarkdownResolver = MarkdownResolver()
 ) {
 
-    private val mapper = ObjectMapper(YAMLFactory()).registerKotlinModule()
+    private val mapper = ObjectMapper(YAMLFactory())
+        .registerKotlinModule()
+        .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
 
     fun parse(bytes: ByteArray): ContentManifest {
         val manifest = bind { mapper.readValue(bytes, ContentManifest::class.java) }

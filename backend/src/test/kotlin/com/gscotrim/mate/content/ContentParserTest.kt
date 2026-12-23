@@ -453,6 +453,18 @@ class ContentParserTest {
         assertTrue(fromPath.cause is JsonProcessingException)
     }
 
+    @Test
+    fun `a repeated key on an existing block type is a structural error`() {
+        val blockYaml = """
+            - key: c1
+              type: content
+              markdown: "first"
+              markdown: "second"
+        """
+
+        assertTrue(structuralFailure(blockYaml).message!!.contains("Duplicate field 'markdown'"))
+    }
+
     private companion object {
         const val BLOCK_INDENT = "          "
     }
