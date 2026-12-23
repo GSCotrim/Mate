@@ -25,6 +25,9 @@ class MediaIngestCommand(
         if (operatorSecret.isNullOrEmpty()) {
             return refuse(OPERATOR_SECRET_REQUIRED)
         }
+        if (!operatorSecret.all(::isVisibleAscii)) {
+            return refuse(OPERATOR_SECRET_NOT_VISIBLE_ASCII)
+        }
         MediaIngestCli(backendBaseUrl, operatorSecret, httpClient)
             .ingest(Path.of(arguments[FILE_PATH_INDEX]), arguments[ALT_TEXT_INDEX])
         return EXIT_SUCCESS
@@ -34,6 +37,9 @@ class MediaIngestCommand(
         errorStream.println(message)
         return EXIT_FAILURE
     }
+
+    private fun isVisibleAscii(character: Char): Boolean =
+        character in FIRST_VISIBLE_ASCII_CHARACTER..LAST_VISIBLE_ASCII_CHARACTER
 
     private fun refusalFor(backendBaseUrl: String): String? {
         val uri = parse(backendBaseUrl)
@@ -63,6 +69,8 @@ class MediaIngestCommand(
         private const val EXIT_SUCCESS = 0
         private const val EXIT_FAILURE = 1
         private const val OPERATOR_SECRET_VARIABLE = "MEDIA_OPERATOR_SECRET"
+        private const val FIRST_VISIBLE_ASCII_CHARACTER = '\u0021'
+        private const val LAST_VISIBLE_ASCII_CHARACTER = '\u007E'
         private const val SECURE_SCHEME = "https"
         private const val PLAIN_SCHEME = "http"
         private const val PATH_SEPARATOR = "/"
@@ -70,6 +78,8 @@ class MediaIngestCommand(
         private const val INVALID_BASE_URL = "Invalid backend base URL"
         private const val PLAIN_HTTP_REFUSAL_PREFIX = "Refusing to send the operator secret over plain HTTP to "
         private const val OPERATOR_SECRET_REQUIRED = "$OPERATOR_SECRET_VARIABLE environment variable is required"
+        private const val OPERATOR_SECRET_NOT_VISIBLE_ASCII =
+            "$OPERATOR_SECRET_VARIABLE must contain only visible ASCII characters"
         private val PLAIN_HTTP_ALLOWED_HOSTS = setOf("localhost", "127.0.0.1")
     }
 }

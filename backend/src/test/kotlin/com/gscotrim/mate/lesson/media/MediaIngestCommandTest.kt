@@ -35,6 +35,17 @@ class MediaIngestCommandTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = ["\n", " ", "\t", "\u007F", "é", "\u0100"])
+    fun `refuses an operator secret with a character that is not visible ascii`(embeddedCharacter: String) {
+        val invalidSecret = "$operatorSecret$embeddedCharacter$operatorSecret"
+
+        val exitStatus = run(mapOf(OPERATOR_SECRET_VARIABLE to invalidSecret), LOCAL_BACKEND, filePath, ALT_TEXT)
+
+        assertRefusedWith(exitStatus, "MEDIA_OPERATOR_SECRET must contain only visible ASCII characters")
+        assertThat(errors()).doesNotContain(invalidSecret)
+    }
+
+    @ParameterizedTest
     @ValueSource(
         strings = [
             LOCAL_BACKEND,
