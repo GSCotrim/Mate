@@ -65,6 +65,8 @@ Matcher _keepsTypedGlyphsLiteral() {
 }
 
 void main() {
+  // testWidgets, though the tester is unused: google_fonts reports a failed
+  // font load asynchronously, which fails this file at random under test().
   testWidgets('every theme text style keeps typed glyphs literal',
       (WidgetTester tester) async {
     final TextTheme textTheme = buildMateTheme().textTheme;
