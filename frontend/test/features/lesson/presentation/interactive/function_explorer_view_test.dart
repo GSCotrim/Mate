@@ -33,6 +33,21 @@ String _formula(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('draws the formula without contextual alternates, so a font '
+      'cannot swap the variable after a number for another glyph',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_view(slopeExplorerSpec));
+
+    final Text formula = tester.widget<Text>(
+      find.byKey(const Key('function-explorer-formula')),
+    );
+
+    expect(
+      formula.style!.fontFeatures,
+      contains(const FontFeature.disable('calt')),
+    );
+  });
+
   testWidgets('shows the initial formula and one slider per adjustable '
       'coefficient', (WidgetTester tester) async {
     await tester.pumpWidget(_view(twoSliderExplorerSpec));

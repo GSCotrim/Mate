@@ -17,6 +17,10 @@ class FunctionExplorerView extends StatefulWidget {
 
 class _FunctionExplorerViewState extends State<FunctionExplorerView> {
   static const double _sectionSpacing = 16;
+  static const String _contextualAlternates = 'calt';
+  static const List<FontFeature> _literalGlyphs = <FontFeature>[
+    FontFeature.disable(_contextualAlternates),
+  ];
 
   late Map<String, double> _values;
 
@@ -45,7 +49,10 @@ class _FunctionExplorerViewState extends State<FunctionExplorerView> {
         Text(
           formula,
           key: const Key('function-explorer-formula'),
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme.of(context)
+              .textTheme
+              .headlineSmall
+              ?.copyWith(fontFeatures: _literalGlyphs),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: _sectionSpacing),
