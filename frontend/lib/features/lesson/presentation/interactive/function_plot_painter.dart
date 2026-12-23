@@ -81,7 +81,7 @@ class FunctionPlotPainter extends CustomPainter {
     }
     for (final double tick in yTicks) {
       final TextPainter label = _label(tick);
-      final PlotPoint offset = yTickLabelOffset(
+      final PlotPoint? offset = yTickLabelOffset(
         _pixelY(surface, tick),
         _boxFor(surface, label),
       );
@@ -98,8 +98,10 @@ class FunctionPlotPainter extends CustomPainter {
     );
   }
 
-  void _paintLabel(PlotSurface surface, TextPainter label, PlotPoint offset) {
-    label.paint(surface.canvas, Offset(offset.x, offset.y));
+  void _paintLabel(PlotSurface surface, TextPainter label, PlotPoint? offset) {
+    if (offset != null) {
+      label.paint(surface.canvas, Offset(offset.x, offset.y));
+    }
     label.dispose();
   }
 

@@ -14,9 +14,16 @@ PlotPoint xTickLabelOffset(double tickX, TickLabelBox box) {
   );
 }
 
-PlotPoint yTickLabelOffset(double tickY, TickLabelBox box) {
-  final double lowestTop = _xLabelRowTop(box) - _edgeInset - box.labelHeight;
-  return PlotPoint(_edgeInset, _withinPlot(tickY + _edgeInset, lowestTop));
+PlotPoint? yTickLabelOffset(double tickY, TickLabelBox box) {
+  final double top = tickY + _edgeInset;
+  if (_reachesXLabelRow(top, box)) {
+    return null;
+  }
+  return PlotPoint(_edgeInset, top);
+}
+
+bool _reachesXLabelRow(double labelTop, TickLabelBox box) {
+  return labelTop + box.labelHeight + _edgeInset > _xLabelRowTop(box);
 }
 
 double _xLabelRowTop(TickLabelBox box) {
