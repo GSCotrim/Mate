@@ -7,6 +7,7 @@ import com.gscotrim.mate.lesson.model.Exercise
 import com.gscotrim.mate.lesson.model.ExerciseOption
 import com.gscotrim.mate.lesson.model.ExerciseType
 import com.gscotrim.mate.lesson.model.FullLesson
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import com.gscotrim.mate.lesson.model.LessonBlock
 import com.gscotrim.mate.lesson.model.dto.MediaRef
 import com.gscotrim.mate.shared.config.SecurityConfig
@@ -23,6 +24,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import java.net.URI
@@ -268,5 +270,39 @@ class LessonControllerTest {
         assertFalse(body.contains("isCorrect"), "Media manifest must not leak answer data")
         assertFalse(body.contains("correctAnswer"), "Media manifest must not leak answer data")
         assertFalse(body.contains(CORRECT_ANSWER_TEXT), "Media manifest must not leak answer data")
+    }
+
+    @Test
+    fun `GET lesson with an interactive block returns exactly the wire contract fixture`() {
+        val fixture = javaClass.getResource(INTERACTIVE_FIXTURE)!!.readText()
+        val lesson = FullLesson(
+            id = lessonId,
+            title = "Função afim",
+            description = "Explorando a reta",
+            summary = emptyList(),
+            tags = emptyList(),
+            blocks = listOf(
+                LessonBlock(
+                    id = UUID.fromString("0b0e7c58-6f0e-4b53-9f43-2f6f4f4f7a11"),
+                    orderIndex = 0,
+                    type = BlockType.INTERACTIVE,
+                    contentMarkdown = null,
+                    exercise = null,
+                    interactive = InteractiveSpecSamples.slopeExplorer()
+                )
+            )
+        )
+        whenever(lessonService.getLesson(lessonId)).thenReturn(lesson)
+
+        mockMvc.get("/api/v1/lessons/$lessonId") {
+            with(authentication(UsernamePasswordAuthenticationToken(UUID.randomUUID(), null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            content { json(fixture, JsonCompareMode.STRICT) }
+        }
+    }
+
+    private companion object {
+        const val INTERACTIVE_FIXTURE = "/fixtures/lesson-with-interactive-block.json"
     }
 }

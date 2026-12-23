@@ -81,4 +81,18 @@ class InteractiveSpecJsonTest {
     fun `malformed json fails to decode`() {
         assertThrows<JsonProcessingException> { InteractiveSpecJson.decode("{ not json") }
     }
+
+    @Test
+    fun `stored json equals the interactive object of the api fixture`() {
+        val fixture = json.readTree(javaClass.getResource(INTERACTIVE_FIXTURE)!!.readText())
+        val apiInteractive = fixture.get("blocks").get(0).get("interactive")
+
+        val stored = json.readTree(InteractiveSpecJson.encode(InteractiveSpecSamples.slopeExplorer()))
+
+        assertEquals(apiInteractive, stored)
+    }
+
+    private companion object {
+        const val INTERACTIVE_FIXTURE = "/fixtures/lesson-with-interactive-block.json"
+    }
 }

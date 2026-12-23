@@ -1,0 +1,29 @@
+{
+  "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  "title": "Função afim",
+  "description": "Explorando a reta",
+  "blocks": [
+    {
+      "id": "0b0e7c58-6f0e-4b53-9f43-2f6f4f4f7a11",
+      "type": "INTERACTIVE",
+      "interactive": {
+        "kind": "FUNCTION_EXPLORER",
+        "prompt": "Arraste o controle e observe como a muda a reta.",
+        "parameters": {
+          "family": "LINEAR",
+          "coefficients": {
+            "a": { "value": 1.0, "range": { "min": -3.0, "max": 3.0, "step": 0.5 } },
+            "b": { "value": 0.0, "range": null }
+          },
+          "viewport": {
+            "x": { "min": -6.0, "max": 6.0 },
+            "y": { "min": -6.0, "max": 6.0 }
+          }
+        }
+      }
+    }
+  ],
+  "media": [],
+  "summary": [],
+  "tags": []
+}
