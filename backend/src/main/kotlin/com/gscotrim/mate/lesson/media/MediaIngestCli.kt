@@ -10,10 +10,11 @@ import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import kotlin.system.exitProcess
 
 class MediaIngestCli(
     private val backendBaseUrl: String,
-    private val bearerToken: String,
+    private val operatorSecret: String,
     private val httpClient: HttpClient = HttpClient.newHttpClient(),
     private val objectMapper: ObjectMapper = ObjectMapper().registerKotlinModule(),
     private val svgSanitizer: SvgSanitizer = SvgSanitizer()
@@ -71,7 +72,7 @@ class MediaIngestCli(
             .header(CONTENT_TYPE_HEADER, JSON_CONTENT_TYPE)
             .POST(HttpRequest.BodyPublishers.ofString(payload))
             .build()
-        val response = send(request)
+        val response = sendToBackend(request)
         return objectMapper.readValue(response.body(), MintResult::class.java)
     }
 
@@ -80,27 +81,42 @@ class MediaIngestCli(
             .header(CONTENT_TYPE_HEADER, contentType)
             .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes))
             .build()
-        send(request)
+        sendToStorage(request)
     }
 
     private fun postConfirm(mediaAssetId: String) {
         val request = authorizedRequestBuilder("$backendBaseUrl$MINT_PATH/$mediaAssetId/confirm")
             .POST(HttpRequest.BodyPublishers.noBody())
             .build()
-        send(request)
+        sendToBackend(request)
     }
 
     private fun authorizedRequestBuilder(url: String): HttpRequest.Builder =
         HttpRequest.newBuilder(URI.create(url))
-            .header(AUTHORIZATION_HEADER, "$BEARER_PREFIX$bearerToken")
+            .header(OPERATOR_KEY_HEADER, operatorSecret)
 
-    private fun send(request: HttpRequest): HttpResponse<String> {
-        val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+    private fun sendToBackend(request: HttpRequest): HttpResponse<String> {
+        val response = exchange(request)
+        if (response.statusCode() in OPERATOR_REFUSAL_STATUSES) {
+            throw IllegalStateException("${failureMessage(response)}\n$OPERATOR_KEY_HINT")
+        }
+        return requireSuccess(response)
+    }
+
+    private fun sendToStorage(request: HttpRequest): HttpResponse<String> = requireSuccess(exchange(request))
+
+    private fun exchange(request: HttpRequest): HttpResponse<String> =
+        httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+
+    private fun requireSuccess(response: HttpResponse<String>): HttpResponse<String> {
         if (response.statusCode() !in SUCCESS_STATUS_RANGE) {
-            throw IllegalStateException("Request to ${request.uri()} failed: ${response.statusCode()} ${response.body()}")
+            throw IllegalStateException(failureMessage(response))
         }
         return response
     }
+
+    private fun failureMessage(response: HttpResponse<String>): String =
+        "Request to ${response.uri()} failed: ${response.statusCode()} ${response.body()}"
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private data class MintResult(
@@ -116,9 +132,15 @@ class MediaIngestCli(
         private const val SVG_CONTENT_TYPE = "image/svg+xml"
         private const val SHA_256_ALGORITHM = "SHA-256"
         private const val CONTENT_TYPE_HEADER = "Content-Type"
-        private const val AUTHORIZATION_HEADER = "Authorization"
+        private const val OPERATOR_KEY_HEADER = "X-API-Key"
         private const val JSON_CONTENT_TYPE = "application/json"
-        private const val BEARER_PREFIX = "Bearer "
+        private const val UNAUTHORIZED_STATUS = 401
+        private const val FORBIDDEN_STATUS = 403
+        private const val OPERATOR_KEY_HINT =
+            "the operator key is missing or wrong, here or on the server, or the backend is not running the " +
+                "version with operator authorization; check MEDIA_OPERATOR_SECRET on both sides, the deployed " +
+                "version and the logs"
+        private val OPERATOR_REFUSAL_STATUSES = setOf(UNAUTHORIZED_STATUS, FORBIDDEN_STATUS)
         private val SUCCESS_STATUS_RANGE = 200..299
         private val EXTENSION_TO_CONTENT_TYPE = mapOf(
             "svg" to "image/svg+xml",
@@ -130,16 +152,6 @@ class MediaIngestCli(
     }
 }
 
-private const val EXPECTED_ARGUMENT_COUNT = 4
-
 fun main(commandLineArguments: Array<String>) {
-    if (commandLineArguments.size < EXPECTED_ARGUMENT_COUNT) {
-        println("Usage: MediaIngestCli <backendBaseUrl> <bearerToken> <filePath> <altText>")
-        return
-    }
-    val cli = MediaIngestCli(
-        backendBaseUrl = commandLineArguments[0],
-        bearerToken = commandLineArguments[1]
-    )
-    cli.ingest(Path.of(commandLineArguments[2]), commandLineArguments[3])
+    exitProcess(MediaIngestCommand(System.getenv(), System.err, HttpClient.newHttpClient()).run(commandLineArguments))
 }

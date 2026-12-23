@@ -2,32 +2,25 @@ package com.gscotrim.mate.lesson.media
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
+import com.gscotrim.mate.shared.security.MediaOperatorAuthorizationManager
+import com.gscotrim.mate.shared.security.MediaOperatorSecretFixture
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpHeaders
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Flow
-import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLSession
 
 class MediaIngestCliTest {
 
     private val objectMapper = ObjectMapper().registerKotlinModule()
     private val backendBaseUrl = "http://backend.test"
-    private val bearerToken = "token-123"
+    private val operatorSecret = MediaOperatorSecretFixture.SECRET
 
     @Test
     fun `ingests a raster file by minting uploading and confirming`() {
@@ -52,7 +45,8 @@ class MediaIngestCliTest {
         val output = ingest(httpClient, file, "a labelled diagram")
 
         val mint = httpClient.requestFor("POST", "$backendBaseUrl/api/v1/media")
-        assertThat(mint.header("Authorization")).isEqualTo("Bearer $bearerToken")
+        assertThat(mint.header(MediaOperatorAuthorizationManager.HEADER)).isEqualTo(operatorSecret)
+        assertThat(mint.header("Authorization")).isNull()
         assertThat(mint.header("Content-Type")).isEqualTo("application/json")
         val mintBody = objectMapper.readValue(mint.body, Map::class.java)
         assertThat(mintBody["contentType"]).isEqualTo("image/png")
@@ -62,7 +56,13 @@ class MediaIngestCliTest {
 
         val put = httpClient.requestFor("PUT", uploadUrl)
         assertThat(put.header("Content-Type")).isEqualTo("image/png")
+        assertThat(put.header(MediaOperatorAuthorizationManager.HEADER)).isNull()
+        assertThat(put.header("Authorization")).isNull()
         assertThat(put.body).isEqualTo(payload)
+
+        val confirm = httpClient.requestFor("POST", "$backendBaseUrl/api/v1/media/$assetId/confirm")
+        assertThat(confirm.header(MediaOperatorAuthorizationManager.HEADER)).isEqualTo(operatorSecret)
+        assertThat(confirm.header("Authorization")).isNull()
 
         assertThat(httpClient.recorded.map { it.method to it.uri }).containsExactly(
             "POST" to "$backendBaseUrl/api/v1/media",
@@ -71,6 +71,7 @@ class MediaIngestCliTest {
         )
         assertThat(output).contains("mate-media:$key")
         assertThat(output).contains("alt: a labelled diagram")
+        assertThat(output).doesNotContain(operatorSecret)
     }
 
     @Test
@@ -148,12 +149,68 @@ class MediaIngestCliTest {
         assertThatThrownBy { ingest(httpClient, file, "alt") }
             .isInstanceOf(IllegalStateException::class.java)
             .hasMessageContaining("500")
+            .hasMessageNotContaining(operatorSecret)
+            .hasMessageNotContaining(OPERATOR_KEY_HINT)
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [401, 403])
+    fun `explains a refused operator key when minting is refused`(refusalStatus: Int) {
+        val file = tempFile("refused.png", byteArrayOf(4, 5, 6))
+        val httpClient = FakeHttpClient { _ -> refusalStatus to "" }
+
+        assertThatThrownBy { ingest(httpClient, file, "alt") }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining(refusalStatus.toString())
+            .hasMessageContaining(OPERATOR_KEY_HINT)
+            .hasMessageNotContaining(operatorSecret)
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [401, 403])
+    fun `explains a refused operator key when confirming is refused`(refusalStatus: Int) {
+        val payload = byteArrayOf(7, 7, 7)
+        val file = tempFile("refused-confirm.png", payload)
+        val key = "media/${sha256Hex(payload)}.png"
+        val assetId = "44444444-4444-4444-4444-444444444444"
+        val httpClient = FakeHttpClient { request ->
+            when {
+                request.method == "POST" && request.uri.endsWith("/api/v1/media") ->
+                    200 to mintJson(assetId, key, "PENDING", "http://storage.test/put/$key")
+                request.method == "PUT" -> 200 to ""
+                else -> refusalStatus to """{"message":"any body"}"""
+            }
+        }
+
+        assertThatThrownBy { ingest(httpClient, file, "alt") }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("/confirm")
+            .hasMessageContaining(OPERATOR_KEY_HINT)
+            .hasMessageNotContaining(operatorSecret)
+    }
+
+    @Test
+    fun `does not blame the operator key when storage refuses the upload`() {
+        val payload = byteArrayOf(8, 8, 8)
+        val file = tempFile("refused-upload.png", payload)
+        val key = "media/${sha256Hex(payload)}.png"
+        val httpClient = FakeHttpClient { request ->
+            when (request.method) {
+                "POST" -> 200 to mintJson("55555555-5555-5555-5555-555555555555", key, "PENDING", "http://storage.test/put/$key")
+                else -> 401 to "storage says no"
+            }
+        }
+
+        assertThatThrownBy { ingest(httpClient, file, "alt") }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("401")
+            .hasMessageNotContaining(OPERATOR_KEY_HINT)
     }
 
     private fun ingest(httpClient: FakeHttpClient, file: Path, altText: String): String {
         val cli = MediaIngestCli(
             backendBaseUrl = backendBaseUrl,
-            bearerToken = bearerToken,
+            operatorSecret = operatorSecret,
             httpClient = httpClient
         )
         val originalOut = System.out
@@ -183,98 +240,11 @@ class MediaIngestCliTest {
         MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { "%02x".format(it) }
-}
 
-private class RecordedRequest(
-    val method: String,
-    val uri: String,
-    private val headers: Map<String, List<String>>,
-    val body: ByteArray
-) {
-    fun header(name: String): String? =
-        headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
-}
-
-private class FakeHttpClient(
-    private val responder: (RecordedRequest) -> Pair<Int, String>
-) : HttpClient() {
-
-    val recorded = mutableListOf<RecordedRequest>()
-
-    fun requestFor(method: String, uri: String): RecordedRequest =
-        recorded.first { it.method == method && it.uri == uri }
-
-    override fun <T : Any?> send(
-        request: HttpRequest,
-        responseBodyHandler: HttpResponse.BodyHandler<T>
-    ): HttpResponse<T> {
-        val recordedRequest = RecordedRequest(
-            method = request.method(),
-            uri = request.uri().toString(),
-            headers = request.headers().map(),
-            body = readBody(request)
-        )
-        recorded.add(recordedRequest)
-        val (status, body) = responder(recordedRequest)
-        @Suppress("UNCHECKED_CAST")
-        return FakeHttpResponse(request, status, body) as HttpResponse<T>
+    private companion object {
+        const val OPERATOR_KEY_HINT =
+            "the operator key is missing or wrong, here or on the server, or the backend is not running the " +
+                "version with operator authorization; check MEDIA_OPERATOR_SECRET on both sides, the deployed " +
+                "version and the logs"
     }
-
-    private fun readBody(request: HttpRequest): ByteArray {
-        val publisher = request.bodyPublisher().orElse(null) ?: return ByteArray(0)
-        val output = ByteArrayOutputStream()
-        val latch = CountDownLatch(1)
-        publisher.subscribe(object : Flow.Subscriber<ByteBuffer> {
-            override fun onSubscribe(subscription: Flow.Subscription) {
-                subscription.request(Long.MAX_VALUE)
-            }
-
-            override fun onNext(item: ByteBuffer) {
-                val chunk = ByteArray(item.remaining())
-                item.get(chunk)
-                output.write(chunk)
-            }
-
-            override fun onError(throwable: Throwable) = latch.countDown()
-            override fun onComplete() = latch.countDown()
-        })
-        latch.await(5, TimeUnit.SECONDS)
-        return output.toByteArray()
-    }
-
-    override fun cookieHandler() = throw UnsupportedOperationException()
-    override fun connectTimeout() = throw UnsupportedOperationException()
-    override fun followRedirects() = throw UnsupportedOperationException()
-    override fun proxy() = throw UnsupportedOperationException()
-    override fun sslContext() = throw UnsupportedOperationException()
-    override fun sslParameters() = throw UnsupportedOperationException()
-    override fun authenticator() = throw UnsupportedOperationException()
-    override fun version() = throw UnsupportedOperationException()
-    override fun executor() = throw UnsupportedOperationException()
-
-    override fun <T : Any?> sendAsync(
-        request: HttpRequest,
-        responseBodyHandler: HttpResponse.BodyHandler<T>
-    ): CompletableFuture<HttpResponse<T>> = throw UnsupportedOperationException()
-
-    override fun <T : Any?> sendAsync(
-        request: HttpRequest,
-        responseBodyHandler: HttpResponse.BodyHandler<T>,
-        pushPromiseHandler: HttpResponse.PushPromiseHandler<T>?
-    ): CompletableFuture<HttpResponse<T>> = throw UnsupportedOperationException()
-}
-
-private class FakeHttpResponse(
-    private val request: HttpRequest,
-    private val statusCode: Int,
-    private val body: String
-) : HttpResponse<String> {
-    override fun statusCode(): Int = statusCode
-    override fun request(): HttpRequest = request
-    override fun previousResponse(): java.util.Optional<HttpResponse<String>> = java.util.Optional.empty()
-    override fun headers(): HttpHeaders = HttpHeaders.of(emptyMap()) { _, _ -> true }
-    override fun body(): String = body
-    override fun sslSession(): java.util.Optional<SSLSession> = java.util.Optional.empty()
-    override fun uri(): URI = request.uri()
-    override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
 }
