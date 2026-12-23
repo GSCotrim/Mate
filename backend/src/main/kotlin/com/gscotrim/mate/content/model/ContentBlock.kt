@@ -1,5 +1,7 @@
 package com.gscotrim.mate.content.model
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize
+import com.gscotrim.mate.lesson.infrastructure.InteractiveSpecDeserializer
 import com.gscotrim.mate.lesson.model.InteractiveSpec
 
 data class ContentBlock(
@@ -9,6 +11,7 @@ data class ContentBlock(
     val markdownFile: String? = null,
     val exercise: ContentExercise? = null,
     val placeholder: ContentExercisePlaceholder? = null,
+    @JsonDeserialize(using = InteractiveSpecDeserializer::class)
     val interactive: InteractiveSpec? = null
 ) {
     companion object {
