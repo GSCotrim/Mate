@@ -18,6 +18,7 @@ import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
 import 'widgets/exercise_block.dart';
+import 'widgets/lesson_continue_button.dart';
 
 class LessonScreen extends ConsumerWidget {
   const LessonScreen({required this.lessonId, super.key});
@@ -354,31 +355,11 @@ class _ExercisePlaceholderCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('lesson-placeholder-continue'),
-              onPressed: completing && isLast ? null : onContinue,
-              icon: completing && isLast
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
-              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-placeholder-continue'),
+          isLast: isLast,
+          completing: completing,
+          onPressed: onContinue,
         ),
       ],
     );
@@ -454,33 +435,11 @@ class _ContentCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key(
-                'lesson-continue',
-              ),
-              onPressed: completing && isLast ? null : onContinue,
-              icon: completing && isLast
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
-              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-continue'),
+          isLast: isLast,
+          completing: completing,
+          onPressed: onContinue,
         ),
       ],
     );
@@ -565,31 +524,11 @@ class _ResumindoCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('lesson-finish'),
-              onPressed: completing ? null : onComplete,
-              icon: completing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check, size: 18),
-              label: const Text('Concluir aula'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-finish'),
+          isLast: true,
+          completing: completing,
+          onPressed: onComplete,
         ),
       ],
     );
