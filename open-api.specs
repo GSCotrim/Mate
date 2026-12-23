@@ -853,12 +853,14 @@ components:
         - $ref: "#/components/schemas/ContentBlockResponse"
         - $ref: "#/components/schemas/ExerciseBlockResponse"
         - $ref: "#/components/schemas/ExercisePlaceholderBlockResponse"
+        - $ref: "#/components/schemas/InteractiveBlockResponse"
       discriminator:
         propertyName: type
         mapping:
           CONTENT: "#/components/schemas/ContentBlockResponse"
           EXERCISE: "#/components/schemas/ExerciseBlockResponse"
           EXERCISE_PLACEHOLDER: "#/components/schemas/ExercisePlaceholderBlockResponse"
+          INTERACTIVE: "#/components/schemas/InteractiveBlockResponse"
 
     ContentBlockResponse:
       type: object
@@ -897,6 +899,97 @@ components:
           type: string
           format: uuid
       required: [type, id]
+
+    InteractiveBlockResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [INTERACTIVE]
+        id:
+          type: string
+          format: uuid
+        interactive:
+          $ref: "#/components/schemas/InteractiveSpec"
+      required: [type, id, interactive]
+
+    InteractiveSpec:
+      type: object
+      description: One interactive component; kind selects the shape of parameters
+      properties:
+        kind:
+          type: string
+          enum: [FUNCTION_EXPLORER]
+        prompt:
+          type: string
+          nullable: true
+          description: Plain text shown above the component; not markdown
+        parameters:
+          $ref: "#/components/schemas/FunctionExplorerParameters"
+      required: [kind, prompt, parameters]
+
+    FunctionExplorerParameters:
+      type: object
+      properties:
+        family:
+          type: string
+          enum: [LINEAR]
+        coefficients:
+          type: object
+          description: Keyed by coefficient name; LINEAR has exactly a and b
+          additionalProperties:
+            $ref: "#/components/schemas/FunctionCoefficient"
+        viewport:
+          $ref: "#/components/schemas/PlotViewport"
+      required: [family, coefficients, viewport]
+
+    FunctionCoefficient:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+          description: The fixed value, or the initial value when range is present
+        range:
+          allOf:
+            - $ref: "#/components/schemas/CoefficientRange"
+          nullable: true
+          description: Present when the coefficient is adjustable
+      required: [value, range]
+
+    CoefficientRange:
+      type: object
+      properties:
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        step:
+          type: number
+          format: double
+      required: [min, max, step]
+
+    PlotViewport:
+      type: object
+      properties:
+        x:
+          $ref: "#/components/schemas/AxisRange"
+        y:
+          $ref: "#/components/schemas/AxisRange"
+      required: [x, y]
+
+    AxisRange:
+      type: object
+      properties:
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+      required: [min, max]
 
     ExerciseResponse:
       type: object

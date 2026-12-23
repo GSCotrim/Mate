@@ -9,6 +9,11 @@ import com.gscotrim.mate.content.model.ContentOption
 import com.gscotrim.mate.content.model.ContentSubject
 import com.gscotrim.mate.content.model.ContentTopic
 import com.gscotrim.mate.content.model.ContentTrack
+import com.gscotrim.mate.lesson.model.AxisRange
+import com.gscotrim.mate.lesson.model.InteractiveSpec
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
+import com.gscotrim.mate.lesson.model.PlotViewport
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -200,5 +205,85 @@ class ContentValidatorTest {
         val manifest = manifestWithBlocks(block)
 
         validator.validate(manifest)
+    }
+
+    private fun interactiveBlock(spec: InteractiveSpec? = InteractiveSpecSamples.slopeExplorer()): ContentBlock =
+        ContentBlock(key = "i1", type = "interactive", interactive = spec)
+
+    @Test
+    fun `validate accepts a valid interactive block in lower and upper case`() {
+        validator.validate(manifestWithBlocks(interactiveBlock()))
+        validator.validate(manifestWithBlocks(interactiveBlock().copy(type = "INTERACTIVE")))
+    }
+
+    @Test
+    fun `an interactive block without interactive is rejected`() {
+        val manifest = manifestWithBlocks(
+            ContentBlock(key = "c1", type = "content", markdown = "# Intro"),
+            interactiveBlock(spec = null)
+        )
+
+        val exception = assertThrows<ContentValidationException> { validator.validate(manifest) }
+
+        assertEquals("Interactive block at index 1 in lesson 'lesson1' is missing interactive", exception.message)
+    }
+
+    @Test
+    fun `a block of another type that declares interactive is rejected`() {
+        val manifest = manifestWithBlocks(
+            ContentBlock(
+                key = "c1",
+                type = "content",
+                markdown = "# Intro",
+                interactive = InteractiveSpecSamples.slopeExplorer()
+            )
+        )
+
+        val exception = assertThrows<ContentValidationException> { validator.validate(manifest) }
+
+        assertEquals(
+            "Block of type 'content' at index 0 in lesson 'lesson1' must not declare interactive",
+            exception.message
+        )
+    }
+
+    @Test
+    fun `an interactive block that declares another payload is rejected`() {
+        val expectedMessage = "Interactive block at index 0 in lesson 'lesson1' must not declare " +
+            "markdown, markdownFile, exercise or placeholder"
+        val strayPayloads = listOf(
+            interactiveBlock().copy(markdown = "# Stray"),
+            interactiveBlock().copy(markdownFile = "stray.md"),
+            interactiveBlock().copy(exercise = ContentExercise(type = "written", prompt = "Q", difficulty = "easy")),
+            interactiveBlock().copy(placeholder = ContentExercisePlaceholder(skill = "practice"))
+        )
+
+        strayPayloads.forEach { block ->
+            val exception = assertThrows<ContentValidationException> {
+                validator.validate(manifestWithBlocks(block))
+            }
+            assertEquals(expectedMessage, exception.message)
+        }
+    }
+
+    @Test
+    fun `an invalid spec reports lesson slug block index and every violation joined`() {
+        val parameters = InteractiveSpecSamples.slopeExplorerParameters()
+        val invalidSpec = InteractiveSpec(
+            prompt = " ",
+            parameters = parameters.copy(viewport = PlotViewport(AxisRange(-6.0, 6.0), AxisRange(6.0, 6.0)))
+        )
+        val manifest = manifestWithBlocks(
+            ContentBlock(key = "c1", type = "content", markdown = "# Intro"),
+            interactiveBlock(spec = invalidSpec)
+        )
+
+        val exception = assertThrows<ContentValidationException> { validator.validate(manifest) }
+
+        assertEquals(
+            "Interactive block at index 1 in lesson 'lesson1' is invalid: " +
+                "prompt: must not be blank; parameters.viewport.y: min must be less than max",
+            exception.message
+        )
     }
 }

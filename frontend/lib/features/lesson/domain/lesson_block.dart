@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import 'exercise.dart';
+import 'interactive/interactive_spec.dart';
+import 'interactive/interactive_spec_reading.dart';
+import 'unsupported_block_cause.dart';
 
 sealed class LessonBlock {
   const LessonBlock({required this.id});
@@ -10,10 +13,11 @@ sealed class LessonBlock {
   static const String contentType = 'CONTENT';
   static const String exerciseType = 'EXERCISE';
   static const String exercisePlaceholderType = 'EXERCISE_PLACEHOLDER';
+  static const String interactiveType = 'INTERACTIVE';
 
   factory LessonBlock.fromJson(Map<String, dynamic> json) {
     final String id = json['id'] as String;
-    final String type = json['type'] as String;
+    final Object? type = json['type'];
     switch (type) {
       case contentType:
         return ContentBlock(
@@ -27,9 +31,31 @@ sealed class LessonBlock {
         );
       case exercisePlaceholderType:
         return ExercisePlaceholderBlock(id: id);
+      case interactiveType:
+        return _interactiveOrUnsupported(id, json['interactive']);
       default:
-        throw ArgumentError.value(type, 'type', 'Unknown lesson block type');
+        return UnsupportedBlock(
+          id: id,
+          cause: UnsupportedBlockCause.unrecognised,
+        );
     }
+  }
+
+  static LessonBlock _interactiveOrUnsupported(String id, Object? interactive) {
+    final InteractiveSpecReading reading = InteractiveSpec.read(interactive);
+    final InteractiveSpec? spec = reading.spec;
+    if (spec != null && interactive is Map<Object?, Object?>) {
+      final Object? prompt = interactive['prompt'];
+      if (prompt == null || prompt is String) {
+        return InteractiveBlock(id: id, prompt: prompt as String?, spec: spec);
+      }
+    }
+    return UnsupportedBlock(
+      id: id,
+      cause: reading.isRecognised
+          ? UnsupportedBlockCause.malformedSpec
+          : UnsupportedBlockCause.unrecognised,
+    );
   }
 }
 
@@ -78,4 +104,38 @@ class ExercisePlaceholderBlock extends LessonBlock {
 
   @override
   int get hashCode => id.hashCode;
+}
+
+@immutable
+class InteractiveBlock extends LessonBlock {
+  const InteractiveBlock({required super.id, required this.spec, this.prompt});
+
+  final String? prompt;
+  final InteractiveSpec spec;
+
+  @override
+  bool operator ==(Object other) {
+    return other is InteractiveBlock &&
+        other.id == id &&
+        other.prompt == prompt &&
+        other.spec == spec;
+  }
+
+  @override
+  int get hashCode => Object.hash(id, prompt, spec);
+}
+
+@immutable
+class UnsupportedBlock extends LessonBlock {
+  const UnsupportedBlock({required super.id, required this.cause});
+
+  final UnsupportedBlockCause cause;
+
+  @override
+  bool operator ==(Object other) {
+    return other is UnsupportedBlock && other.id == id && other.cause == cause;
+  }
+
+  @override
+  int get hashCode => Object.hash(id, cause);
 }

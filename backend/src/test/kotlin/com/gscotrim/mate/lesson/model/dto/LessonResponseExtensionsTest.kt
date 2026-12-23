@@ -3,6 +3,7 @@ package com.gscotrim.mate.lesson.model.dto
 import com.gscotrim.mate.lesson.model.BlockType
 import com.gscotrim.mate.lesson.model.Exercise
 import com.gscotrim.mate.lesson.model.ExerciseType
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import com.gscotrim.mate.lesson.model.LessonBlock
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -43,5 +44,17 @@ class LessonResponseExtensionsTest {
 
         assertTrue(response is ExercisePlaceholderBlockResponse)
         assertEquals(id, (response as ExercisePlaceholderBlockResponse).id)
+    }
+
+    @Test
+    fun `interactive block carries its id and its spec`() {
+        val id = UUID.randomUUID()
+        val spec = InteractiveSpecSamples.slopeExplorer()
+        val block = LessonBlock(id, 3, BlockType.INTERACTIVE, null, null, spec)
+
+        val response = block.toResponse()
+
+        assertEquals(InteractiveBlockResponse(id, spec), response)
+        assertEquals("INTERACTIVE", response.type)
     }
 }

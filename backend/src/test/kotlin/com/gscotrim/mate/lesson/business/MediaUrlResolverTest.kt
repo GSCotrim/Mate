@@ -5,6 +5,7 @@ import com.gscotrim.mate.lesson.model.BlockType
 import com.gscotrim.mate.lesson.model.Exercise
 import com.gscotrim.mate.lesson.model.ExerciseType
 import com.gscotrim.mate.lesson.model.FullLesson
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import com.gscotrim.mate.lesson.model.LessonBlock
 import com.gscotrim.mate.lesson.model.MediaAsset
 import com.gscotrim.mate.lesson.model.MediaAssetStatus
@@ -127,6 +128,29 @@ class MediaUrlResolverTest {
         val fullLesson = lessonWith(
             contentMarkdown = "Plain content with no media.",
             prompt = "A prompt with no media."
+        )
+
+        assertThat(resolver.resolve(fullLesson)).isEmpty()
+    }
+
+    @Test
+    fun `an interactive block contributes no media keys even when its prompt looks like a media token`() {
+        val fullLesson = FullLesson(
+            id = UUID.randomUUID(),
+            title = "Lesson",
+            description = null,
+            blocks = listOf(
+                LessonBlock(
+                    id = UUID.randomUUID(),
+                    orderIndex = 1,
+                    type = BlockType.INTERACTIVE,
+                    contentMarkdown = null,
+                    exercise = null,
+                    interactive = InteractiveSpecSamples.slopeExplorer(prompt = "mate-media:$confirmedKey")
+                )
+            ),
+            summary = emptyList(),
+            tags = emptyList()
         )
 
         assertThat(resolver.resolve(fullLesson)).isEmpty()

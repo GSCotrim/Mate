@@ -12,8 +12,13 @@ import com.gscotrim.mate.content.model.ContentSubject
 import com.gscotrim.mate.content.model.ContentTrack
 import com.gscotrim.mate.lesson.infrastructure.ExerciseJpaRepository
 import com.gscotrim.mate.lesson.infrastructure.ExerciseOptionJpaRepository
+import com.gscotrim.mate.lesson.infrastructure.InteractiveSpecJson
 import com.gscotrim.mate.lesson.infrastructure.LessonBlockJpaRepository
 import com.gscotrim.mate.lesson.infrastructure.LessonJpaRepository
+import com.gscotrim.mate.lesson.model.BlockType
+import com.gscotrim.mate.lesson.model.InteractiveSpec
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
+import com.gscotrim.mate.lesson.repository.LessonRepository
 import com.gscotrim.mate.progress.infrastructure.LessonPositionJpa
 import com.gscotrim.mate.progress.infrastructure.LessonPositionJpaRepository
 import com.gscotrim.mate.progress.infrastructure.LessonProgressJpa
@@ -90,6 +95,9 @@ class ContentSyncIntegrationTest {
 
     @Autowired
     private lateinit var userJpaRepository: UserJpaRepository
+
+    @Autowired
+    private lateinit var lessonRepository: LessonRepository
 
     @PersistenceContext
     private lateinit var entityManager: EntityManager
@@ -484,6 +492,56 @@ class ContentSyncIntegrationTest {
         assertTrue(exerciseJpaRepository.findById(lessonBBlock.exerciseId!!).isEmpty)
     }
 
+    @Test
+    fun `sync inserts an interactive block that reads back through the lesson repository`() {
+        val spec = InteractiveSpecSamples.slopeExplorer()
+
+        syncRepo.sync(mapper.map(manifestOf(contentBlock("intro", "# Intro"), interactiveBlock("i1", spec))))
+        flushAndClear()
+
+        val storedBlock = lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId)
+            .single { it.blockKey == "i1" }
+        assertEquals("INTERACTIVE", storedBlock.type)
+        assertEquals(InteractiveSpecJson.encode(spec), storedBlock.interactiveSpec)
+        val domainBlock = lessonRepository.findFullLesson(lessonId)!!.blocks.single { it.id == storedBlock.id }
+        assertEquals(BlockType.INTERACTIVE, domainBlock.type)
+        assertEquals(spec, domainBlock.interactive)
+    }
+
+    @Test
+    fun `type flip from placeholder to interactive keeps the block id and stores the spec`() {
+        val spec = InteractiveSpecSamples.slopeExplorer()
+        syncRepo.sync(mapper.map(manifestOf(placeholderBlock("slot"))))
+        flushAndClear()
+        val blockId = blockIdForKey("slot")
+
+        syncRepo.sync(mapper.map(manifestOf(interactiveBlock("slot", spec))))
+        flushAndClear()
+
+        val block = lessonBlockJpaRepository.findById(blockId).orElse(null)
+        assertNotNull(block)
+        assertEquals("INTERACTIVE", block.type)
+        assertEquals(InteractiveSpecJson.encode(spec), block.interactiveSpec)
+        assertNull(block.contentMarkdown)
+        assertNull(block.exerciseId)
+    }
+
+    @Test
+    fun `type flip from interactive to content keeps the block id and clears the spec`() {
+        syncRepo.sync(mapper.map(manifestOf(interactiveBlock("slot", InteractiveSpecSamples.slopeExplorer()))))
+        flushAndClear()
+        val blockId = blockIdForKey("slot")
+
+        syncRepo.sync(mapper.map(manifestOf(contentBlock("slot", "# Now content"))))
+        flushAndClear()
+
+        val block = lessonBlockJpaRepository.findById(blockId).orElse(null)
+        assertNotNull(block)
+        assertEquals("CONTENT", block.type)
+        assertEquals("# Now content", block.contentMarkdown)
+        assertNull(block.interactiveSpec)
+    }
+
     private fun flushAndClear() {
         entityManager.flush()
         entityManager.clear()
@@ -550,6 +608,9 @@ class ContentSyncIntegrationTest {
             correctAnswer = "Because"
         )
     )
+
+    private fun interactiveBlock(key: String, spec: InteractiveSpec): ContentBlock =
+        ContentBlock(key = key, type = "interactive", interactive = spec)
 
     private fun placeholderBlock(key: String): ContentBlock = ContentBlock(
         key = key,

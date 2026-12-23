@@ -1,5 +1,7 @@
 package com.gscotrim.mate.content
 
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -403,5 +405,304 @@ class ContentParserTest {
         assertNotNull(ex.explanation)
         assertNull(ex.topic)
         assertTrue(ex.options.isEmpty())
+    }
+
+    private fun manifestYaml(blockYaml: String): ByteArray {
+        val header = """
+            subject:
+              slug: test
+              name: Test
+            tracks:
+              - slug: t1
+                title: T1
+                lessons:
+                  - slug: l1
+                    title: L1
+                    blocks:
+        """.trimIndent()
+        return (header + "\n" + blockYaml.trimIndent().prependIndent(BLOCK_INDENT) + "\n").toByteArray()
+    }
+
+    private fun interactiveBlockYaml(
+        kind: String = "kind: function_explorer",
+        prompt: String = "prompt: \"${InteractiveSpecSamples.PROMPT}\"",
+        family: String = "family: linear",
+        coefficientA: String = "a: { value: 1, range: { min: -3, max: 3, step: 0.5 } }",
+        coefficientB: String = "b: { value: 0 }",
+        viewport: String = "viewport: { x: { min: -6, max: 6 }, y: { min: -6, max: 6 } }",
+        envelopeExtra: String = "",
+        parametersExtra: String = ""
+    ): String = listOf(
+        "- key: i1",
+        "  type: interactive",
+        "  interactive:",
+        "    $kind",
+        "    $prompt",
+        "    $envelopeExtra",
+        "    parameters:",
+        "      $family",
+        "      $parametersExtra",
+        "      coefficients:",
+        "        $coefficientA",
+        "        $coefficientB",
+        "      $viewport"
+    ).filter { it.isNotBlank() }.joinToString("\n")
+
+    private fun structuralFailure(blockYaml: String): ContentValidationException {
+        val exception = assertThrows<ContentValidationException> { parser.parse(manifestYaml(blockYaml)) }
+        assertTrue(exception.message!!.startsWith("Invalid content YAML: "), exception.message)
+        assertTrue(exception.cause is JsonProcessingException)
+        return exception
+    }
+
+    @Test
+    fun `a missing required field on an existing block type is a ContentValidationException`() {
+        val blockYaml = """
+            - key: c1
+              markdown: "no type"
+        """
+
+        assertTrue(structuralFailure(blockYaml).message!!.contains("type"))
+    }
+
+    @Test
+    fun `a YAML syntax error is a ContentValidationException from both parse overloads`() {
+        val brokenYaml = "subject:\n  slug: test\n  name: Test\ntracks:\n  - slug: t1\n      lessons: ["
+        val file = File(rootDir, "broken.yml").apply { writeText(brokenYaml) }
+
+        val fromBytes = assertThrows<ContentValidationException> { parser.parse(brokenYaml.toByteArray()) }
+        val fromPath = assertThrows<ContentValidationException> { parser.parse(file.toPath()) }
+
+        assertTrue(fromBytes.message!!.startsWith("Invalid content YAML: "))
+        assertTrue(fromBytes.cause is JsonProcessingException)
+        assertTrue(fromPath.message!!.startsWith("Invalid content YAML: "))
+        assertTrue(fromPath.cause is JsonProcessingException)
+    }
+
+    @Test
+    fun `a repeated key on an existing block type is a structural error`() {
+        val blockYaml = """
+            - key: c1
+              type: content
+              markdown: "first"
+              markdown: "second"
+        """
+
+        assertTrue(structuralFailure(blockYaml).message!!.contains("Duplicate field 'markdown'"))
+    }
+
+    @Test
+    fun `an interactive block binds to the typed spec`() {
+        val manifest = parser.parse(manifestYaml(interactiveBlockYaml()))
+
+        val block = manifest.tracks[0].lessons[0].blocks[0]
+        assertEquals("interactive", block.type)
+        assertEquals(InteractiveSpecSamples.slopeExplorer(), block.interactive)
+    }
+
+    @Test
+    fun `interactive enum values bind in upper case too`() {
+        val manifest = parser.parse(
+            manifestYaml(interactiveBlockYaml(kind = "kind: FUNCTION_EXPLORER", family = "family: LINEAR"))
+        )
+
+        assertEquals(InteractiveSpecSamples.slopeExplorer(), manifest.tracks[0].lessons[0].blocks[0].interactive)
+    }
+
+    @Test
+    fun `a null prompt and a null range bind as absent`() {
+        val manifest = parser.parse(
+            manifestYaml(
+                interactiveBlockYaml(prompt = "prompt: null", coefficientB = "b: { value: 0, range: null }")
+            )
+        )
+
+        assertEquals(
+            InteractiveSpecSamples.slopeExplorer(prompt = null),
+            manifest.tracks[0].lessons[0].blocks[0].interactive
+        )
+    }
+
+    @Test
+    fun `a missing or unknown kind is a structural error`() {
+        assertTrue(structuralFailure(interactiveBlockYaml(kind = "")).message!!.contains("interactive.kind is required"))
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(kind = "kind: unit_circle")).message!!
+                .contains("Unknown interactive kind 'unit_circle' (known: function_explorer)")
+        )
+    }
+
+    @Test
+    fun `missing parameters is a structural error`() {
+        val blockYaml = """
+            - key: i1
+              type: interactive
+              interactive:
+                kind: function_explorer
+        """
+
+        assertTrue(
+            structuralFailure(blockYaml).message!!.contains("interactive.parameters is required and must be an object")
+        )
+    }
+
+    @Test
+    fun `an unknown envelope field or a prompt that is not text is a structural error`() {
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(envelopeExtra = "title: Reta")).message!!
+                .contains("Unknown field 'title' in interactive (allowed: kind, prompt, parameters)")
+        )
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(prompt = "prompt: [a, b]")).message!!
+                .contains("interactive.prompt must be text")
+        )
+    }
+
+    @Test
+    fun `a missing or unknown family is a structural error`() {
+        assertTrue(structuralFailure(interactiveBlockYaml(family = "")).message!!.contains("family"))
+        assertTrue(structuralFailure(interactiveBlockYaml(family = "family: cubic")).message!!.contains("cubic"))
+    }
+
+    @Test
+    fun `a number is not an enum value`() {
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(kind = "kind: 0")).message!!.contains("Unknown interactive kind '0'")
+        )
+        assertTrue(structuralFailure(interactiveBlockYaml(family = "family: 0")).message!!.contains("family"))
+    }
+
+    @Test
+    fun `missing coefficients or a coefficient without a numeric value is a structural error`() {
+        val withoutCoefficients = """
+            - key: i1
+              type: interactive
+              interactive:
+                kind: function_explorer
+                parameters:
+                  family: linear
+                  viewport: { x: { min: -6, max: 6 }, y: { min: -6, max: 6 } }
+        """
+
+        assertTrue(structuralFailure(withoutCoefficients).message!!.contains("coefficients"))
+        assertTrue(structuralFailure(interactiveBlockYaml(coefficientB = "b: { }")).message!!.contains("value"))
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(coefficientB = "b: { value: \"1\" }")).message!!.contains("value")
+        )
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(coefficientB = "b: { value: true }")).message!!.contains("value")
+        )
+    }
+
+    @Test
+    fun `a range without min fails instead of defaulting to zero`() {
+        val exception = structuralFailure(
+            interactiveBlockYaml(coefficientA = "a: { value: 1, range: { max: 3, step: 0.5 } }")
+        )
+
+        assertTrue(exception.message!!.contains("min"))
+    }
+
+    @Test
+    fun `a viewport without y or an axis without max is a structural error`() {
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(viewport = "viewport: { x: { min: -6, max: 6 } }")).message!!
+                .contains("y")
+        )
+        assertTrue(
+            structuralFailure(
+                interactiveBlockYaml(viewport = "viewport: { x: { min: -6 }, y: { min: -6, max: 6 } }")
+            ).message!!.contains("max")
+        )
+    }
+
+    @Test
+    fun `an unknown field inside parameters is a structural error with the whole path`() {
+        val message = structuralFailure(
+            interactiveBlockYaml(coefficientA = "a: { value: 1, rnge: { min: -3, max: 3, step: 0.5 } }")
+        ).message!!
+
+        assertTrue(message.contains("rnge"))
+        assertTrue(message.contains("ContentBlock[\"interactive\"]"))
+        assertTrue(message.contains("InteractiveSpec[\"parameters\"]"))
+        assertTrue(message.contains("[\"coefficients\"]"))
+        assertTrue(structuralFailure(interactiveBlockYaml(parametersExtra = "grid: true")).message!!.contains("grid"))
+    }
+
+    @Test
+    fun `a null number is a structural error`() {
+        assertTrue(
+            structuralFailure(interactiveBlockYaml(coefficientB = "b: { value: null }")).message!!.contains("value")
+        )
+    }
+
+    @Test
+    fun `interactive as text or as a list is a structural error`() {
+        val asText = """
+            - key: i1
+              type: interactive
+              interactive: "text"
+        """
+        val asList = """
+            - key: i1
+              type: interactive
+              interactive: []
+        """
+
+        assertTrue(structuralFailure(asText).message!!.contains("interactive must be an object"))
+        assertTrue(structuralFailure(asList).message!!.contains("interactive must be an object"))
+    }
+
+    @Test
+    fun `an empty interactive node binds to no spec and is rejected as missing interactive`() {
+        val blockYaml = """
+            - key: i1
+              type: interactive
+              interactive:
+        """
+
+        val exception = assertThrows<ContentValidationException> { parser.parse(manifestYaml(blockYaml)) }
+
+        assertEquals("Interactive block at index 0 in lesson 'l1' is missing interactive", exception.message)
+    }
+
+    @Test
+    fun `a null coefficient entry is a structural error with the entry path`() {
+        val message = structuralFailure(interactiveBlockYaml(coefficientB = "b:")).message!!
+
+        assertTrue(message.contains("[\"coefficients\"]"))
+        assertTrue(message.contains("[\"b\"]"))
+    }
+
+    @Test
+    fun `a repeated coefficient name is a structural error`() {
+        val message = structuralFailure(interactiveBlockYaml(coefficientB = "a: { value: 0 }")).message!!
+
+        assertTrue(message.contains("Duplicate field 'a'"))
+    }
+
+    @Test
+    fun `a semantically invalid interactive spec reports lesson slug block index and every violation`() {
+        val exception = assertThrows<ContentValidationException> {
+            parser.parse(
+                manifestYaml(
+                    interactiveBlockYaml(
+                        coefficientA = "a: { value: 1, range: { min: 3, max: -3, step: 0.5 } }",
+                        viewport = "viewport: { x: { min: -6, max: 6 }, y: { min: 6, max: 6 } }"
+                    )
+                )
+            )
+        }
+
+        assertEquals(
+            "Interactive block at index 0 in lesson 'l1' is invalid: " +
+                "parameters.coefficients.a.range: min must be less than max; " +
+                "parameters.viewport.y: min must be less than max",
+            exception.message
+        )
+    }
+
+    private companion object {
+        const val BLOCK_INDENT = "          "
     }
 }

@@ -89,4 +89,47 @@ class LessonReadIntegrationTest {
             jsonPath("$.message") { value("Lesson not found: $unknownId") }
         }
     }
+
+    @Test
+    @Sql("/fixtures/content.sql")
+    @Sql(statements = [INSERT_INTERACTIVE_BLOCK])
+    @Sql(statements = [
+        "DELETE FROM exercise_options",
+        "DELETE FROM lesson_blocks",
+        "DELETE FROM exercises",
+        "DELETE FROM lessons",
+        "DELETE FROM tracks",
+        "DELETE FROM subjects"
+    ], executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
+    fun `GET lesson returns an interactive block decoded from a stored row`() {
+        mockMvc.get("/api/v1/lessons/$lessonId") {
+            with(authentication(UsernamePasswordAuthenticationToken(UUID.randomUUID(), null, emptyList())))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.blocks.length()") { value(4) }
+            jsonPath("$.blocks[3].type") { value("INTERACTIVE") }
+            jsonPath("$.blocks[3].id") { value(INTERACTIVE_BLOCK_ID) }
+            jsonPath("$.blocks[3].interactive.kind") { value("FUNCTION_EXPLORER") }
+            jsonPath("$.blocks[3].interactive.prompt") { value(null) }
+            jsonPath("$.blocks[3].interactive.parameters.family") { value("LINEAR") }
+            jsonPath("$.blocks[3].interactive.parameters.coefficients.a.value") { value(1.0) }
+            jsonPath("$.blocks[3].interactive.parameters.coefficients.a.range.step") { value(0.5) }
+            jsonPath("$.blocks[3].interactive.parameters.coefficients.b.range") { value(null) }
+            jsonPath("$.blocks[3].interactive.parameters.viewport.x.min") { value(-6.0) }
+            jsonPath("$.blocks[3].interactive.parameters.viewport.y.max") { value(6.0) }
+        }
+    }
+
+    private companion object {
+        const val INTERACTIVE_BLOCK_ID = "51515151-5151-5151-5151-515151515151"
+        const val INTERACTIVE_SPEC_JSON =
+            """{"kind":"FUNCTION_EXPLORER","prompt":null,"parameters":{"family":"LINEAR",""" +
+                """"coefficients":{"a":{"value":1.0,"range":{"min":-3.0,"max":3.0,"step":0.5}},""" +
+                """"b":{"value":0.0,"range":null}},""" +
+                """"viewport":{"x":{"min":-6.0,"max":6.0},"y":{"min":-6.0,"max":6.0}}}}"""
+        const val INSERT_INTERACTIVE_BLOCK =
+            "INSERT INTO lesson_blocks (id, lesson_id, block_key, order_index, type, interactive_spec) VALUES " +
+                "('$INTERACTIVE_BLOCK_ID', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'b4', 4, 'INTERACTIVE', " +
+                "'$INTERACTIVE_SPEC_JSON')"
+    }
 }

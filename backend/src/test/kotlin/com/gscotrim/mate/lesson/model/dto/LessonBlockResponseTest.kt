@@ -15,4 +15,9 @@ class LessonBlockResponseTest {
     fun `EXERCISE_TYPE matches BlockType EXERCISE name`() {
         assertEquals(BlockType.EXERCISE.name, LessonBlockResponse.EXERCISE_TYPE)
     }
+
+    @Test
+    fun `INTERACTIVE_TYPE matches BlockType INTERACTIVE name`() {
+        assertEquals(BlockType.INTERACTIVE.name, LessonBlockResponse.INTERACTIVE_TYPE)
+    }
 }

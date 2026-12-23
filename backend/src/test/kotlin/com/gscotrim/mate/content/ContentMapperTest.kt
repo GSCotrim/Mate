@@ -10,6 +10,8 @@ import com.gscotrim.mate.content.model.ContentSource
 import com.gscotrim.mate.content.model.ContentSubject
 import com.gscotrim.mate.content.model.ContentTopic
 import com.gscotrim.mate.content.model.ContentTrack
+import com.gscotrim.mate.lesson.infrastructure.InteractiveSpecJson
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -296,4 +298,28 @@ class ContentMapperTest {
         assertEquals(a.exercises.map { it.id }.toSet(), b.exercises.map { it.id }.toSet())
     }
 
+    @Test
+    fun `map interactive block sets type INTERACTIVE with the encoded spec and no other payload`() {
+        val spec = InteractiveSpecSamples.slopeExplorer()
+        val manifest = manifestWithBlocks(ContentBlock(key = "i1", type = "interactive", interactive = spec))
+
+        val tree = mapper.map(manifest)
+
+        assertEquals(1, tree.blocks.size)
+        val mappedBlock = tree.blocks[0]
+        assertEquals("INTERACTIVE", mappedBlock.type)
+        assertEquals("i1", mappedBlock.blockKey)
+        assertEquals(InteractiveSpecJson.encode(spec), mappedBlock.interactiveSpec)
+        assertNull(mappedBlock.contentMarkdown)
+        assertNull(mappedBlock.exerciseId)
+        assertEquals(0, tree.exercises.size)
+        assertEquals(0, tree.options.size)
+    }
+
+    @Test
+    fun `map leaves interactiveSpec null on a content block`() {
+        val tree = mapper.map(manifestWithContentBlocks("c1"))
+
+        assertNull(tree.blocks[0].interactiveSpec)
+    }
 }

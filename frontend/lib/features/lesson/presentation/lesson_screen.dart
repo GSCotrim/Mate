@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/observability/error_reporter.dart';
 import '../../../core/theme/mate_colors.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../../catalog/presentation/catalog_providers.dart';
@@ -11,13 +12,18 @@ import '../../catalog/presentation/home_providers.dart';
 import '../../progress/presentation/streak_providers.dart';
 import '../data/lesson_repository.dart';
 import '../domain/full_lesson.dart';
+import '../domain/interactive/interactive_spec.dart';
 import '../domain/lesson_block.dart';
 import '../domain/lesson_position.dart';
 import '../domain/media_ref.dart';
+import '../domain/unsupported_block_cause.dart';
 import 'lesson_providers.dart';
 import 'lesson_step_state.dart';
 import 'widgets/content_block.dart';
 import 'widgets/exercise_block.dart';
+import 'widgets/interactive_card.dart';
+import 'widgets/lesson_continue_button.dart';
+import 'widgets/unsupported_block_card.dart';
 
 class LessonScreen extends ConsumerWidget {
   const LessonScreen({required this.lessonId, super.key});
@@ -97,6 +103,7 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
   @override
   void initState() {
     super.initState();
+    _reportMalformedBlocks();
     final int resumeIndex = _resumeIndex();
     final int current =
         ref.read(lessonStepControllerProvider(widget.lessonId)).currentIndex;
@@ -111,6 +118,22 @@ class _LessonBodyState extends ConsumerState<_LessonBody> {
             .read(lessonStepControllerProvider(widget.lessonId).notifier)
             .resumeTo(resumeIndex);
       });
+    }
+  }
+
+  void _reportMalformedBlocks() {
+    final ErrorReporter errorReporter = ref.read(errorReporterProvider);
+    for (final LessonBlock block in widget.lesson.blocks) {
+      if (block is UnsupportedBlock &&
+          block.cause == UnsupportedBlockCause.malformedSpec) {
+        errorReporter.report(
+          FormatException(
+            'Malformed interactive spec in lesson ${widget.lessonId}, '
+            'block ${block.id}',
+          ),
+          StackTrace.current,
+        );
+      }
     }
   }
 
@@ -296,6 +319,19 @@ class _LessonCard extends StatelessWidget {
           completing: completing,
           onContinue: onExerciseContinue,
         ),
+      InteractiveBlock(:final String? prompt, :final InteractiveSpec spec) =>
+        InteractiveCard(
+          prompt: prompt,
+          spec: spec,
+          isLast: isLast,
+          completing: completing,
+          onContinue: onContentContinue,
+        ),
+      UnsupportedBlock() => UnsupportedBlockCard(
+          isLast: isLast,
+          completing: completing,
+          onContinue: onContentContinue,
+        ),
     };
   }
 }
@@ -354,31 +390,11 @@ class _ExercisePlaceholderCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('lesson-placeholder-continue'),
-              onPressed: completing && isLast ? null : onContinue,
-              icon: completing && isLast
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
-              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-placeholder-continue'),
+          isLast: isLast,
+          completing: completing,
+          onPressed: onContinue,
         ),
       ],
     );
@@ -454,33 +470,11 @@ class _ContentCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key(
-                'lesson-continue',
-              ),
-              onPressed: completing && isLast ? null : onContinue,
-              icon: completing && isLast
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
-              label: Text(isLast ? 'Concluir aula' : 'Continuar'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-continue'),
+          isLast: isLast,
+          completing: completing,
+          onPressed: onContinue,
         ),
       ],
     );
@@ -565,31 +559,11 @@ class _ResumindoCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('lesson-finish'),
-              onPressed: completing ? null : onComplete,
-              icon: completing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: MateColors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check, size: 18),
-              label: const Text('Concluir aula'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MateColors.brandGreen,
-                foregroundColor: MateColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        LessonContinueButton(
+          buttonKey: const Key('lesson-finish'),
+          isLast: true,
+          completing: completing,
+          onPressed: onComplete,
         ),
       ],
     );
