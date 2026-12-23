@@ -22,5 +22,7 @@ class LessonBlockJpa(
     @Column(name = "content_markdown")
     val contentMarkdown: String?,
     @Column(name = "exercise_id")
-    val exerciseId: UUID?
+    val exerciseId: UUID?,
+    @Column(name = "interactive_spec")
+    val interactiveSpec: String? = null
 )

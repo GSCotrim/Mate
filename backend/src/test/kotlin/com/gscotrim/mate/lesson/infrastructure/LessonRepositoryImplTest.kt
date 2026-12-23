@@ -2,6 +2,7 @@ package com.gscotrim.mate.lesson.infrastructure
 
 import com.gscotrim.mate.lesson.model.BlockType
 import com.gscotrim.mate.lesson.model.ExerciseType
+import com.gscotrim.mate.lesson.model.InteractiveSpecSamples
 import com.gscotrim.mate.lesson.model.Lesson
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -264,4 +265,48 @@ class LessonRepositoryImplTest {
             override val trackId: UUID = trackId
             override val count: Long = count
         }
+
+    @Test
+    fun `findFullLesson decodes the stored interactive spec into the domain block`() {
+        val lessonId = UUID.randomUUID()
+        val blockId = UUID.randomUUID()
+        val spec = InteractiveSpecSamples.slopeExplorer()
+        val lessonJpa = LessonJpa(id = lessonId, trackId = UUID.randomUUID(), title = "Afim", description = null, orderIndex = 1)
+        val interactiveBlock = LessonBlockJpa(
+            id = blockId,
+            lessonId = lessonId,
+            blockKey = "i1",
+            orderIndex = 0,
+            type = "INTERACTIVE",
+            contentMarkdown = null,
+            exerciseId = null,
+            interactiveSpec = InteractiveSpecJson.encode(spec)
+        )
+        whenever(lessonJpaRepository.findById(lessonId)).thenReturn(Optional.of(lessonJpa))
+        whenever(lessonBlockJpaRepository.findByLessonIdOrderByOrderIndexAscIdAsc(lessonId))
+            .thenReturn(listOf(interactiveBlock))
+
+        val block = repository.findFullLesson(lessonId)!!.blocks.single()
+
+        assertEquals(blockId, block.id)
+        assertEquals(BlockType.INTERACTIVE, block.type)
+        assertEquals(spec, block.interactive)
+        assertNull(block.contentMarkdown)
+        assertNull(block.exercise)
+    }
+
+    @Test
+    fun `toLessonBlock leaves interactive null when the row has no spec`() {
+        val contentBlock = LessonBlockJpa(
+            id = UUID.randomUUID(),
+            lessonId = UUID.randomUUID(),
+            blockKey = "c1",
+            orderIndex = 0,
+            type = "CONTENT",
+            contentMarkdown = "# Hello",
+            exerciseId = null
+        )
+
+        assertNull(contentBlock.toLessonBlock(null).interactive)
+    }
 }

@@ -38,7 +38,8 @@ fun LessonBlockJpa.toLessonBlock(exercise: Exercise?) = LessonBlock(
     orderIndex = orderIndex,
     type = BlockType.valueOf(type),
     contentMarkdown = contentMarkdown,
-    exercise = exercise
+    exercise = exercise,
+    interactive = interactiveSpec?.let(InteractiveSpecJson::decode)
 )
 
 fun assembleFullLesson(
